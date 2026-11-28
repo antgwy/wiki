@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>美股趋势分类框架：8 状态分类器与回测 · AI 双模型问答专栏</title><style>
+:root{--bg:#fff;--fg:#1f2328;--mut:#57606a;--card:#f6f8fa;--bd:#d0d7de;--acc:#4051b5;--acc2:#eef1fb}
+@media (prefers-color-scheme: dark){:root{--bg:#0d1117;--fg:#e6edf3;--mut:#9aa4af;--card:#161b22;--bd:#30363d;--acc:#8ea0ff;--acc2:#1a2140}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,'Segoe UI','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif;line-height:1.75}
+header{background:#4051b5;color:#fff;padding:14px 20px}header a{color:#fff;text-decoration:none;font-weight:600}
+main{max-width:920px;margin:0 auto;padding:24px 18px 60px}
+h1{font-size:1.7rem;line-height:1.35}h2{font-size:1.25rem;border-bottom:2px solid var(--acc2);padding-bottom:4px;margin-top:1.8em}
+.meta{color:var(--mut);font-size:.92rem}.note{background:var(--acc2);border-left:4px solid var(--acc);padding:10px 14px;border-radius:4px;margin:14px 0}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:.94rem}th,td{border:1px solid var(--bd);padding:6px 10px;text-align:left}th{background:var(--card)}
+figure{margin:16px 0}figure img{max-width:100%;border:1px solid var(--bd);border-radius:6px}figcaption{color:var(--mut);font-size:.9rem;margin-top:6px}
+.card{display:block;background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:14px 16px;margin:10px 0;text-decoration:none;color:var(--fg)}.card:hover{border-color:var(--acc)}.card b{font-size:1.05rem}.card p{margin:4px 0 0;color:var(--mut);font-size:.93rem}
+.src{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:12px 16px;margin-top:28px}.src a{color:var(--acc)}
+a{color:var(--acc)}footer{color:var(--mut);font-size:.85rem;margin-top:40px;border-top:1px solid var(--bd);padding-top:12px}
+</style></head>
+<body><header><a href="../wiki/">wtyang's wiki</a> · <a href="index.html">AI 双模型问答专栏</a></header>
+<main>
+<p class="meta"><a href="index.html">← 专栏首页</a> ｜ 分类：趋势与行情分类 ｜ 询问日期：2026-11-20 ｜ 来源：GPT Plus ＋ Claude 两轮问答定版 SPEC；回测含独立复核</p>
+<h1>美股趋势分类框架：8 状态分类器与回测</h1>
+
+<h2>框架定版</h2>
+<p>8 状态：R1 脉冲、R2 慢牛、R3 震荡上行、R4 横盘均衡（带高/低波子标记）、R5 高波动修正、R6 持续熊市、R7 恐慌崩跌、R8 恢复推进；每状态映射仓位策略。经典时段经 Nasdaq 官方数据核验：没有单一 regime 能连续主导半年（最长 R2 为 92 个交易日），只有 R2（2020-11→2021-09）与 R6（2022 年）出现 ≥ 半年的主导窗口。</p>
+<h2>回测结果</h2>
+<table>
+<tr><th>标的</th><th>策略 CAGR</th><th>买持 CAGR</th><th>策略 Sharpe</th><th>买持 Sharpe</th><th>策略 MaxDD</th><th>买持 MaxDD</th><th>验收</th></tr>
+<tr><td>SPY（1995–2026）</td><td>5.98%</td><td>9.60%</td><td>0.423</td><td>0.456</td><td>22.34%</td><td>55.40%</td><td>3/7</td></tr>
+<tr><td>QQQ（2001–2026）</td><td>8.23%</td><td>15.86%</td><td>0.581</td><td>0.711</td><td>15.54%</td><td>53.30%</td><td>4/7</td></tr>
+</table>
+<figure><img src="assets/regime-equity.png" alt="分类策略权益曲线"><figcaption>SPY 上分类策略与买入持有的权益曲线（对数轴，由回测 equity_curves.csv 生成）。另有逐年归因与分状态收益表（metrics_by_regime.csv）未配图，文字结论：SPY 占优状态为 R1/R6/R8、吃亏在 R2/R3/R4/R5/R7；QQQ 仅 R8 占优；年单边换手 SPY 782%、QQQ 837%（主因 R4 的频繁倾斜）。</figcaption></figure>
+<ul>
+<li><b>下行保护成立</b>：2022 年 R6 熊市窗口策略仅亏约 −3%~−7%，买入持有为 −21%~−34%。</li>
+<li><b>简单对照反而更强</b>：SPY 的 BASE_ONLY（只留基础仓位网格）Sharpe 0.508、QQQ 的波动率目标 0.797，均高于完整策略——复杂叠加层在毁灭价值。</li>
+<li>独立复核：因果性测试 400/400 全等；标签与核验实现一致率 SPY 88%/QQQ 94%——失败是策略问题，不是实现 bug。标签能描述当下风险，但排不了未来 20 天收益（恐慌/修正标签后常反弹）；SPY 最伤在 R2 磨涨段（平均仓位仅约 58%）。</li>
+</ul>
+<h2>结论</h2>
+<p><b>分类器作诊断工具保留；策略不作为整体收益策略。</b>是否启动 v2（只留 BASE_ONLY 网格、降低 R4 倾斜频率、波动率目标升级）须另行拍板。</p>
+
+<div class="src"><b>原始回答（英文原文存档）</b><ul><li><a href="sources/regime-classification/RESULT.md">RESULT.md</a></li><li><a href="sources/regime-classification/SPEC.md">SPEC.md</a></li><li><a href="sources/regime-classification/claude_round1.md">claude_round1.md</a></li><li><a href="sources/regime-classification/claude_round2.md">claude_round2.md</a></li><li><a href="sources/regime-classification/gpt_round1.md">gpt_round1.md</a></li><li><a href="sources/regime-classification/gpt_round2.md">gpt_round2.md</a></li></ul></div>
+<footer>本页为整理版（中文译述＋要点提炼），完整原文见上方「原始回答」。双模型结论冲突时并列呈现、不做抹平；回测裁决以预注册标准为准。本专栏为个人知识存档，不构成投资建议。</footer>
+</main></body></html>

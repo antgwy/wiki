@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kaggle 动量模型评审与动量 MVP 回测 · AI 双模型问答专栏</title><style>
+:root{--bg:#fff;--fg:#1f2328;--mut:#57606a;--card:#f6f8fa;--bd:#d0d7de;--acc:#4051b5;--acc2:#eef1fb}
+@media (prefers-color-scheme: dark){:root{--bg:#0d1117;--fg:#e6edf3;--mut:#9aa4af;--card:#161b22;--bd:#30363d;--acc:#8ea0ff;--acc2:#1a2140}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,'Segoe UI','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif;line-height:1.75}
+header{background:#4051b5;color:#fff;padding:14px 20px}header a{color:#fff;text-decoration:none;font-weight:600}
+main{max-width:920px;margin:0 auto;padding:24px 18px 60px}
+h1{font-size:1.7rem;line-height:1.35}h2{font-size:1.25rem;border-bottom:2px solid var(--acc2);padding-bottom:4px;margin-top:1.8em}
+.meta{color:var(--mut);font-size:.92rem}.note{background:var(--acc2);border-left:4px solid var(--acc);padding:10px 14px;border-radius:4px;margin:14px 0}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:.94rem}th,td{border:1px solid var(--bd);padding:6px 10px;text-align:left}th{background:var(--card)}
+figure{margin:16px 0}figure img{max-width:100%;border:1px solid var(--bd);border-radius:6px}figcaption{color:var(--mut);font-size:.9rem;margin-top:6px}
+.card{display:block;background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:14px 16px;margin:10px 0;text-decoration:none;color:var(--fg)}.card:hover{border-color:var(--acc)}.card b{font-size:1.05rem}.card p{margin:4px 0 0;color:var(--mut);font-size:.93rem}
+.src{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:12px 16px;margin-top:28px}.src a{color:var(--acc)}
+a{color:var(--acc)}footer{color:var(--mut);font-size:.85rem;margin-top:40px;border-top:1px solid var(--bd);padding-top:12px}
+</style></head>
+<body><header><a href="../wiki/">wtyang's wiki</a> · <a href="index.html">AI 双模型问答专栏</a></header>
+<main>
+<p class="meta"><a href="index.html">← 专栏首页</a> ｜ 分类：量化策略与回测 ｜ 询问日期：2026-11-10 评审 / 2026-11-10 首跑回测 ｜ 来源：GPT Plus（Thinking）＋ Claude 双评审；回测按双评审合并规格执行</p>
+<h1>Kaggle 动量模型评审与动量 MVP 回测</h1>
+
+<h2>问题背景</h2>
+<p>先请两边评审一套 Kaggle 本地动量模型（V1–V3），再按双评审合并出的规格（SPEC）自建可复现回测：标普成分时点股票池、12-1 动量选 Top 30、月度调仓，三版分别为 V1 纯动量等权、V2 逆波动加权、V3 趋势过滤＋缓冲带；窗口 2005-07 至 2026-10（21.3 年，含 2008、2020、2022），并做安慰剂（随机组合）与 walk-forward 检验。</p>
+<h2>双模型评审共识</h2>
+<ul>
+<li>两边一致判定原模型 <b>not yet investment-ready（未达可投资标准）</b>：问题不在动量思想，而在成分近似偏差、成本与样本外验证缺失。</li>
+<li>GPT 给出的首选组合是 ETF 式风控组合 <b>SPMO 60%＋DBMF 20%＋BIL 20%</b>（实跑 2020–2026：CAGR 14.33%、Sharpe 0.79、最大回撤 −20.17%）；须注明这是看完结果后选出的组合，并非真样本外。</li>
+</ul>
+<h2>回测裁决（按预注册门槛）</h2>
+<table>
+<tr><th>版本</th><th>CAGR（1x 成本）</th><th>Sharpe</th><th>最大回撤</th><th>对 SPY 超额</th></tr>
+<tr><td>V1 纯动量等权</td><td>10.47%</td><td>0.614</td><td>−53.67%</td><td>−0.57pp</td></tr>
+<tr><td>V2 逆波动加权</td><td>9.83%</td><td>0.612</td><td>−51.41%</td><td>−1.21pp</td></tr>
+<tr><td>V3 趋势过滤+缓冲带</td><td>9.84%</td><td>0.681</td><td>−37.46%</td><td>−1.20pp</td></tr>
+<tr><td>SPY 基准</td><td>11.04%</td><td>0.781</td><td>−50.78%</td><td>—</td></tr>
+</table>
+<ul>
+<li><b>安慰剂不通过</b>：200 次随机抽 30 只等权，45.5% 的随机组合 CAGR ≥ V1，66% 的随机组合 Sharpe ≥ V1——本窗口内动量选股未显著优于随机。</li>
+<li><b>Walk-forward 未跑赢</b>：样本外拼接 CAGR 10.88%、Sharpe 0.751，同期 SPY 为 14.72% / 0.991。</li>
+<li>V3 的趋势过滤确实把回撤从 −54% 压到 −38%、波动降到 15.6%，是三版中风险调整最好的，但收益仍跑输 SPY。</li>
+</ul>
+<h2>结论</h2>
+<p><b>总判定：流程按规格完成，策略未通过验收</b>（核心两项——2x 成本净超额、安慰剂——均不通过）。其价值在于把不可复现的口头方案变成了可复现、可证伪的基线；Paper 账本仅作模拟观察。回测明细表（逐月选股、覆盖率报告、失败数据清单）见原始 RESULT.md。</p>
+
+<div class="src"><b>原始回答（英文原文存档）</b><ul><li><a href="sources/kaggle-momentum-review/RESULT.md">RESULT.md</a></li><li><a href="sources/kaggle-momentum-review/SPEC.md">SPEC.md</a></li><li><a href="sources/kaggle-momentum-review/claude_reply.txt">claude_reply.txt</a></li><li><a href="sources/kaggle-momentum-review/gpt_reply.txt">gpt_reply.txt</a></li><li><a href="sources/kaggle-momentum-review/query_en.txt">query_en.txt</a></li></ul></div>
+<footer>本页为整理版（中文译述＋要点提炼），完整原文见上方「原始回答」。双模型结论冲突时并列呈现、不做抹平；回测裁决以预注册标准为准。本专栏为个人知识存档，不构成投资建议。</footer>
+</main></body></html>
