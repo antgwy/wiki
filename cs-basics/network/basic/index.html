@@ -1851,7 +1851,122 @@
 
 
                 
-              <div data-p2="1" style="border-top:1px solid #ccc;margin-top:2.2em;padding-top:1em;font-size:.92em"><p><strong>标签</strong>：<a href="../../../sections/tags.html#tag-计算机网络">计算机网络</a> <a href="../../../sections/tags.html#tag-知识笔记">知识笔记</a></p><p><strong>相关阅读</strong>：<a href="../interview/">计算机网络面试题</a>｜<a href="../../os/process-thread/">进程与线程</a></p><p><strong>被引用（反向链接）</strong>：<a href="../../os/process-thread/">进程与线程</a>｜<a href="../interview/">计算机网络面试题</a></p></div></article>
+              <div data-cs-supp="1">
+<h2>理解补充（GPT Plus 问答整理，2026-11-29）</h2>
+<blockquote>
+<p>本节为向 GPT Plus 提问后整理的理解向补充，把第一章的定义串成「一份数据如何跨越全球」的完整图景。</p>
+</blockquote>
+<h3>一、直觉：互联网就是全球物流系统</h3>
+<table>
+<thead>
+<tr>
+<th>网络概念</th>
+<th>物流类比</th>
+<th>实际含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>主机</td>
+<td>寄件人/收件人</td>
+<td>手机、电脑、服务器等端系统</td>
+</tr>
+<tr>
+<td>路由器</td>
+<td>物流中转站</td>
+<td>按转发表决定下一跳</td>
+</tr>
+<tr>
+<td>链路</td>
+<td>公路、航线</td>
+<td>光纤、网线、无线信道</td>
+</tr>
+<tr>
+<td>分组</td>
+<td>独立包裹</td>
+<td>携带控制信息的数据单元</td>
+</tr>
+<tr>
+<td>IP 地址 / 端口</td>
+<td>收件地址 / 收件部门编号</td>
+<td>网络层寻址 / 定位到具体应用</td>
+</tr>
+<tr>
+<td>协议</td>
+<td>物流规则</td>
+<td>语法（格式）+语义（含义与动作）+时序（顺序与超时）</td>
+</tr>
+<tr>
+<td>网络边缘 / 核心</td>
+<td>寄收件人 / 干线网络</td>
+<td>端系统 / 互联的交换设备与链路</td>
+</tr>
+</tbody>
+</table>
+<p>类比的边界：包裹不能复制、数据可以；包裹路线相对固定，分组路径会动态变化；IP 本身不保证送达，可靠性是 TCP 等上层的事。</p>
+<h3>二、实例：上海笔记本访问纽约服务器</h3>
+<ol>
+<li><strong>笔记本</strong>构造 HTTP 请求，经 TLS 加密、TCP/IP 逐层封装后从 Wi-Fi 发出——它不需要知道全程路径，只知道下一跳：默认网关（家庭路由器）。</li>
+<li><strong>家庭路由器</strong>看目的 IP 查转发表转发，并做 NAT（把内网 IP/端口映射成公网 IP/端口）；它不关心内容是网页还是视频。</li>
+<li><strong>接入网与本地 ISP</strong>汇聚流量往上送；跨运营商时经自治系统（AS）间互联，BGP 负责在 AS 之间交换「哪个网段往哪走」的可达性信息。</li>
+<li><strong>骨干与海底光缆</strong>跨洲传输；到达目的网络后逐跳送达服务器，服务器按端口把数据交给 Web 程序，TLS 解密、TCP 保证有序字节流。</li>
+<li>响应沿路返回——<strong>去程和回程路径不一定相同</strong>。</li>
+</ol>
+<p><strong>路由器为什么只看信封不看信</strong>：普通路由器的活只有网络层转发——按目的 IP 查表、TTL 减一、换上新一段链路的帧头。它不重传、不解析 HTTP（防火墙/NAT/DPI 是额外的活，另说）。顺带分清：<strong>路由</strong>（控制平面，规划路径、建转发表）vs <strong>转发</strong>（数据平面，拿当前分组查表送下一跳）。</p>
+<h3>三、分组交换 vs 电路交换：一笔数字账</h3>
+<p>电路交换（老式电话）先预留资源：1 Mbps 链路、每人通话占 100 kbps，最多接 10 人，没人说话时预留也不能给别人用。</p>
+<p>分组交换不预留、动态共享（统计复用）：同样 1 Mbps、每人活跃时需 100 kbps、但每人只有 10% 时间在发数据——35 个用户平均只有 3.5 人同时活跃（平均 350 kbps），同时活跃超过 10 人的概率只有约 <strong>0.042%</strong>。于是同一条链路能服务 35 人，代价是偶尔超载时排队、丢包。<strong>分组交换的本质：用一点不确定性换高得多的利用率。</strong></p>
+<table>
+<thead>
+<tr>
+<th>维度</th>
+<th>电路交换</th>
+<th>分组交换</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>资源</td>
+<td>提前预留</td>
+<td>动态共享</td>
+</tr>
+<tr>
+<td>保障</td>
+<td>有预留保障</td>
+<td>默认不保证</td>
+</tr>
+<tr>
+<td>拥塞表现</td>
+<td>忙时直接拒绝接入</td>
+<td>排队、时延抖动、丢包</td>
+</tr>
+<tr>
+<td>典型</td>
+<td>传统电话网</td>
+<td>互联网</td>
+</tr>
+</tbody>
+</table>
+<h3>四、五层栈与封装：一层套一层</h3>
+<pre><code>应用层报文        [ HTTP首部 | 数据 ]
+传输层报文段      [ TCP首部 | HTTP报文 ]
+网络层数据报      [ IP首部 | TCP报文段 ]
+链路层帧          [ 帧首部 | IP数据报 | FCS ]
+物理层            01001101…（电/光/无线信号）
+</code></pre>
+<p>每层只加自己的首部、只解决自己的问题：应用层管「说什么」，传输层管「端到端送到哪个进程」，网络层管「跨网络找到哪台主机」，链路层管「这一跳怎么送」，物理层管「比特怎么变成信号」。接收端逆序拆封。TCP 与 UDP 的取舍也在这一层：TCP 用 20 字节起的首部+握手+确认重传换可靠有序的字节流；UDP 只有 8 字节首部、无连接无重传，把策略留给应用——所以 DNS（小问小答、丢了重试便宜）和视频通话（迟到的帧不如丢掉）都爱用 UDP。</p>
+<h3>五、常见误区</h3>
+<ol>
+<li><strong>互联网=万维网</strong>：互联网是路网，Web 只是跑在上面的一种业务（邮件、SSH、游戏同样用互联网）。</li>
+<li><strong>带宽越大延迟越低</strong>：总时延=处理+排队+传输+传播。1500 字节分组走 1 万公里光纤，传播时延固定约 50ms；带宽从 1 Mbps 升到 1 Gbps，省下的传输时延只有约 12ms→0.012ms，跨洲延迟的大头是距离，买再贵的宽带也消不掉。</li>
+<li><strong>TCP 连接=拉了条专线</strong>：只是两端维护状态的逻辑连接，底层照样分组交换、与人共享链路，同一连接的分组都可能走不同路径。</li>
+<li><strong>UDP 一定比 TCP 快</strong>：省的是握手和首部；应用若要自己补重传和拥塞控制，优势未必还在。</li>
+<li><strong>IP 和 MAC 是一回事</strong>：IP 管跨网络寻址、全程基本不变；MAC 只管当前这一跳，每过一个路由器帧头就换一套。</li>
+</ol>
+<h3>六、与其他主题的联系</h3>
+<p>本章是后面所有内容的地图：<strong>DNS</strong> 解决「域名→IP」（见网络面试题的 URL 之旅）、<strong>三次握手</strong> 解决「如何建立逻辑连接」、<strong>拥塞控制</strong> 解决「共享链路如何不被挤爆」。记住主线即可：应用层表达需求、传输层端到端、网络层寻址转发、链路层管一跳、物理层传比特——分层、封装、分组交换、逐跳转发，就是互联网把全球通信拆成可协同子问题的全部秘密。</p>
+</div>
+<div data-p2="1" style="border-top:1px solid #ccc;margin-top:2.2em;padding-top:1em;font-size:.92em"><p><strong>标签</strong>：<a href="../../../sections/tags.html#tag-计算机网络">计算机网络</a> <a href="../../../sections/tags.html#tag-知识笔记">知识笔记</a></p><p><strong>相关阅读</strong>：<a href="../interview/">计算机网络面试题</a>｜<a href="../../os/process-thread/">进程与线程</a></p><p><strong>被引用（反向链接）</strong>：<a href="../../os/process-thread/">进程与线程</a>｜<a href="../interview/">计算机网络面试题</a></p></div></article>
             </div>
           
           

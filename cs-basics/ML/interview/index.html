@@ -1249,7 +1249,91 @@
 
 
                 
-              <div data-p2="1" style="border-top:1px solid #ccc;margin-top:2.2em;padding-top:1em;font-size:.92em"><p><strong>标签</strong>：<a href="../../../sections/tags.html#tag-机器学习">机器学习</a> <a href="../../../sections/tags.html#tag-面试">面试</a> <a href="../../../sections/tags.html#tag-知识笔记">知识笔记</a></p><p><strong>相关阅读</strong>：<a href="../../../diffusion/paper/guide/">Diffusion 论文导读</a>｜<a href="../../../ai-knowledge/kaggle-momentum-review.html">Kaggle 动量模型评审与动量 MVP 回测</a></p><p><strong>被引用（反向链接）</strong>：<a href="../../../misc/interview/">面试杂谈</a>｜<a href="../../../diffusion/paper/guide/">Diffusion 论文导读</a></p></div></article>
+              <div data-cs-supp="1">
+<h2>理解补充（GPT Plus 问答整理，2026-11-29）</h2>
+<blockquote>
+<p>本页原先只有「BERT 和 GPT、交叉熵损失、标签」三个词条。本节为向 GPT Plus 提问后整理的完整补充，把三者一次讲清。</p>
+</blockquote>
+<h3>一、BERT vs GPT：先讲直觉</h3>
+<p><strong>BERT 像做完形填空</strong>：「他把钱存进了 [MASK]，第二天又去取钱」——空格左右都看得见，靠双向上下文推出「银行」。<strong>GPT 像写小说接龙</strong>：写下「他把钱存进了……」后只能凭前文猜下一个词，写出「银行」再接着猜——这就是自回归生成。</p>
+<p>落到架构上：BERT 是 <strong>Encoder-only</strong>，双向 Self-Attention，训练任务是 MLM（随机遮住约 15% 的 Token 让模型还原，被遮位置的原词就是标签）；GPT 是 <strong>Decoder-only</strong>，带因果掩码（每个位置只能看自己和左边），训练任务是 CLM（预测下一个 Token）。所以 BERT 天然适合分类、标注、语义匹配等<strong>理解</strong>任务；GPT 天然适合对话、续写、代码等<strong>生成</strong>任务，聊天输出恰好能拆成逐 Token 预测、又能吃海量无标注文本自监督训练，这就是现代聊天大模型走 GPT 路线的原因。</p>
+<table>
+<thead>
+<tr>
+<th>维度</th>
+<th>BERT</th>
+<th>GPT</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>架构</td>
+<td>Encoder-only</td>
+<td>Decoder-only</td>
+</tr>
+<tr>
+<td>注意力</td>
+<td>双向</td>
+<td>单向（因果掩码）</td>
+</tr>
+<tr>
+<td>训练目标</td>
+<td>MLM 填空</td>
+<td>预测下一个 Token</td>
+</tr>
+<tr>
+<td>能否看未来</td>
+<td>能看目标两侧未遮挡上下文</td>
+<td>预测时看不到未来</td>
+</tr>
+<tr>
+<td>典型任务</td>
+<td>分类、序列标注、匹配</td>
+<td>对话、续写、摘要、代码</td>
+</tr>
+<tr>
+<td>微调方式</td>
+<td>加分类头/标注头</td>
+<td>SFT、指令微调、偏好对齐</td>
+</tr>
+<tr>
+<td>代表模型</td>
+<td>BERT、RoBERTa、DeBERTa</td>
+<td>GPT 系列、Llama、Qwen（后两者是 GPT 风格）</td>
+</tr>
+</tbody>
+</table>
+<h3>二、交叉熵：模型怎么知道自己错了</h3>
+<p>模型每一步输出的是<strong>整个词表上的概率分布</strong>。设词表只有 4 个词 {苹果 0.7, 香蕉 0.1, 梨子 0.1, <code>&lt;EOS&gt;</code> 0.1}，真实下一个词是「苹果」。交叉熵在 one-hot 标签下简化为一句话：</p>
+<p><strong>L = −log P(正确 Token)</strong></p>
+<p>手算：给对的词 0.7 → L = −ln 0.7 ≈ <strong>0.357</strong>；若只给 0.1（还自信地给了香蕉 0.7）→ L = −ln 0.1 ≈ <strong>2.303</strong>，是前者的 6 倍多。−log 的形状决定了惩罚方式：概率越接近 0 惩罚涨得越狠，尤其「自信地错」最贵。这也是它和 Accuracy 的区别——准确率只看最后选没选对，交叉熵还看你有多自信。</p>
+<p><strong>困惑度 PPL = exp(平均 Loss)</strong>：可粗略理解为「模型每一步平均在几个候选里纠结」，越低越好；但只有同数据、同分词、同计算口径下才可比。</p>
+<p><strong>Labels 是什么</strong>：GPT 预训练里，标签就是原文右移一位的真实 Token——输入 <code>&lt;BOS&gt; 我 喜欢 吃</code>，标签依次是 <code>我 喜欢 吃 苹果</code>，由文本自动构造、不用人工标注（这正是「自监督」）。标签平滑则是把 one-hot 目标摊匀一点（如留 ε 给其他词），防模型过度自信，不是所有训练的默认项。</p>
+<h3>三、一次训练步的流水线（文字图解）</h3>
+<pre><code>原文 → Tokenizer 分词成 Token IDs → Embedding 向量
+→ Transformer Blocks ×N（因果注意力+FFN）
+→ LM Head 输出 Logits（全词表分数）→ Softmax 成概率
+→ 与右移 Labels 算交叉熵（各位置求平均）
+→ 反向传播 → 优化器更新参数
+</code></pre>
+<p>三个细节：Logits 是未归一化的分数；「右移标签」让位置 t 的输出对准真实的 t+1 个 Token，移位只能做一次；训练时靠因果掩码 + Teacher Forcing（喂真实历史而非模型自己的预测），<strong>一次前向就能并行算所有位置的 Loss</strong>——逐 Token 串行只是推理时的样子。</p>
+<h3>四、常见误区</h3>
+<ol>
+<li><strong>交叉熵和准确率是一回事</strong>：见上，准确率不管置信度。</li>
+<li><strong>Loss 低聊天就一定好</strong>：预训练 Loss 只说明下一个 Token 猜得准；指令遵循、事实性、安全性靠后面的 SFT/对齐，且训练集上 Loss 低还可能是过拟合。</li>
+<li><strong>BERT 循环填空就能像 GPT 一样生成</strong>：它没有从左到右的序列概率分解，生成时「未来」还不存在，训练与推理分布不一致，效果别扭。</li>
+<li><strong>Label 必须是人写的答案</strong>：预训练标签来自文本移位；只有指令微调等监督数据才需要人工编写/审核。</li>
+<li><strong>GPT 看不到右边所以理解差</strong>：回答前它能读完你给的全部输入，那些都是它的「历史上下文」；因果限制的是生成方向，不是理解能力。</li>
+</ol>
+<h3>五、与其他主题的联系</h3>
+<ul>
+<li><strong>Tokenizer</strong>：模型预测的基本单位由分词决定（BPE/WordPiece/SentencePiece 切出的子词），输出层维度=词表大小；换分词器，PPL 不可直接比。</li>
+<li><strong>扩散模型</strong>：同为自监督构造目标，但扩散是「给样本加噪、训练网络预测噪声（MSE 类损失）」，GPT 是「给前文、预测下一个 Token（交叉熵）」——一个去噪、一个接龙。</li>
+<li><strong>Temperature</strong>：只作用于推理采样（T&lt;1 更保守、T&gt;1 更发散），不改变训练好的参数，也不改变按原始 Logits 计算的训练 Loss。</li>
+</ul>
+<p><strong>一句话主线</strong>：Tokenizer 把文本变成 Token → Transformer 读上下文 → Logits 给分数 → Softmax 变概率 → Labels 给正确答案 → 交叉熵量误差 → 反向传播改参数。BERT 与 GPT 的全部区别，归结为「允许看什么上下文」与「训练它预测什么」。</p>
+</div>
+<div data-p2="1" style="border-top:1px solid #ccc;margin-top:2.2em;padding-top:1em;font-size:.92em"><p><strong>标签</strong>：<a href="../../../sections/tags.html#tag-机器学习">机器学习</a> <a href="../../../sections/tags.html#tag-面试">面试</a> <a href="../../../sections/tags.html#tag-知识笔记">知识笔记</a></p><p><strong>相关阅读</strong>：<a href="../../../diffusion/paper/guide/">Diffusion 论文导读</a>｜<a href="../../../ai-knowledge/kaggle-momentum-review.html">Kaggle 动量模型评审与动量 MVP 回测</a></p><p><strong>被引用（反向链接）</strong>：<a href="../../../misc/interview/">面试杂谈</a>｜<a href="../../../diffusion/paper/guide/">Diffusion 论文导读</a></p></div></article>
             </div>
           
           
