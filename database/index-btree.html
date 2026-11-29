@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>索引与 B+ 树 · wtyang's wiki</title><style>
+:root{--bg:#fff;--fg:#1f2328;--mut:#57606a;--card:#f6f8fa;--bd:#d0d7de;--acc:#4051b5;--acc2:#eef1fb}
+@media (prefers-color-scheme: dark){:root{--bg:#0d1117;--fg:#e6edf3;--mut:#9aa4af;--card:#161b22;--bd:#30363d;--acc:#8ea0ff;--acc2:#1a2140}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,'Segoe UI','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif;line-height:1.75}
+header{background:#4051b5;color:#fff;padding:14px 20px}header a{color:#fff;text-decoration:none;font-weight:600}
+main{max-width:920px;margin:0 auto;padding:24px 18px 60px}
+h1{font-size:1.7rem;line-height:1.35}h2{font-size:1.25rem;border-bottom:2px solid var(--acc2);padding-bottom:4px;margin-top:1.8em}h3{font-size:1.08rem;margin-top:1.5em}
+.meta{color:var(--mut);font-size:.92rem}.note{background:var(--acc2);border-left:4px solid var(--acc);padding:10px 14px;border-radius:4px;margin:14px 0}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:.94rem}th,td{border:1px solid var(--bd);padding:6px 10px;text-align:left}th{background:var(--card)}
+figure{margin:16px 0}figure img{max-width:100%;border:1px solid var(--bd);border-radius:6px}figcaption{color:var(--mut);font-size:.9rem;margin-top:6px}
+.card{display:block;background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:14px 16px;margin:10px 0;text-decoration:none;color:var(--fg)}.card:hover{border-color:var(--acc)}.card b{font-size:1.05rem}.card p{margin:4px 0 0;color:var(--mut);font-size:.93rem}
+.src{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:12px 16px;margin-top:28px}.src a{color:var(--acc)}
+a{color:var(--acc)}footer{color:var(--mut);font-size:.85rem;margin-top:40px;border-top:1px solid var(--bd);padding-top:12px}
+pre{background:var(--card);border:1px solid var(--bd);border-radius:6px;padding:12px 14px;overflow-x:auto;font-size:.88rem;line-height:1.55}
+code{font-family:'Ubuntu Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em}
+pre code{font-size:1em}
+.tag{display:inline-block;background:var(--acc2);border:1px solid var(--bd);border-radius:20px;padding:1px 10px;margin:2px 3px 2px 0;font-size:.85rem;text-decoration:none;color:var(--fg)}
+</style><meta name="description" content="索引与 B+ 树 · 数据库与存储 · 面试模式页面（90 秒口述 + 机制 + 追问阶梯）"><link rel="canonical" href="https://antgwy.top/wiki/database/index-btree.html"><meta property="og:title" content="索引与 B+ 树"><meta property="og:description" content="索引与 B+ 树 · 数据库与存储 · 面试模式页面（90 秒口述 + 机制 + 追问阶梯）"><meta property="og:type" content="article"><meta property="og:url" content="https://antgwy.top/wiki/database/index-btree.html"></head>
+<body><header><a href="../">wtyang's wiki</a> · <a href="../sections/database.html">数据库与存储</a> · <a href="index.html">数据库与存储 · 目录</a></header>
+<main>
+<p class="meta">DB-02 · 数据库与存储 · 双模型问答综合（GPT Plus + Claude）</p>
+<h1>索引与 B+ 树</h1>
+
+<div class="note"><b>90 秒口述：</b>索引是用<b>空间与写入成本换查询速度</b>的有序结构。数据库选 B+ 树是因为磁盘按页（InnoDB 16KB）读写：一页能塞约一千个键，扇出 ~1000，<b>3–4 层就能管 1 亿行</b>，一次点查只读 3–4 页，而全表扫要读约 143 万页。B+ 树只在叶子存数据、叶子成链表，所以范围扫是顺序读。InnoDB 里主键索引的叶子就是行本身（聚簇），二级索引叶子存主键值，查非覆盖列要<b>回表</b>；组合索引遵守<b>最左前缀</b>与「等值在前、范围在后」。索引不是免费的：每次写要维护每棵 B+ 树，还有页分裂与碎片。</div>
+
+<h2>直觉与成本模型：一次页读 vs 全表扫</h2>
+<p>书末索引胜过逐页翻书，但真正的账要算页数：设 1 亿行、行均 160 字节、页 16KB——一页约 100 行，整表约 100 万页量级（GPT 的原文按其假设算得约 143 万页）；全表扫是把这一百多万页依次读完。B+ 树内部节点只存键+子页指针，一页可放约 1000 个键：1 层约 70 条（按其示例的保守扇出）、2 层 7 万、3 层 7000 万、4 层 700 亿——4 层足够装下 1 亿行。点查从根到叶 4 次页读，冷缓存下约 0.4ms（随机读 100μs/次）；何况根与上层节点常驻 Buffer Pool，实际常只剩 1 次真实磁盘读。这就是「为什么不用二叉搜索树」：二叉树扇出 2，1 亿行要 27 层 = 27 次随机读，输在层高，不在比较次数。</p>
+
+<h2>B 树 vs B+ 树：差别只有三条，但条条致命</h2>
+<table><tr><th></th><th>B 树</th><th>B+ 树</th></tr>
+<tr><td>数据位置</td><td>每个节点都存键与数据</td><td>只有叶子存数据，内节点纯索引</td></tr>
+<tr><td>扇出</td><td>被数据挤占，较小</td><td>内节点更瘦，扇出更大、树更矮</td></tr>
+<tr><td>范围扫</td><td>要中序遍历上下跳</td><td>叶子双向链表，定位起点后顺序扫</td></tr>
+<tr><td>点查稳定性</td><td>可能在内节点命中，深度不定</td><td>必到叶子，深度恒定</td></tr></table>
+<p>阶为 3 的小树插入分裂（示意）：叶子 [10,20] 满，插入 30 → 叶子分裂为 [10] 与 [20,30]，中间键 20 上提为父节点；父满再分裂、树长高一层——B+ 树只从根长高，所以永远平衡。</p>
+<pre><code>插入 30 前:        [10, 20]
+插入 30 后:           [20]
+                    /      \
+                 [10]  ->  [20, 30]     (叶子链表 -&gt; )</code></pre>
+
+<h2>聚簇、二级索引、回表与覆盖索引（InnoDB 模型）</h2>
+<p>InnoDB 的表本身就是一棵按主键组织的 B+ 树：主键索引叶子 = 完整行数据，所以「主键选什么」就是「行按什么物理排列」。二级索引叶子不存行，只存<b>主键值</b>：用二级索引查到主键，再回主键树查行，这第二次查叫<b>回表</b>。回表成本 = 命中的每行一次随机点查；返回 1 万行就是 1 万次随机读——这正是「索引用上了却依然慢」的常见原因。若查询要的列全在二级索引里（索引列+主键），叶子直接给答案、免回表，叫<b>覆盖索引</b>，EXPLAIN 的 Extra 会显示 Using index。推论：二级索引里「顺手」带上高频查询列（如 (user_id, created_at) 再覆盖 status）常比新建索引划算。</p>
+
+<h2>组合索引：最左前缀与等值在前</h2>
+<p>索引 (a,b,c) 是先按 a、再按 b、再按 c 排序的电话簿：</p>
+<table><tr><th>查询条件</th><th>用得上吗</th><th>为什么</th></tr>
+<tr><td>a = ?</td><td>✓ 用 a</td><td>最左列等值定位</td></tr>
+<tr><td>a = ? AND b = ?</td><td>✓ 用 a,b</td><td>连续前缀</td></tr>
+<tr><td>b = ?</td><td>✗</td><td>a 未定，b 在全局无序</td></tr>
+<tr><td>a = ? AND c = ?</td><td>△ 只用 a</td><td>c 只能回行后过滤（索引下推可少回表）</td></tr>
+<tr><td>a = ? AND b &gt; ? AND c = ?</td><td>△ 用到 b 为止</td><td>范围列之后的列失去有序性</td></tr>
+<tr><td>ORDER BY a, b</td><td>✓ 免排序</td><td>索引序即结果序；ORDER BY b 单独则不行</td></tr></table>
+<p>建索引口诀：<b>等值列在前、范围列在后、排序列顺势</b>。</p>
+
+<h2>索引失效六景（各一例）</h2>
+<ul>
+<li>低选择性：<code>WHERE gender='M'</code> 命中半表，回表成本高于全扫，优化器主动弃用。</li>
+<li>前导模糊：<code>LIKE '%abc'</code> 无前缀可定位（<code>'abc%'</code> 可以）。</li>
+<li>列上函数：<code>WHERE DATE(created_at)='2026-11-29'</code> 索引存的是原值不是函数值；改写成范围条件。</li>
+<li>隐式类型转换：手机号是字符串却传数字，索引列被转成数字比较，索引失效（且是线上高频事故）。</li>
+<li>小表：几百行全扫一页搞定，走索引反而多跳。</li>
+<li>OR 两边：一边有索引一边没有 → 通常全扫（除非索引合并）；改 UNION 或给两边都建索引。</li>
+</ul>
+
+<h2>存储引擎与 EXPLAIN 小节</h2>
+<p>同一棵 B+ 树在不同引擎里脾气不同：InnoDB 聚簇主键、支持事务与行锁；MyISAM 索引与数据分离、无事务、表锁，已基本淘汰；RocksDB/MyRocks 与 Cassandra 走 <b>LSM 树</b>——写入先落内存表+WAL，后台顺序合并成有序文件，写放大换读放大，适合写多读少的场景；哈希索引 O(1) 点查但不支持范围与排序，只配 Memory 引擎与某些 KV 场景；位图索引适合数仓低基数列。读 EXPLAIN 只看五处：<b>type</b>（ALL=全扫报警，const&gt;eq_ref&gt;ref&gt;range 依次可接受）、<b>key</b>（实际选了哪个索引，没选先怀疑统计信息）、<b>rows</b>（预估扫描行数，与实际差太多先 ANALYZE TABLE）、<b>Extra: Using filesort</b>（额外排序，能否用索引序消除）、<b>Using temporary</b>（临时表，GROUP BY/DISTINCT 的成本信号）。</p>
+
+<h2>索引的代价与追问阶梯</h2>
+<p>每多一个索引，每次 INSERT/UPDATE 就要多维护一棵树：随机插入引发页分裂（叶子满了拆两页、父节点加指针），长期随机写产生碎片与空洞页；这就是「索引不是越多越好」与「自增主键优于随机 UUID」的根源——自增让新行永远追加到最右叶子，UUID 把每次插入变成随机页访问，还撑大每个二级索引（它们都存主键）。</p>
+<table><tr><th>层</th><th>问</th><th>一行答</th></tr>
+<tr><td>L1</td><td>索引为什么能加速？</td><td>把 O(n) 扫描变 O(log n) 页定位，代价是空间与写维护。</td></tr>
+<tr><td>L2</td><td>回表为什么贵？</td><td>每命中一行多一次随机点查，命中行数大时比全扫还慢。</td></tr>
+<tr><td>L3</td><td>(a,b) 索引能支持 ORDER BY a DESC, b ASC 吗？</td><td>混合方向不行（8.0 前）；索引按固定方向有序，反向整段扫可以、逐列混向不行。</td></tr>
+<tr><td>L4</td><td>索引能加速 UPDATE 吗？</td><td>能加速它的 WHERE 定位，但被改的索引列本身要付出删除+插入的维护成本。</td></tr></table>
+
+<h2>常见错误</h2>
+<ul>
+<li>把 B+ 树说成「二叉树的一种」；说不出叶子链表对范围扫的意义。</li>
+<li>认为加了索引就一定走索引——优化器是按成本选的，低选择性时弃用是正确行为。</li>
+<li>给 (a,b,c) 建了索引却用 b 做首条件，还抱怨索引没生效。</li>
+<li>只会背「覆盖索引不用回表」，算不出回表 1 万行 = 1 万次随机读。</li>
+<li>无脑给每列建单列索引，忽视组合索引与写放大。</li>
+</ul>
+
+<!-- enrich:index-btree -->
+<h2>机制深挖：一棵索引的写入成本账</h2>
+<p>给 orders 表建 4 个二级索引后，一次 INSERT 的真实工作量：写聚簇索引叶子 1 页 + 4 棵二级索引各插入一条（键+主键）≈ 5 次页修改，每棵树都可能触发页分裂。分裂过程：叶子页满 → 分配新页 → 搬走一半记录 → 父节点插入新指针；父也满就继续向上，最终可能树长高一层。随机主键（如 UUID）让插入均匀打散到所有叶子，分裂频率与 Buffer Pool 抖动都远高于自增主键——这就是面试官追问「UUID vs 自增」的完整答案链：主键变大（16 字节 vs 8 字节）→ 每个二级索引都跟着变胖 → 扇出变小、树变高 → 随机插入引发频繁分裂与碎片。三条可落地的规则：① 主键用自增或趋势递增的雪花 ID；② 索引总数控制在个位数，新增索引先证明它替掉了哪次全扫；③ 定期看碎片率，大表重建索引安排在低峰（Online DDL 也不是零成本）。</p>
+<h2>相关链接（类型化）</h2>
+<p>前置（requires）：<a href="sql-basics.html">DB-01 SQL 基础</a>（EXPLAIN 里的查询先要会写）。应用（used_in）：<a href="transactions-mvcc.html">DB-03 事务与 MVCC</a>——间隙锁就锁在索引记录上；<a href="../system-design/cinema-booking/">电影院购票系统</a>的座位查询。对照（contrasts）：LSM 树与 B+ 树的写读取舍，见 <a href="wal-recovery.html">DB-05 WAL 与崩溃恢复</a>的日志结构一节。面试回链：<a href="interview.html">DB-07</a> 第 2–5 题。</p>
+
+<div class="src"><b>原始回答链接</b><ul><li><a href="https://chatgpt.com/c/6b0c13db-2b5c-83ea-b326-25a7c38d90e6">GPT Plus 原始对话</a></li></ul><p>英文原文（存证）：<a href="sources/index-btree-gpt.md">GPT 原文</a> · Claude 原文待补</p><p>注：Claude 一侧原文待补（见本批报告），补齐后本页将更新。</p></div>
+<footer>数据库与存储 · 第 1 批扩建（2026-11-29）：GPT Plus 与 Claude 双模型问答综合整理，原始对话链接见页脚来源区。</footer>
+</main></body></html>

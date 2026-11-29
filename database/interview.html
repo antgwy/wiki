@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>数据库面试题速查 · wtyang's wiki</title><style>
+:root{--bg:#fff;--fg:#1f2328;--mut:#57606a;--card:#f6f8fa;--bd:#d0d7de;--acc:#4051b5;--acc2:#eef1fb}
+@media (prefers-color-scheme: dark){:root{--bg:#0d1117;--fg:#e6edf3;--mut:#9aa4af;--card:#161b22;--bd:#30363d;--acc:#8ea0ff;--acc2:#1a2140}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,'Segoe UI','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif;line-height:1.75}
+header{background:#4051b5;color:#fff;padding:14px 20px}header a{color:#fff;text-decoration:none;font-weight:600}
+main{max-width:920px;margin:0 auto;padding:24px 18px 60px}
+h1{font-size:1.7rem;line-height:1.35}h2{font-size:1.25rem;border-bottom:2px solid var(--acc2);padding-bottom:4px;margin-top:1.8em}h3{font-size:1.08rem;margin-top:1.5em}
+.meta{color:var(--mut);font-size:.92rem}.note{background:var(--acc2);border-left:4px solid var(--acc);padding:10px 14px;border-radius:4px;margin:14px 0}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:.94rem}th,td{border:1px solid var(--bd);padding:6px 10px;text-align:left}th{background:var(--card)}
+figure{margin:16px 0}figure img{max-width:100%;border:1px solid var(--bd);border-radius:6px}figcaption{color:var(--mut);font-size:.9rem;margin-top:6px}
+.card{display:block;background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:14px 16px;margin:10px 0;text-decoration:none;color:var(--fg)}.card:hover{border-color:var(--acc)}.card b{font-size:1.05rem}.card p{margin:4px 0 0;color:var(--mut);font-size:.93rem}
+.src{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:12px 16px;margin-top:28px}.src a{color:var(--acc)}
+a{color:var(--acc)}footer{color:var(--mut);font-size:.85rem;margin-top:40px;border-top:1px solid var(--bd);padding-top:12px}
+pre{background:var(--card);border:1px solid var(--bd);border-radius:6px;padding:12px 14px;overflow-x:auto;font-size:.88rem;line-height:1.55}
+code{font-family:'Ubuntu Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em}
+pre code{font-size:1em}
+.tag{display:inline-block;background:var(--acc2);border:1px solid var(--bd);border-radius:20px;padding:1px 10px;margin:2px 3px 2px 0;font-size:.85rem;text-decoration:none;color:var(--fg)}
+</style><meta name="description" content="数据库面试题速查 · 数据库与存储 · 面试模式页面（90 秒口述 + 机制 + 追问阶梯）"><link rel="canonical" href="https://antgwy.top/wiki/database/interview.html"><meta property="og:title" content="数据库面试题速查"><meta property="og:description" content="数据库面试题速查 · 数据库与存储 · 面试模式页面（90 秒口述 + 机制 + 追问阶梯）"><meta property="og:type" content="article"><meta property="og:url" content="https://antgwy.top/wiki/database/interview.html"></head>
+<body><header><a href="../">wtyang's wiki</a> · <a href="../sections/database.html">数据库与存储</a> · <a href="index.html">数据库与存储 · 目录</a></header>
+<main>
+<p class="meta">DB-07 · 数据库与存储 · 双模型问答综合（GPT Plus + Claude）</p>
+<h1>数据库面试题速查</h1>
+
+<div class="note"><b>用法：</b>15 题按热身到深水排序。每题给 90 秒口述要点（机制优先、带一个数字或例子）+ 最可能的追问一行答 + 回链本批概念页。考前一晚只看这一页与文末清单；答题时先给结论再给机制，最后落一个具体数字，忌背定义。</div>
+<table><tr><th>#</th><th>题与 90 秒要点</th></tr><tr><td>1</td><td><b>一条查询是怎么执行的？索引在哪一环？</b><br>解析 → 优化器按成本选计划（走哪个索引、什么连接顺序）→ 执行器按计划取行。索引在优化阶段决定命运：统计信息过期，计划就可能选错。答题骨架：先讲三段流水线，再举一例——同一条 SQL 走错索引从 10ms 变 10s，排查先看 EXPLAIN。<br><i>追问：</i>优化器为什么选错索引？→ 统计信息是采样估计，数据倾斜或刚大批量导入未 ANALYZE 时最易翻车。<br><a href="transactions-mvcc.html">回链概念页 →</a></td></tr><tr><td>2</td><td><b>为什么是 B+ 树，不是哈希表或二叉搜索树？</b><br>二叉树输在层高：扇出 2，1 亿行 27 层 = 27 次随机读；哈希输在无序：范围与排序全废。B+ 树扇出约 1000、3–4 层管 1 亿行，叶子链表让范围扫变顺序读——磁盘按页读写的世界里，层高就是命。<br><i>追问：</i>那 LSM 树呢？→ 写优化路线：内存写+顺序合并，读放大换写吞吐，适合写多读少。<br><a href="index-btree.html">回链概念页 →</a></td></tr><tr><td>3</td><td><b>聚簇索引与二级索引？什么是覆盖索引？</b><br>InnoDB 主键索引的叶子就是行本身，表即索引；二级索引叶子只存主键值，查其他列要回表再查一次主键树。查询列全在某个二级索引里、免回表，就叫覆盖索引，EXPLAIN 显示 Using index。<br><i>追问：</i>为什么二级索引不直接存行地址？→ 行迁移/页分裂时地址会变，存主键只需改一处。<br><a href="index-btree.html">回链概念页 →</a></td></tr><tr><td>4</td><td><b>索引 (a,b,c)，哪些查询能命中？（最左前缀实弹）</b><br>a=? ✓；a=? AND b=? ✓；b=? ✗；a=? AND c=? 只用 a；a=? AND b&gt;? AND c=? 用到 b 为止。规则：等值连续前缀可用，范围列之后断裂。电话簿比喻：先按姓排，没给姓就没法按名找。<br><i>追问：</i>ORDER BY a,c 能免排序吗？→ 不能，c 在 b 未定时无序。<br><a href="index-btree.html">回链概念页 →</a></td></tr><tr><td>5</td><td><b>MySQL 什么时候拒绝用索引？</b><br>五景：低选择性（命中半表回表更贵）、前导 LIKE '%x'、列上套函数、隐式类型转换（字符串列传数字）、小表全扫更便宜。优化器是按成本拒绝的，不是索引坏了——先看 EXPLAIN 的 rows 与 Extra 再下结论。<br><i>追问：</i>怎么强制？→ FORCE INDEX 是最后手段，先更新统计信息与改写条件。<br><a href="index-btree.html">回链概念页 →</a></td></tr><tr><td>6</td><td><b>用给实习生讲的方式解释 MVCC。</b><br>每行不止一个版本：更新不覆盖，先把旧版本挂到 undo 链上。读事务开工时拍一张全库快照（Read View），只读快照前已提交的版本。所以读不用等写、写不用等读。代价：旧版本要有人回收，长事务会钉住它们。<br><i>追问：</i>快照是每语句一张还是每事务一张？→ RC 每语句，InnoDB RR 每事务第一读。<br><a href="transactions-mvcc.html">回链概念页 →</a></td></tr><tr><td>7</td><td><b>四种隔离级别各放行哪些异常？MySQL 与 PG 有何不同？</b><br>RU 全放行；RC 防脏读；RR 再防不可重复读；Serializable 全防。差异必答：InnoDB RR 靠间隙锁基本防住幻读，PG 的 RR 是快照隔离、无间隙锁、写同行会报序列化错误要重试；两家 SERIALIZABLE 的实现也不同（锁 vs SSI）。<br><i>追问：</i>生产环境默认用哪个？→ MySQL 默认 RR、PG 默认 RC，按业务不变量选而不是越高越好。<br><a href="transactions-mvcc.html">回链概念页 →</a></td></tr><tr><td>8</td><td><b>怎么防丢失更新？</b><br>先读后写在任何级别都可能丢。三解：原子条件 UPDATE（SET x=x+1 或带状态条件）、SELECT ... FOR UPDATE 悲观锁、version 列乐观锁冲突重试。选型看冲突率：低冲突乐观、高冲突悲观或原子更新。<br><i>追问：</i>把级别升到 Serializable 不行吗？→ 能防但靠中止/串行，吞吐代价大，且应用照样要写重试。<br><a href="transactions-mvcc.html">回链概念页 →</a></td></tr><tr><td>9</td><td><b>记录锁、间隙锁、Next-Key 在 10/20/30 上各锁哪段？</b><br>等值命中唯一索引只锁记录行（=20 锁 [20]）；等值未命中锁间隙（=25 锁 (20,30)）；范围扫锁 Next-Key（&gt;15 锁 (10,20]、(20,30]、(30,+∞)）。间隙锁只挡插入不挡改行，这是防幻读的最小代价设计。<br><i>追问：</i>RC 下还有间隙锁吗？→ 基本退场，只剩外键与唯一性检查场景。<br><a href="locks-concurrency.html">回链概念页 →</a></td></tr><tr><td>10</td><td><b>死锁怎么产生、怎么检测、代码评审怎么防？</b><br>产生：两事务以相反顺序持有并等待对方的锁。检测：InnoDB 等待图成环即选牺牲者回滚，SHOW ENGINE INNODB STATUS 有完整现场。评审三查：加锁顺序是否全局统一、事务里有没有外部调用/长等待、WHERE 是否走索引（无索引=锁一片）。<br><i>追问：</i>死锁能完全避免吗？→ 顺序一致可消同类死锁，跨资源仍可能，应用重试是必修课。<br><a href="locks-concurrency.html">回链概念页 →</a></td></tr><tr><td>11</td><td><b>Redis 什么时候是错误答案？</b><br>三种：要强一致的资金校验（缓存值不能当账本）、数据量小到数据库毫无压力（白添不一致风险）、写多读少几乎不复用（命中率低还多一层维护）。Redis 是加速器不是存储真相源——需要事务、多维查询、持久一致时答案是 MySQL。<br><i>追问：</i>Redis 能当主库吗？→ 有 AOF/RDB 与复制，但一致性与查询能力决定它只适合特定场景。<br><a href="redis-cache.html">回链概念页 →</a></td></tr><tr><td>12</td><td><b>缓存显示 99、数据库是 100，你的设计怎么收敛？</b><br>先认框架：最终一致、DB 为准。写路径先更库再删缓存（而不是更新缓存），删除失败重试或订阅 binlog 失效；读路径未命中回填。残余竞态窗口极窄且被 TTL 兜底。被追问强一致时直接说：那条路径不读缓存。<br><i>追问：</i>为什么不用双写更新缓存？→ 并发双写顺序不可控，删缓存把竞态面缩到最小。<br><a href="redis-cache.html">回链概念页 →</a></td></tr><tr><td>13</td><td><b>一张 5 亿行表查询变慢，你的排查顺序？</b><br>① 先定性：慢查询日志 + EXPLAIN 看 type/rows/Extra；② 看是不是没走索引或走了错索引（统计信息、隐式转换、函数条件）；③ 看锁等待与长事务；④ 看机器面（IO、Buffer Pool 命中）；⑤ 最后才谈改结构：加/改组合索引、分区、归档冷数据、拆分。顺序本身就是答案：先证据后手术。<br><i>追问：</i>加索引前要确认什么？→ 写放大与现有索引冗余，先 EXPLAIN 验证预期收益。<br><a href="index-btree.html">回链概念页 →</a></td></tr><tr><td>14</td><td><b>什么时候分片？按什么键？先坏什么？</b><br>单机容量/写吞吐到顶才分（先读写分离与归档）。分片键选最高频查询的等值条件（如 user_id），求分布均匀。先坏的四样：跨片 JOIN、全局排序分页、全局唯一 ID（改雪花/号段）、热点分片（大客户单独迁）。<br><i>追问：</i>为什么不用 order_id 分？→ 主查询按用户查订单时全片广播，分片键跟着查询模式走。<br><a href="sql-basics.html">回链概念页 →</a></td></tr><tr><td>15</td><td><b>订单/支付账本的存储怎么设计？</b><br>真相源是关系库：账本表只追加不更新（冲正用反向分录）、每笔带业务幂等键 + 唯一约束防重复入账、金额用定点数不用浮点、余额由分录汇总或带版本校验更新。Kafka 做事件分发与对账流可以，但最终一致不能替代记账本身的原子性——钱的对错要在提交瞬间成立，不是在对账时补救。<br><i>追问：</i>幂等键放哪一层？→ 网关生成、库上唯一约束兜底，两层都要。<br><a href="transactions-mvcc.html">回链概念页 →</a></td></tr></table>
+<h2>考前一晚清单（能默写才算会）</h2>
+<ol>
+<li>页大小 16KB、扇出 ~1000、B+ 树 3–4 层 ↔ 1 亿行的换算。</li>
+<li>隔离级别 × 三种异常的 4×3 表，外加 InnoDB/PG 差异两句。</li>
+<li>10/20/30 上的记录锁、间隙锁、Next-Key 三段范围。</li>
+<li>逻辑执行顺序九步：FROM→WHERE→GROUP BY→HAVING→窗口→SELECT→DISTINCT→ORDER BY→LIMIT。</li>
+<li>回表成本 = 命中行数 × 一次随机点查；覆盖索引免回表。</li>
+<li>丢失更新三解：原子 UPDATE、FOR UPDATE、version 乐观锁。</li>
+<li>WAL 一句话 + ARIES 三阶段 + pageLSN 幂等。</li>
+<li>缓存三故障对三解：穿透→布隆/空值，击穿→互斥/逻辑过期，雪崩→TTL 抖动。</li>
+<li>一致性收官句：先更库、后删缓存、TTL 兜底、DB 为准。</li>
+<li>Redis 延迟 0.1–1ms vs MySQL 点查数 ms vs 全扫 100ms+ 的阶梯。</li>
+</ol>
+<h2>相关链接（类型化）</h2>
+<p>本页是 <a href="index.html">数据库与存储</a>全批的速查出口：每题回链对应概念页（DB-01…DB-06）。应用（used_in）：<a href="../system-design/cinema-booking/">电影院购票系统</a>——系统设计面里被追问存储细节时，本页第 8、14、15 题就是弹药。</p>
+
+<div class="src"><b>原始回答链接</b><ul><li><a href="https://chatgpt.com/c/6b0c203b-bcf4-83ea-8baa-99096be6fadd">GPT Plus 原始对话</a></li></ul><p>英文原文（存证）：<a href="sources/interview-gpt.md">GPT 原文</a> · Claude 原文待补</p><p>注：Claude 一侧原文待补（见本批报告），补齐后本页将更新。</p></div>
+<footer>数据库与存储 · 第 1 批扩建（2026-11-29）：GPT Plus 与 Claude 双模型问答综合整理，原始对话链接见页脚来源区。</footer>
+</main></body></html>

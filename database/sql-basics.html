@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>关系模型与 SQL 基础 · wtyang's wiki</title><style>
+:root{--bg:#fff;--fg:#1f2328;--mut:#57606a;--card:#f6f8fa;--bd:#d0d7de;--acc:#4051b5;--acc2:#eef1fb}
+@media (prefers-color-scheme: dark){:root{--bg:#0d1117;--fg:#e6edf3;--mut:#9aa4af;--card:#161b22;--bd:#30363d;--acc:#8ea0ff;--acc2:#1a2140}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,'Segoe UI','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif;line-height:1.75}
+header{background:#4051b5;color:#fff;padding:14px 20px}header a{color:#fff;text-decoration:none;font-weight:600}
+main{max-width:920px;margin:0 auto;padding:24px 18px 60px}
+h1{font-size:1.7rem;line-height:1.35}h2{font-size:1.25rem;border-bottom:2px solid var(--acc2);padding-bottom:4px;margin-top:1.8em}h3{font-size:1.08rem;margin-top:1.5em}
+.meta{color:var(--mut);font-size:.92rem}.note{background:var(--acc2);border-left:4px solid var(--acc);padding:10px 14px;border-radius:4px;margin:14px 0}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:.94rem}th,td{border:1px solid var(--bd);padding:6px 10px;text-align:left}th{background:var(--card)}
+figure{margin:16px 0}figure img{max-width:100%;border:1px solid var(--bd);border-radius:6px}figcaption{color:var(--mut);font-size:.9rem;margin-top:6px}
+.card{display:block;background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:14px 16px;margin:10px 0;text-decoration:none;color:var(--fg)}.card:hover{border-color:var(--acc)}.card b{font-size:1.05rem}.card p{margin:4px 0 0;color:var(--mut);font-size:.93rem}
+.src{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:12px 16px;margin-top:28px}.src a{color:var(--acc)}
+a{color:var(--acc)}footer{color:var(--mut);font-size:.85rem;margin-top:40px;border-top:1px solid var(--bd);padding-top:12px}
+pre{background:var(--card);border:1px solid var(--bd);border-radius:6px;padding:12px 14px;overflow-x:auto;font-size:.88rem;line-height:1.55}
+code{font-family:'Ubuntu Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em}
+pre code{font-size:1em}
+.tag{display:inline-block;background:var(--acc2);border:1px solid var(--bd);border-radius:20px;padding:1px 10px;margin:2px 3px 2px 0;font-size:.85rem;text-decoration:none;color:var(--fg)}
+</style><meta name="description" content="关系模型与 SQL 基础 · 数据库与存储 · 面试模式页面（90 秒口述 + 机制 + 追问阶梯）"><link rel="canonical" href="https://antgwy.top/wiki/database/sql-basics.html"><meta property="og:title" content="关系模型与 SQL 基础"><meta property="og:description" content="关系模型与 SQL 基础 · 数据库与存储 · 面试模式页面（90 秒口述 + 机制 + 追问阶梯）"><meta property="og:type" content="article"><meta property="og:url" content="https://antgwy.top/wiki/database/sql-basics.html"></head>
+<body><header><a href="../">wtyang's wiki</a> · <a href="../sections/database.html">数据库与存储</a> · <a href="index.html">数据库与存储 · 目录</a></header>
+<main>
+<p class="meta">DB-01 · 数据库与存储 · 双模型问答综合（GPT Plus + Claude）</p>
+<h1>关系模型与 SQL 基础</h1>
+
+<div class="note"><b>90 秒口述：</b>关系数据库的价值不在「把数据存成表」，而在四条由引擎强制执行的保证：<b>模式与约束</b>（类型、主键、唯一、外键、CHECK 在每次写入时校验）、<b>事务</b>（多行修改要么全成要么全败）、<b>并发隔离</b>（别人看不到你没提交的半成品）、<b>声明式查询</b>（你只说要什么，优化器决定怎么扫）。SQL 面试真正考五件事：逻辑执行顺序（FROM→WHERE→GROUP BY→HAVING→SELECT→ORDER BY→LIMIT）、JOIN 的行数变化与扇出陷阱、分组聚合与窗口函数的区别、NULL 的三值逻辑、范式与反范式的取舍。把这五件讲清，基础面就过关了。</div>
+
+<h2>直觉：CSV 是白板，数据库是银行柜台</h2>
+<p>Claude 给的类比最贴切：CSV 像办公室里一块共享白板——谁都能写、没人检查、擦一半就走也没人管；关系数据库像银行柜台后的账本：柜员拒绝格式不对的请求（约束），一笔转账要么完整发生要么完全不发生（原子性），柜员先把意图写进账本再动现金（WAL，先行日志保耐久），排队办理时谁也看不到别人的半成品（隔离）。GPT 则用一张对照表把同一件事说全：模式、完整性、唯一标识、关系维护、查询、并发写、原子操作七项，文件全靠应用自觉，数据库全由引擎强制。</p>
+<p>具体失败长这样：用 CSV 做 A 向 B 转账 100 元——读 A、减 100、写回，再读 B、加 100、写回。两个写回之间进程崩溃，100 元凭空消失；两个进程同时读到 A=500、各写回 400，一次取款被吞。这两类事故在事务里都不可能发生。</p>
+
+<h2>核心 SQL 与逻辑执行顺序</h2>
+<p>你按 SELECT 写查询，数据库却按另一套顺序「逻辑执行」：</p>
+<table><tr><th>步</th><th>阶段</th><th>在做什么</th><th>此时不能用什么</th></tr>
+<tr><td>1</td><td>FROM / JOIN</td><td>拼出工作行集</td><td>—</td></tr>
+<tr><td>2</td><td>WHERE</td><td>逐行过滤</td><td>聚合函数、SELECT 别名（别名还没出生）</td></tr>
+<tr><td>3</td><td>GROUP BY</td><td>行折叠成分组</td><td>—</td></tr>
+<tr><td>4</td><td>HAVING</td><td>按组过滤，可用聚合</td><td>—</td></tr>
+<tr><td>5</td><td>窗口函数</td><td>对存活的行算 OVER(...) </td><td>—</td></tr>
+<tr><td>6</td><td>SELECT</td><td>算表达式、起别名</td><td>—</td></tr>
+<tr><td>7</td><td>DISTINCT</td><td>输出去重</td><td>—</td></tr>
+<tr><td>8</td><td>ORDER BY</td><td>排序，别名此时可用</td><td>—</td></tr>
+<tr><td>9</td><td>LIMIT / OFFSET</td><td>截断</td><td>—</td></tr></table>
+<p>顺序为什么要紧，看一个必错例：<code>SELECT dept, AVG(salary) AS avg_sal FROM employees WHERE avg_sal &gt; 100000 GROUP BY dept;</code> —— WHERE 在 SELECT 之前执行，<code>avg_sal</code> 还不存在，直接报错；想按平均薪资过滤组，必须写 HAVING。反过来 ORDER BY 能用别名，正因为它排在 SELECT 之后。注意这是<b>逻辑</b>顺序（语义契约）：优化器物理上可以把 WHERE 下推、借索引免排序，但结果必须与逻辑顺序一致。</p>
+
+<h2>JOIN：行数会变，聚合会翻倍</h2>
+<p>样本：users(1 Alice, 2 Bob, 3 Carol)、orders(101→user 1, 102→user 1, 103→user 2)。</p>
+<table><tr><th>JOIN</th><th>结果行数</th><th>说明</th></tr>
+<tr><td>INNER JOIN</td><td>3</td><td>只保留匹配行：Alice×2、Bob×1；Carol 无订单消失</td></tr>
+<tr><td>LEFT JOIN</td><td>4</td><td>左表全保留：Carol 出现一行，订单列为 NULL</td></tr>
+<tr><td>RIGHT / FULL</td><td>3 / 4</td><td>镜像 / 两边全保留（MySQL 无 FULL，用 UNION 模拟）</td></tr>
+<tr><td>CROSS JOIN</td><td>9</td><td>笛卡尔积 3×3，一般是漏写 ON 的事故现场</td></tr></table>
+<p><b>扇出（fan-out）陷阱</b>：用户表先 JOIN 订单再 JOIN 退款，一个用户 2 笔订单 × 3 笔退款会炸成 6 行，<code>SUM(order_amount)</code> 被重复计 3 倍、<code>COUNT(*)</code> 也虚高。修法：先在子查询里把每一侧聚合到一行再 JOIN，或用 <code>COUNT(DISTINCT o.id)</code> 只救计数、救不了 SUM。自连接的典型题：查「员工与其经理」——同一张表起两个别名即可。</p>
+
+<h2>聚合 vs 窗口函数：每部门工资最高的前 2 人</h2>
+<p>GROUP BY 把多行折叠成一行（细节丢失）；窗口函数不折叠，每行都保留、额外算一列排名/累计。经典题解法：</p>
+<pre><code>SELECT dept, name, salary FROM (
+  SELECT dept, name, salary,
+         ROW_NUMBER() OVER (PARTITION BY dept ORDER BY salary DESC) AS rn
+  FROM employees
+) t WHERE rn &lt;= 2;</code></pre>
+<p>ROW_NUMBER / RANK / DENSE_RANK 的区别只看并列：两人并列第一时，ROW_NUMBER 给 1、2（任意序），RANK 给 1、1、3（跳号），DENSE_RANK 给 1、1、2（不跳）。LAG/LEAD 取前后行（算环比），<code>SUM(x) OVER (PARTITION BY dept ORDER BY month)</code> 是滚动累计。面试官问「不用窗口函数怎么做」——自连接或相关子查询，写出来加分，说清为什么窗口函数更优（一次扫描、语义直白）更重要。</p>
+
+<h2>子查询、CTE 与临时表</h2>
+<p>CTE（WITH ...）的价值是<b>可读性与复用结构</b>，不是性能魔法：多数引擎会把 CTE 内联或物化，物化反而可能挡住谓词下推。经验规则：逻辑分段、递归查询（组织树、图遍历）用 CTE；同一中间结果被多次引用且计算昂贵，用临时表（还能加索引、看统计信息）；一次性简单过滤，子查询足够。</p>
+
+<h2>NULL：三值逻辑的四连陷阱</h2>
+<ul>
+<li><b>NULL ≠ NULL</b>：<code>NULL = NULL</code> 结果是 UNKNOWN 不是 TRUE；判空只能 <code>IS NULL / IS NOT NULL</code>。</li>
+<li><b>三值逻辑</b>：WHERE 只放行 TRUE，UNKNOWN 与 FALSE 一样被过滤——<code>WHERE NOT (x = 5)</code> 不会返回 x 为 NULL 的行。</li>
+<li><b>COUNT(*) vs COUNT(col)</b>：前者数行，后者跳过 NULL；SUM/AVG 同样跳过 NULL，AVG 是 SUM/COUNT(col) 不是除以总行数。</li>
+<li><b>NOT IN 子查询含 NULL</b>：<code>x NOT IN (1, 2, NULL)</code> 恒为 UNKNOWN，结果一行都没有——改用 NOT EXISTS。</li>
+<li>唯一约束对 NULL 多数引擎允许多行（NULL 互不相等），PostgreSQL 15+ 可用 NULLS NOT DISTINCT 改掉。</li>
+</ul>
+
+<h2>范式一页纸与反范式</h2>
+<p>用一张订单宽表演进：把「客户名、客户城市」塞进订单行 → 客户改名要改 N 行（更新异常）是不满足 3NF；把「订单里多个商品」塞进一列逗号串违反 1NF（非原子）；订单行里存「商品名」而商品名只依赖商品 ID 不依赖订单主键，是传递依赖（3NF 违规），应拆商品表。口诀：1NF 列原子、2NF 非键列完全依赖整个主键（针对联合主键）、3NF 非键列不依赖另一个非键列。<b>反范式</b>的正当理由只有两个：读多写少且 JOIN 成本被实测证明是瓶颈（如商品页冗余类目名）、报表/数仓维度建模；代价是必须用事务或定时任务维护冗余一致性，并写进文档。</p>
+
+<h2>追问阶梯</h2>
+<table><tr><th>层</th><th>问</th><th>一行答</th></tr>
+<tr><td>L1 定义</td><td>主键和唯一键区别？</td><td>主键唯一且非空、一表一个；唯一键可多个、多数引擎允许 NULL。</td></tr>
+<tr><td>L2 解释</td><td>为什么 WHERE 里不能用聚合？</td><td>WHERE 在分组之前逐行执行，聚合尚不存在；组过滤用 HAVING。</td></tr>
+<tr><td>L3 实现</td><td>查每个部门第二高薪？</td><td>窗口函数 DENSE_RANK 分区排序取 =2，或 MAX(salary &lt; (SELECT MAX...))。</td></tr>
+<tr><td>L4 设计</td><td>评论表要不要冗余作者昵称？</td><td>看读放大与改名频率：高频展示+低频改名可冗余，但要有一致性维护方案。</td></tr></table>
+
+<h2>常见错误（弱答案长什么样）</h2>
+<ul>
+<li>把执行顺序背成书写顺序（SELECT 在最前）——立刻露馅。</li>
+<li>说「LEFT JOIN 就是把右表没有的补 NULL」却说不出它保的是左表全部行、且扇出照样发生。</li>
+<li>用 <code>COUNT(*)</code> 数「有多少用户下过单」——扇出后虚高，应 COUNT(DISTINCT user_id)。</li>
+<li>认为 CTE 一定更快，或认为范式越高越好、线上库必须 3NF。</li>
+<li>对 NULL 只会背「表示未知」，答不出 NOT IN 含 NULL 返回空集。</li>
+</ul>
+
+<!-- enrich:sql-basics -->
+<h2>机制深挖：一个完整小订单系统的三条面试查询</h2>
+<p>表：users(id, name)、products(id, name, price)、orders(id, user_id, created_at)、order_items(order_id, product_id, qty)。三条高频题的标准解与易错点：</p>
+<pre><code>-- Q1 每个用户累计消费（没下过单的用户也要出现，金额为 0）
+SELECT u.id, u.name, COALESCE(SUM(oi.qty * p.price), 0) AS total
+FROM users u
+LEFT JOIN orders o       ON o.user_id = u.id
+LEFT JOIN order_items oi ON oi.order_id = o.id
+LEFT JOIN products p     ON p.id = oi.product_id
+GROUP BY u.id, u.name;
+-- 易错点：用 INNER JOIN 会吞掉无订单用户；SUM 全 NULL 时要用 COALESCE 兜 0；
+-- 这里不会扇出，因为金额只来自 order_items 一条链，qty*price 每行只算一次。
+
+-- Q2 最近 30 天每天的订单数与金额（日期补零靠日历表或应用层补，别硬凑）
+SELECT DATE(created_at) AS d, COUNT(*) AS orders_cnt, SUM(amount) AS amt
+FROM orders WHERE created_at &gt;= CURRENT_DATE - INTERVAL 30 DAY
+GROUP BY DATE(created_at) ORDER BY d;
+
+-- Q3 每个类目销量第一的商品（窗口函数一题三吃：排名、分区、并列策略）
+SELECT * FROM (
+  SELECT p.name, c.name AS cat,
+         RANK() OVER (PARTITION BY c.id ORDER BY SUM(oi.qty) DESC) AS rk
+  FROM order_items oi
+  JOIN products p ON p.id = oi.product_id
+  JOIN categories c ON c.id = p.category_id
+  GROUP BY p.id, p.name, c.id, c.name
+) t WHERE rk = 1;
+-- 用 RANK 保留并列第一；只要一个就换 ROW_NUMBER 并说明并列时取舍不确定。</code></pre>
+<p>子查询、CTE、临时表的取舍在这套题里也一并考：Q3 的外层过滤可以用 CTE 写得更清楚，但别指望它更快——优化器面对 CTE 与子查询通常生成同一计划；只有当中间结果要被引用多次且计算昂贵时，临时表（可建索引、可统计）才是性能选项。</p>
+<h2>相关链接（类型化）</h2>
+<p>前置（requires）：无（本分类起点）。应用（used_in）：<a href="../system-design/cinema-booking/">电影院购票系统</a>的订单与座位表设计、<a href="interview.html">DB-07 面试题速查</a>第 1、4 题。对照（contrasts）：<a href="redis-cache.html">DB-06 Redis 与缓存</a>——关系模型的反面：用结构换速度、一致性靠应用兜底。下一步：<a href="index-btree.html">DB-02 索引与 B+ 树</a>。</p>
+
+<div class="src"><b>原始回答链接</b><ul><li><a href="https://chatgpt.com/c/6b0c1126-2e84-83ea-b171-876bd37441fd">GPT Plus 原始对话</a></li><li><a href="https://claude.ai/chat/cd27e922-bb24-4d7b-aba6-e94be03c3cd9">Claude 原始对话</a></li></ul><p>英文原文（存证）：<a href="sources/sql-basics-gpt.md">GPT 原文</a> · <a href="sources/sql-basics-claude.md">Claude 原文</a></p></div>
+<footer>数据库与存储 · 第 1 批扩建（2026-11-29）：GPT Plus 与 Claude 双模型问答综合整理，原始对话链接见页脚来源区。</footer>
+</main></body></html>

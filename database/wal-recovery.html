@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WAL 与崩溃恢复 · wtyang's wiki</title><style>
+:root{--bg:#fff;--fg:#1f2328;--mut:#57606a;--card:#f6f8fa;--bd:#d0d7de;--acc:#4051b5;--acc2:#eef1fb}
+@media (prefers-color-scheme: dark){:root{--bg:#0d1117;--fg:#e6edf3;--mut:#9aa4af;--card:#161b22;--bd:#30363d;--acc:#8ea0ff;--acc2:#1a2140}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,'Segoe UI','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif;line-height:1.75}
+header{background:#4051b5;color:#fff;padding:14px 20px}header a{color:#fff;text-decoration:none;font-weight:600}
+main{max-width:920px;margin:0 auto;padding:24px 18px 60px}
+h1{font-size:1.7rem;line-height:1.35}h2{font-size:1.25rem;border-bottom:2px solid var(--acc2);padding-bottom:4px;margin-top:1.8em}h3{font-size:1.08rem;margin-top:1.5em}
+.meta{color:var(--mut);font-size:.92rem}.note{background:var(--acc2);border-left:4px solid var(--acc);padding:10px 14px;border-radius:4px;margin:14px 0}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:.94rem}th,td{border:1px solid var(--bd);padding:6px 10px;text-align:left}th{background:var(--card)}
+figure{margin:16px 0}figure img{max-width:100%;border:1px solid var(--bd);border-radius:6px}figcaption{color:var(--mut);font-size:.9rem;margin-top:6px}
+.card{display:block;background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:14px 16px;margin:10px 0;text-decoration:none;color:var(--fg)}.card:hover{border-color:var(--acc)}.card b{font-size:1.05rem}.card p{margin:4px 0 0;color:var(--mut);font-size:.93rem}
+.src{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:12px 16px;margin-top:28px}.src a{color:var(--acc)}
+a{color:var(--acc)}footer{color:var(--mut);font-size:.85rem;margin-top:40px;border-top:1px solid var(--bd);padding-top:12px}
+pre{background:var(--card);border:1px solid var(--bd);border-radius:6px;padding:12px 14px;overflow-x:auto;font-size:.88rem;line-height:1.55}
+code{font-family:'Ubuntu Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em}
+pre code{font-size:1em}
+.tag{display:inline-block;background:var(--acc2);border:1px solid var(--bd);border-radius:20px;padding:1px 10px;margin:2px 3px 2px 0;font-size:.85rem;text-decoration:none;color:var(--fg)}
+</style><meta name="description" content="WAL 与崩溃恢复 · 数据库与存储 · 面试模式页面（90 秒口述 + 机制 + 追问阶梯）"><link rel="canonical" href="https://antgwy.top/wiki/database/wal-recovery.html"><meta property="og:title" content="WAL 与崩溃恢复"><meta property="og:description" content="WAL 与崩溃恢复 · 数据库与存储 · 面试模式页面（90 秒口述 + 机制 + 追问阶梯）"><meta property="og:type" content="article"><meta property="og:url" content="https://antgwy.top/wiki/database/wal-recovery.html"></head>
+<body><header><a href="../">wtyang's wiki</a> · <a href="../sections/database.html">数据库与存储</a> · <a href="index.html">数据库与存储 · 目录</a></header>
+<main>
+<p class="meta">DB-05 · 数据库与存储 · 双模型问答综合（GPT Plus + Claude）</p>
+<h1>WAL 与崩溃恢复</h1>
+
+<div class="note"><b>90 秒口述：</b>WAL（Write-Ahead Logging）的规则只有一条：<b>描述某次修改的日志记录必须先落盘，数据页才允许落盘</b>。于是提交的路径变成顺序写日志 + 一次 fsync，而不是随机改数据页——既快又能保证耐久。崩溃恢复按 ARIES 三步：分析（从检查点重建「谁在跑、哪些页是脏的」）、重做（从最小 LSN 起重放全部日志，连未提交的也重放，叫重复历史）、撤销（把未提交事务按 undo 反向回滚，用 CLR 保证撤销本身可恢复）。<b>检查点</b>决定恢复要重放多长的日志；<b>组提交</b>把多个事务的 fsync 合并成一次。COMMIT 返回 ≠ 数据页已落盘，只意味着日志已落盘——而这已经足够，因为恢复能用日志把数据页重建出来。</div>
+
+<h2>直觉：先记账，再动钱</h2>
+<p>银行柜员不会先把现金递出去再补账本：先在账本上写下「A 减 100、B 加 100、已确认」，这笔业务就算成立，现金与总账的搬运可以随后慢慢做。数据库同理：日志是顺序追加的「账本」，数据页是散落在仓库各处的「货架」。崩溃时间线对比——没有 WAL：事务把内存里的新数据页直接写回磁盘，写一半断电，磁盘上留下半新半旧的页，且无人知道改到哪一步，数据永久损坏。有 WAL：断电后按日志重放即可分清「提交的补齐、没提交的回滚」，因为判断依据（日志）在数据页动之前就已经在磁盘上了。</p>
+
+<h2>Redo 与 Undo：一对方向相反的工具</h2>
+<table><tr><th></th><th>Redo（重做日志）</th><th>Undo（撤销日志）</th></tr>
+<tr><td>记录什么</td><td>新值/物理变化（页号、偏移、新字节）</td><td>旧值（改前长什么样）</td></tr>
+<tr><td>何时用</td><td>崩溃恢复时把已提交修改补回数据页</td><td>事务回滚、崩溃恢复撤销未提交事务、MVCC 读旧版本</td></tr>
+<tr><td>方向</td><td>向前重放</td><td>向后回滚</td></tr></table>
+<p>走查：T1 把余额 100 改成 80。改动先产生 undo 记录（旧值 100）与 redo 记录（新值 80）。情形一：T1 已提交、数据页还没刷盘就崩溃——恢复时 redo 把 80 补上，钱不少。情形二：T1 未提交就崩溃——恢复先 redo 重复历史（页上先出现 80），再 undo 把它回滚回 100。最常见的混淆是把两者说反，记住口诀：<b>redo 保证「提交的不丢」，undo 保证「没提交的不算」</b>。InnoDB 里 undo 还兼职 MVCC 的版本仓库（见 DB-03），redo 则是独立的 redo log 文件。</p>
+
+<h2>ARIES 三阶段：恢复的标准答案</h2>
+<ol>
+<li><b>分析（Analysis）</b>：从最近检查点开始扫日志，重建两张表：脏页表（哪些页在内存里改过没刷盘、各自的最早未刷 LSN）与事务表（崩溃时每个事务的状态）。得出恢复起点 = 所有脏页最早 LSN 的最小值。</li>
+<li><b>重做（Redo）</b>：从恢复起点顺序重放每条日志——不管事务提交没提交，全重放（repeating history）。靠 pageLSN 判断幂等：页上已含的记录跳过（下一节）。</li>
+<li><b>撤销（Undo）</b>：对崩溃时未提交的事务，按 undo 链从新到旧逐条回滚；每次回滚都写一条 <b>CLR（补偿日志记录）</b>描述这次撤销动作——这样万一恢复过程中再崩溃，重做阶段重放 CLR 就能跳过已撤销的部分，不会把撤销再撤销。</li>
+</ol>
+<p>为什么重做要「连未提交的也重放」？因为内存里的数据页是多事务混写的，一页上可能同时有已提交与未提交的修改，物理重放分不开；先全量恢复到崩溃瞬间，再用 undo 做逻辑清理，是唯一自洽的顺序。</p>
+
+<h2>检查点：恢复时间的阀门</h2>
+<p>检查点记录一个位置（checkpoint LSN）并（逐步）把该位置之前的脏页刷盘，恢复时就不必从日志开头重放。锐利检查点（sharp）是停下来把脏页全刷完再记点——恢复快但停顿明显；模糊检查点（fuzzy）只是记下「当前最老的脏页 LSN」，刷盘在后台慢慢进行，几乎无停顿，现代数据库都用后者。权衡是定量的：检查点太勤，平时刷盘 I/O 抢占业务；太疏，崩溃恢复要重放的日志越长、RTO 越差。InnoDB 按 redo 日志容量自动触发检查点（日志文件写满前必须把最老脏页刷掉腾地方），这也是 redo 文件不能配太小的原因。</p>
+
+<h2>提交、fsync 与耐久性旋钮</h2>
+<p>一条 COMMIT 的真实路径：修改先在内存页上完成并生成日志 → 日志从 log buffer 写入 OS 并 <b>fsync</b> 到磁盘 → 才向客户端返回成功。fsync 贵在它要等物理介质确认（消费级盘一次可达数毫秒），它是提交延迟的地板。两个著名旋钮：MySQL <code>innodb_flush_log_at_trx_commit</code>=1（每次提交都 fsync，最稳）/=2（只写 OS 缓存，数据库崩溃不丢、整机断电丢约 1 秒）/=0（每秒刷一次，最快最险）；PostgreSQL <code>synchronous_commit</code>=off 同理。放松它们的正当场景：日志型、可重建、丢一秒可接受的数据；资金与订单永远用最严档。组提交（group commit）是另一条路：不放松耐久，而是让排队等 fsync 的多个事务搭同一班车——一次 fsync 落盘 50 个事务的日志，磁盘 fsync 能力 1000 次/秒时，提交吞吐从 1000 TPS 抬到最高约 5 万 TPS（受其他瓶颈封顶）。</p>
+
+<h2>LSN 与幂等：为什么重放不会重复执行</h2>
+<p>每条日志记录有全局递增的序号 LSN；每个数据页头部记着「我已包含到哪条日志」的 pageLSN。重做时比较：日志 LSN ≤ pageLSN → 这条改动已经在页里了，跳过；&gt; pageLSN 才应用，应用后更新 pageLSN。这个比较让 redo 天然幂等：恢复中断一百次，重启一百次，结果都收敛到同一状态。复制也是同一套：主库把日志流发给从库，从库按 LSN 顺序重放——物理复制重放页级变化，逻辑复制把日志解析成行级事件（如 binlog 的 row 模式）再应用；说「日志即数据库」毫不夸张，Kafka 的持久化、Raft 的日志复制、事件溯源，本质都是把 WAL 从数据库里拆出来单过。</p>
+
+<h2>追问阶梯与常见错误</h2>
+<table><tr><th>层</th><th>问</th><th>一行答</th></tr>
+<tr><td>L1</td><td>WAL 规则一句话？</td><td>日志未落盘，数据页不许落盘。</td></tr>
+<tr><td>L2</td><td>日志都在盘上了，为什么还要写数据页？</td><td>读不能每次都靠重放日志重建；数据页是常态读取的物化结果，日志只是恢复与复制的依据。</td></tr>
+<tr><td>L3</td><td>COMMIT 返回时数据页在盘上吗？</td><td>通常不在；在盘上的是日志，而这已足够保证恢复时重建。</td></tr>
+<tr><td>L4</td><td>fsync 慢又不能关，怎么提吞吐？</td><td>组提交摊薄、换低延迟介质、或把耐久分级（只对关键事务强同步）。</td></tr></table>
+<ul>
+<li>弱答案：把 WAL 说成「备份」；日志是恢复机制不是备份，删库跑路照样没救。</li>
+<li>redo/undo 方向说反；或以为恢复只重放已提交事务。</li>
+<li>认为检查点就是「把数据全量备份一次」。</li>
+<li>把文件系统 journaling 与 WAL 混为一谈——思想同源（先记意图），但对象与粒度不同：一个保文件系统结构，一个保事务语义。</li>
+<li>以为 synchronous_commit=off 等于「不写日志」——日志照写，只是不等 fsync 就返回。</li>
+</ul>
+
+<!-- enrich:wal-recovery -->
+<h2>机制深挖：一次崩溃的完整恢复时间线</h2>
+<pre><code>崩溃前： T1 已提交（改页 P7，未刷盘）  T2 未提交（改页 P9，已刷盘一半）
+        日志落盘到 LSN 9000；检查点在 LSN 5000；P7 的 pageLSN=8200，P9 的 pageLSN=8600
+恢复：  1) 分析：从 5000 扫到 9000 → 脏页表 {P7:8200, P9:8600}，事务表 {T1:committed, T2:active}
+        2) 重做：起点 = min(8200,8600)=8200 → 逐条重放 8200..9000
+           P7 收到 T1 的修改（pageLSN 8200→9000）；P9 的记录因 pageLSN 已含则跳过、缺的补上
+           —— 此刻磁盘状态 = 崩溃瞬间的内存状态（连 T2 的半成品也在，这叫重复历史）
+        3) 撤销：T2 未提交 → 沿 undo 链回滚它的每条修改，每步写 CLR
+           T1 已提交 → 不动
+结果：  T1 的修改完整可见，T2 的修改仿佛没发生过 —— ACID 的 A 与 D 同时兑现</code></pre>
+<p>把这条时间线讲顺，WAL 的面试题就全通了：为什么起点取脏页最早 LSN（更早的都已在盘上）、为什么重做不看提交状态（页是多事务混写的）、CLR 防的是什么（恢复中途再崩溃）、检查点的作用（把起点往前推、缩短这条时间线）。复制延迟问题同理：从库重放速度跟不上主库产生日志的速度，差距就是 apply lag，按 LSN 差值计量。</p>
+<h2>相关链接（类型化）</h2>
+<p>前置（requires）：<a href="transactions-mvcc.html">DB-03 事务与 MVCC</a>（耐久性 D 的展开）。应用（used_in）：主从复制与 <a href="redis-cache.html">DB-06</a> 的 AOF 持久化（Redis 的 AOF 就是一条简化 WAL）。对照（contrasts）：LSM 树把「日志结构」推向极致，见 <a href="index-btree.html">DB-02</a> 存储引擎小节。面试回链：<a href="interview.html">DB-07</a> 速查清单。</p>
+
+<div class="src"><b>原始回答链接</b><ul><li><a href="https://chatgpt.com/c/6b0c1b63-8a3c-83e9-92be-221834c9d43c">GPT Plus 原始对话</a></li></ul><p>英文原文（存证）：<a href="sources/wal-recovery-gpt.md">GPT 原文</a> · Claude 原文待补</p><p>注：Claude 一侧原文待补（见本批报告），补齐后本页将更新。</p></div>
+<footer>数据库与存储 · 第 1 批扩建（2026-11-29）：GPT Plus 与 Claude 双模型问答综合整理，原始对话链接见页脚来源区。</footer>
+</main></body></html>

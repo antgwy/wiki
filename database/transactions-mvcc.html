@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>事务、隔离级别与 MVCC · wtyang's wiki</title><style>
+:root{--bg:#fff;--fg:#1f2328;--mut:#57606a;--card:#f6f8fa;--bd:#d0d7de;--acc:#4051b5;--acc2:#eef1fb}
+@media (prefers-color-scheme: dark){:root{--bg:#0d1117;--fg:#e6edf3;--mut:#9aa4af;--card:#161b22;--bd:#30363d;--acc:#8ea0ff;--acc2:#1a2140}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,'Segoe UI','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif;line-height:1.75}
+header{background:#4051b5;color:#fff;padding:14px 20px}header a{color:#fff;text-decoration:none;font-weight:600}
+main{max-width:920px;margin:0 auto;padding:24px 18px 60px}
+h1{font-size:1.7rem;line-height:1.35}h2{font-size:1.25rem;border-bottom:2px solid var(--acc2);padding-bottom:4px;margin-top:1.8em}h3{font-size:1.08rem;margin-top:1.5em}
+.meta{color:var(--mut);font-size:.92rem}.note{background:var(--acc2);border-left:4px solid var(--acc);padding:10px 14px;border-radius:4px;margin:14px 0}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:.94rem}th,td{border:1px solid var(--bd);padding:6px 10px;text-align:left}th{background:var(--card)}
+figure{margin:16px 0}figure img{max-width:100%;border:1px solid var(--bd);border-radius:6px}figcaption{color:var(--mut);font-size:.9rem;margin-top:6px}
+.card{display:block;background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:14px 16px;margin:10px 0;text-decoration:none;color:var(--fg)}.card:hover{border-color:var(--acc)}.card b{font-size:1.05rem}.card p{margin:4px 0 0;color:var(--mut);font-size:.93rem}
+.src{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:12px 16px;margin-top:28px}.src a{color:var(--acc)}
+a{color:var(--acc)}footer{color:var(--mut);font-size:.85rem;margin-top:40px;border-top:1px solid var(--bd);padding-top:12px}
+pre{background:var(--card);border:1px solid var(--bd);border-radius:6px;padding:12px 14px;overflow-x:auto;font-size:.88rem;line-height:1.55}
+code{font-family:'Ubuntu Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em}
+pre code{font-size:1em}
+.tag{display:inline-block;background:var(--acc2);border:1px solid var(--bd);border-radius:20px;padding:1px 10px;margin:2px 3px 2px 0;font-size:.85rem;text-decoration:none;color:var(--fg)}
+</style><meta name="description" content="事务、隔离级别与 MVCC · 数据库与存储 · 面试模式页面（90 秒口述 + 机制 + 追问阶梯）"><link rel="canonical" href="https://antgwy.top/wiki/database/transactions-mvcc.html"><meta property="og:title" content="事务、隔离级别与 MVCC"><meta property="og:description" content="事务、隔离级别与 MVCC · 数据库与存储 · 面试模式页面（90 秒口述 + 机制 + 追问阶梯）"><meta property="og:type" content="article"><meta property="og:url" content="https://antgwy.top/wiki/database/transactions-mvcc.html"></head>
+<body><header><a href="../">wtyang's wiki</a> · <a href="../sections/database.html">数据库与存储</a> · <a href="index.html">数据库与存储 · 目录</a></header>
+<main>
+<p class="meta">DB-03 · 数据库与存储 · 双模型问答综合（GPT Plus + Claude）</p>
+<h1>事务、隔离级别与 MVCC</h1>
+
+<div class="note"><b>90 秒口述：</b>事务用 ACID 兜底并发与崩溃：原子性靠 undo 日志回滚、一致性是约束加应用不变量、隔离性靠锁或 MVCC、耐久性靠 WAL 先落盘再确认提交。隔离级别是一张「防住哪几种读异常」的表：读未提交什么都不防，读已提交防脏读，可重复读再防不可重复读，串行化全防但最贵。MVCC 的做法是<b>每行存多个版本</b>：读事务拿一个快照（Read View），只看快照时刻已提交的版本，于是<b>读不阻塞写、写不阻塞读</b>；代价是旧版本要靠 purge/VACUUM 回收，长事务会把旧版本钉住。贯穿本页的例子：两个人抢同一张电影票——最后看三种隔离下为什么只有正确写法不超卖。</div>
+
+<h2>直觉：抢票现场就是并发教科书</h2>
+<p>影院只剩 1 张票（seat 7排12座，status='available'）。甲乙几乎同时点下「购买」：两人的程序都先查「还是 available」，都查到了，于是都生成订单、都扣款——一张票卖了两次。注意这不是「查得不够快」的问题：任何「先查后改」的两步操作，在并发下都存在检查与修改之间的时间窗。数据库能给你的工具只有三类：让其中一个等（锁）、让修改本身带条件原子执行（条件 UPDATE）、或者事后发现冲突回滚重试（乐观并发）。隔离级别决定数据库默认帮你到哪一步；但先说清一句大实话：<b>任何隔离级别都不会自动修好「应用层先读后写」的逻辑</b>——后面的丢失更新一节会把这点钉死。</p>
+
+<h2>ACID：每条保证缺了会怎样</h2>
+<table><tr><th>性质</th><th>保证</th><th>缺失时的具体事故</th><th>靠什么实现</th></tr>
+<tr><td>原子性 A</td><td>全做或全不做</td><td>转账扣了 A 没加 B，钱消失</td><td>undo 日志：失败时按旧值回滚</td></tr>
+<tr><td>一致性 C</td><td>约束与不变量前后成立</td><td>订单总额 ≠ 明细之和；余额变负数</td><td>约束+事务边界（应用责任最大）</td></tr>
+<tr><td>隔离性 I</td><td>并发事务互不窥见半成品</td><td>抢票双卖、报表读到一半更新的数据</td><td>锁（2PL）或 MVCC 快照</td></tr>
+<tr><td>耐久性 D</td><td>提交即不丢</td><td>COMMIT 返回成功，断电后订单没了</td><td>WAL/redo 日志 + fsync（见 DB-05）</td></tr></table>
+
+<h2>三种读异常：用抢票与报表各演一遍</h2>
+<p><b>脏读</b>：T1 把票改成 sold 但未提交，T2 读到 sold 于是告诉丙「没票了」；T1 回滚，票其实还在——丙被假消息误导。<b>不可重复读</b>：T2 在一个事务里两次查同一座位，第一次 available，中间 T1 买走并提交，第二次变 sold——同一事务内同一行读出两个值（针对「行被改」）。<b>幻读</b>：T2 按条件查「7 排还剩几张」得 5，T1 新插入一张 7 排的退票并提交，T2 再查变 6——行数变了（针对「新行出现」）。区别口诀：不可重复读是同一行变了，幻读是符合条件的行集合变了。</p>
+
+<h2>隔离级别表与各家的「同名不同物」</h2>
+<table><tr><th>级别</th><th>脏读</th><th>不可重复读</th><th>幻读</th></tr>
+<tr><td>READ UNCOMMITTED</td><td>可能</td><td>可能</td><td>可能</td></tr>
+<tr><td>READ COMMITTED</td><td>防</td><td>可能</td><td>可能</td></tr>
+<tr><td>REPEATABLE READ</td><td>防</td><td>防</td><td>标准允许；InnoDB 靠间隙锁基本防住，PG 的 RR 用快照防读幻影但写冲突会报错</td></tr>
+<tr><td>SERIALIZABLE</td><td>防</td><td>防</td><td>防</td></tr></table>
+<p>诚实的补充（两边原文都强调）：MySQL InnoDB 默认 RR，其幻读防护来自 next-key lock 锁住间隙，不只是 MVCC；PostgreSQL 没有 InnoDB 式间隙锁，PG 的 RR 是快照隔离，两个事务改同一行时后者会收到序列化失败错误、需要重试；Oracle 的「SERIALIZABLE」其实也是快照隔离。SERIALIZABLE 的真实成本：要么加锁串行（吞吐掉）、要么 SSI 检测危险结构后中止事务（应用必须能重试）。所以生产系统绝大多数跑在 RC 或 RR。</p>
+
+<h2>MVCC 机制：版本、快照与 Read View</h2>
+<p>以 InnoDB 为例：一行除了业务列，还藏着最近修改它的事务 ID（DB_TRX_ID）与指向 undo 日志旧版本的回滚指针（DB_ROLL_PTR）。更新一行不是原地改：旧版本被写进 undo，行上留下新值与指针，版本链就此成型。读事务开始时生成 <b>Read View</b>——一份「此刻哪些事务还活跃」的名单；顺版本链找第一个「在快照前已提交」的版本读它。PostgreSQL 则是把新版本直接写成一条新元组（xmin/xmax 标记生灭），思想相同。</p>
+<p><b>抢票走查</b>：T2（报表事务）先开启快照。此刻座位行版本 V1：status=available，由早已提交的 T0 写入。随后 T1 买票成功：座位行变 V2（status=sold，trx=T1），V1 退到 undo 链上。T2 再查这个座位：当前行是 V2，但 T1 在 T2 的快照之后才提交——顺链回退，T2 读到 V1=available。这正是报表要的「某一时刻的一致视图」，且全程没人等任何人：T1 写时不挡 T2 读，T2 读时不挡 T1 写。</p>
+
+<h2>MVCC 的账单：没人提的代价</h2>
+<ul>
+<li><b>版本膨胀</b>：热点行被高频更新，版本链越拉越长，读一行要顺链找很久。</li>
+<li><b>回收靠后台</b>：InnoDB 的 purge 线程、PostgreSQL 的 VACUUM 负责删没人能看到的旧版本；回收跟不上，表与索引持续膨胀。</li>
+<li><b>长事务钉版本</b>：一个开着快照睡大觉的报表事务，会让全库旧版本都删不掉——「一个长事务拖垮全库」是真实事故模式，治理靠超时与监控。</li>
+<li><b>快照太旧</b>：Oracle 式实现里，读需要的旧版本已被覆盖回收时直接报 snapshot too old。</li>
+</ul>
+
+<h2>丢失更新：RC 也救不了先读后写</h2>
+<p>抢票的程序写法：① SELECT status（available）→ ② 应用判断 → ③ UPDATE 成 sold。两个请求在 RC 下交错，两边第 ① 步都读到 available，都执行 ③——超卖。隔离级别没错，错在「检查」与「修改」不是一个原子动作。三条正解：</p>
+<table><tr><th>解法</th><th>写法</th><th>代价/适用</th></tr>
+<tr><td>原子条件更新</td><td><code>UPDATE seats SET status='sold' WHERE id=? AND status='available'</code>，看影响行数=1 才算抢到</td><td>最简、吞吐最好；复杂不变量难表达</td></tr>
+<tr><td>悲观锁</td><td><code>SELECT ... FOR UPDATE</code> 后再改</td><td>串行化热点行；锁等待与死锁风险（见 DB-04）</td></tr>
+<tr><td>乐观锁</td><td>行带 version，<code>UPDATE ... SET version=version+1 WHERE id=? AND version=?</code>，行数 0 则重试</td><td>冲突少时最优；热点下重试风暴</td></tr></table>
+<p>支付/账本系统选太弱级别的下场是同构的：两个请求同时读余额 100、都判断够扣 80、都写回 20——凭空多花 60，这就是双花。账本的底线写法是原子扣减加余额非负约束，而不是把隔离级别调到最高了事。</p>
+
+<h2>追问阶梯</h2>
+<table><tr><th>层</th><th>问</th><th>一行答</th></tr>
+<tr><td>L1</td><td>MVCC 是不是就不用锁了？</td><td>不是：写写冲突仍靠行锁排队，MVCC 只解决读写互不阻塞。</td></tr>
+<tr><td>L2</td><td>RC 与 RR 的快照时机差在哪？</td><td>RC 每条语句生成新快照；RR（InnoDB）事务首次读时生成、整个事务复用。</td></tr>
+<tr><td>L3</td><td>SERIALIZABLE 怎么实现？</td><td>两条路：严格 2PL 加锁（含谓词/间隙），或 SSI 快照加冲突检测中止。</td></tr>
+<tr><td>L4</td><td>抢票系统隔离级别怎么选？</td><td>RC/RR 都行，关键在座位行用条件 UPDATE 或唯一约束兜底，级别不是主防线。</td></tr></table>
+
+<h2>常见错误</h2>
+<ul>
+<li>背出隔离表却说不出 InnoDB RR 防幻读靠的是间隙锁、PG 同名级别语义不同。</li>
+<li>认为「用了事务」就不会超卖——事务边界包住先读后写也防不住丢失更新。</li>
+<li>把 MVCC 说成「读不加锁所以写也不加锁」；写写冲突永远要锁或冲突检测。</li>
+<li>只夸 MVCC 读写不阻塞，不提版本回收与长事务钉版本。</li>
+<li>把一致性 C 说成数据库全包——C 的大头是应用的不变量。</li>
+</ul>
+
+<!-- enrich:transactions-mvcc -->
+<h2>机制深挖：抢票时序图（四种结局一图看清）</h2>
+<pre><code>时刻  甲（T1）                    乙（T2）                    座位行状态
+t1    BEGIN; SELECT status        BEGIN; SELECT status       available（两人读的都是快照/当前值）
+t2    读到 available              读到 available             available
+--- 朴素写法：两人都 UPDATE 成功 → 超卖（一张票两张订单） ---
+--- 条件 UPDATE 写法：
+t3    UPDATE ... WHERE status='available' → 影响 1 行        sold（T1 持有行锁）
+t4                                UPDATE ... WHERE status='available' → 等待行锁
+t5    COMMIT;                                              锁释放，条件重估 → 影响 0 行 → 抢票失败，正确
+--- 乐观锁写法（version=3）：
+t3    UPDATE ... SET status='sold', version=4 WHERE version=3 → 1 行
+t4                                同语句 → 0 行（version 已变）→ 直接判失败，不重试（票已售罄语义）
+--- FOR UPDATE 写法：
+t3    SELECT ... FOR UPDATE（拿到 X 锁）
+t4                                SELECT ... FOR UPDATE → 阻塞等待
+t5    UPDATE; COMMIT;             拿到锁，读到 sold → 放弃下单，正确但多一次往返与等待</code></pre>
+<p>四种结局的差别不在隔离级别——四次实验都可以在 RC 下跑。差别在<b>检查与修改是否原子</b>：朴素写法把检查放在应用内存里，与修改之间隔着整个网络往返；其余三种都把检查压进数据库的一条语句或一把锁里。这也是系统设计面里「如何防超卖」的标准答案结构：先说清朴素写法错在哪，再给条件更新，最后用唯一约束兜底。</p>
+<h2>相关链接（类型化）</h2>
+<p>前置（requires）：<a href="index-btree.html">DB-02 索引与 B+ 树</a>（间隙锁锁在索引上）、<a href="sql-basics.html">DB-01</a>。应用（used_in）：<a href="../system-design/cinema-booking/">电影院购票系统（系统设计）</a>——本页的抢票贯穿实例正是那页的座位售卖环节，两页互为表里；锁的细节展开在 <a href="locks-concurrency.html">DB-04 锁与并发控制</a>，耐久性展开在 <a href="wal-recovery.html">DB-05 WAL 与崩溃恢复</a>。对照（contrasts）：Redis 的单线程串行是另一种「隔离」，见 <a href="redis-cache.html">DB-06</a>。面试回链：<a href="interview.html">DB-07</a> 第 6–8 题。</p>
+
+<div class="src"><b>原始回答链接</b><ul><li><a href="https://chatgpt.com/c/6b0c16f1-90a4-83ea-9f59-1cae6507741d">GPT Plus 原始对话</a></li></ul><p>英文原文（存证）：<a href="sources/transactions-mvcc-gpt.md">GPT 原文</a> · Claude 原文待补</p><p>注：Claude 一侧原文待补（见本批报告），补齐后本页将更新。</p></div>
+<footer>数据库与存储 · 第 1 批扩建（2026-11-29）：GPT Plus 与 Claude 双模型问答综合整理，原始对话链接见页脚来源区。</footer>
+</main></body></html>

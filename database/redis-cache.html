@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Redis 与缓存一致性 · wtyang's wiki</title><style>
+:root{--bg:#fff;--fg:#1f2328;--mut:#57606a;--card:#f6f8fa;--bd:#d0d7de;--acc:#4051b5;--acc2:#eef1fb}
+@media (prefers-color-scheme: dark){:root{--bg:#0d1117;--fg:#e6edf3;--mut:#9aa4af;--card:#161b22;--bd:#30363d;--acc:#8ea0ff;--acc2:#1a2140}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,'Segoe UI','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif;line-height:1.75}
+header{background:#4051b5;color:#fff;padding:14px 20px}header a{color:#fff;text-decoration:none;font-weight:600}
+main{max-width:920px;margin:0 auto;padding:24px 18px 60px}
+h1{font-size:1.7rem;line-height:1.35}h2{font-size:1.25rem;border-bottom:2px solid var(--acc2);padding-bottom:4px;margin-top:1.8em}h3{font-size:1.08rem;margin-top:1.5em}
+.meta{color:var(--mut);font-size:.92rem}.note{background:var(--acc2);border-left:4px solid var(--acc);padding:10px 14px;border-radius:4px;margin:14px 0}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:.94rem}th,td{border:1px solid var(--bd);padding:6px 10px;text-align:left}th{background:var(--card)}
+figure{margin:16px 0}figure img{max-width:100%;border:1px solid var(--bd);border-radius:6px}figcaption{color:var(--mut);font-size:.9rem;margin-top:6px}
+.card{display:block;background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:14px 16px;margin:10px 0;text-decoration:none;color:var(--fg)}.card:hover{border-color:var(--acc)}.card b{font-size:1.05rem}.card p{margin:4px 0 0;color:var(--mut);font-size:.93rem}
+.src{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:12px 16px;margin-top:28px}.src a{color:var(--acc)}
+a{color:var(--acc)}footer{color:var(--mut);font-size:.85rem;margin-top:40px;border-top:1px solid var(--bd);padding-top:12px}
+pre{background:var(--card);border:1px solid var(--bd);border-radius:6px;padding:12px 14px;overflow-x:auto;font-size:.88rem;line-height:1.55}
+code{font-family:'Ubuntu Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em}
+pre code{font-size:1em}
+.tag{display:inline-block;background:var(--acc2);border:1px solid var(--bd);border-radius:20px;padding:1px 10px;margin:2px 3px 2px 0;font-size:.85rem;text-decoration:none;color:var(--fg)}
+</style><meta name="description" content="Redis 与缓存一致性 · 数据库与存储 · 面试模式页面（90 秒口述 + 机制 + 追问阶梯）"><link rel="canonical" href="https://antgwy.top/wiki/database/redis-cache.html"><meta property="og:title" content="Redis 与缓存一致性"><meta property="og:description" content="Redis 与缓存一致性 · 数据库与存储 · 面试模式页面（90 秒口述 + 机制 + 追问阶梯）"><meta property="og:type" content="article"><meta property="og:url" content="https://antgwy.top/wiki/database/redis-cache.html"></head>
+<body><header><a href="../">wtyang's wiki</a> · <a href="../sections/database.html">数据库与存储</a> · <a href="index.html">数据库与存储 · 目录</a></header>
+<main>
+<p class="meta">DB-06 · 数据库与存储 · 双模型问答综合（GPT Plus + Claude）</p>
+<h1>Redis 与缓存一致性</h1>
+
+<div class="note"><b>90 秒口述：</b>缓存的全部理由是一张延迟阶梯：本地内存约纳秒级、Redis 约 0.1–1ms、MySQL 索引点查数毫秒、全表扫上百毫秒——热点数据放进 Redis，是把九成读请求挡在数据库之前。一致性先认命：<b>缓存与数据库只能做到最终一致，数据库是唯一真相源</b>；标准姿势是 Cache-Aside + <b>先更新库、再删缓存</b>，TTL 兜底，极端场景上延迟双删或订阅 binlog。三大故障各有标准解：穿透用布隆过滤器/缓存空值，击穿用互斥重建或逻辑过期，雪崩用 TTL 加随机抖动。Redis 本体要会数据结构选型、RDB/AOF 取舍、淘汰策略，以及它当分布式锁时的失效边界。</div>
+
+<h2>延迟阶梯与缓存的边界</h2>
+<table><tr><th>层</th><th>量级</th><th>解决什么</th></tr>
+<tr><td>进程内缓存</td><td>~ns–μs</td><td>同进程热点，但多实例不一致</td></tr>
+<tr><td>Redis</td><td>~0.1–1ms</td><td>跨实例共享的热点读、计数、排行</td></tr>
+<tr><td>MySQL 索引点查</td><td>~1–10ms</td><td>真相源的常态读</td></tr>
+<tr><td>MySQL 全表扫/磁盘</td><td>~100ms+</td><td>缓存要挡住的就是它</td></tr></table>
+<p>不该缓存的同样要背得出：强一致资金路径（余额校验走缓存 = 资损）、小到全量进内存都无所谓的数据、写多读少且几乎不复用的数据（缓存只增加不一致风险）。</p>
+
+<h2>数据结构选型：一题一个canonical答案</h2>
+<table><tr><th>结构</th><th>经典场景</th><th>关键命令</th></tr>
+<tr><td>String</td><td>对象缓存、计数器、分布式锁</td><td>SET k v NX PX、INCR</td></tr>
+<tr><td>Hash</td><td>对象字段级存取（用户资料）</td><td>HSET / HGETALL</td></tr>
+<tr><td>List</td><td>简单队列、最新列表</td><td>LPUSH / BRPOP</td></tr>
+<tr><td>Set</td><td>去重、共同好友（交集）</td><td>SADD / SINTER</td></tr>
+<tr><td>Sorted Set</td><td>排行榜、滑动窗口限流、延时队列</td><td>ZADD / ZRANGE ... WITHSCORES</td></tr>
+<tr><td>Bitmap</td><td>签到、活跃标记（1 亿用户 ≈ 12.5MB/天）</td><td>SETBIT / BITCOUNT</td></tr>
+<tr><td>HyperLogLog</td><td>UV 计数，12KB 误差约 0.81%</td><td>PFADD / PFCOUNT</td></tr>
+<tr><td>Geo</td><td>附近的人/店</td><td>GEOADD / GEOSEARCH</td></tr></table>
+<p>选型题的答法永远是「场景特征 → 结构语义 → 命令复杂度」：问排行榜为什么不用 List——因为要按分数排序且频繁更新单条，ZSet 的跳表 O(log n) 才是对的。</p>
+
+<h2>Redis 本体：单线程、持久化、淘汰</h2>
+<p>Redis 快不是因为单线程「快」，而是单线程<b>免去了锁与上下文切换</b>，再叠加纯内存 + IO 多路复用；瓶颈在内存与网络不在 CPU（6.0 起网络层多线程，命令执行仍是单线程串行——这也是它天然「隔离」的原因）。慢命令是全服事故：一句 KEYS * 或 O(n) 的大集合操作会堵住所有人。持久化：RDB 是定时快照（恢复快、丢两次快照之间的数据、fork 时写时复制有内存抖动），AOF 是追加写命令日志（everysec 刷盘最多丢 1 秒、文件大、重放慢），生产常用混合持久化。过期删除 = 惰性删除（访问时判）+ 定期主动抽查；内存满时的淘汰策略要分清 allkeys-*（全库淘汰，做纯缓存）与 volatile-*（只淘汰带 TTL 的，做缓存+存储混用会误伤）。大 key（一个 Hash 百万字段）与热 key（单 key 打满单分片）是集群两大顽疾：拆分、本地缓存、读写分离各治一种。</p>
+
+<h2>三大故障：时间线与标准解</h2>
+<ul>
+<li><b>穿透</b>：查一个根本不存在的 key，每次都穿到数据库（恶意刷不存在商品 ID）。解：布隆过滤器挡在前面，或把「空结果」也缓存 30–60 秒。</li>
+<li><b>击穿</b>：单个热点 key 过期的瞬间，上千请求同时打到数据库重建。解：互斥锁只放一个请求去重建（其余等待/快速失败），或逻辑过期——value 里存逻辑到期时间，过期后异步重建、旧值先顶着。</li>
+<li><b>雪崩</b>：大批 key 同一时刻过期（整点批量预热）或 Redis 整体宕机，流量全压数据库。解：TTL 加随机抖动（如 ±20%）、多级缓存、Redis 高可用 + 应用限流降级。</li>
+</ul>
+
+<h2>一致性：先更新库，再删缓存</h2>
+<p>Cache-Aside 读路径：查缓存未命中 → 查库 → 回填缓存。写路径的经典辩论：先删缓存再更新库，删完到更新完之间有读请求把旧值回填，脏数据住到 TTL 到期；<b>先更新库再删缓存</b>，残余竞态只剩「读在更新前查到旧缓存、删缓存之后才回填」这一种极窄窗口（且回填的还是它查库得到的旧值，要求读请求查库发生在更新提交前、回填发生在删除后，概率极低）。加固三件套：删除失败进重试队列、延迟双删（更新后隔几百毫秒再删一次）、订阅 binlog（如 Canal）由数据管道统一失效缓存。面试收官句：缓存一致性没有银弹，工程共识是「先更库后删缓存 + TTL 兜底 + 失败重试」，并接受毫秒级最终一致；要强一致就别过缓存。</p>
+
+<h2>工作实例：5 万 QPS 的商品页</h2>
+<p>读路径：CDN 缓存静态化页面片段 → 应用本地缓存挡超热点 → Redis 存商品 JSON（TTL 30 分钟 + 抖动）→ 未命中才查 MySQL 并回填。价格更新：运营改价 → 事务更新 MySQL → 删除 Redis key（失败重试）→ 下一次读回填新价；大促前预热把热点商品提前灌入并拉长 TTL，价格字段单独拆 key 以便高频更新时只失效小对象而不是整页 JSON。</p>
+
+<h2>追问阶梯与常见错误</h2>
+<table><tr><th>层</th><th>问</th><th>一行答</th></tr>
+<tr><td>L1</td><td>Redis 是单线程吗？</td><td>命令执行单线程串行；网络 IO 与持久化有后台/多线程，别答「全单线程」。</td></tr>
+<tr><td>L2</td><td>Cache-Aside 与 Read-Through 区别？</td><td>前者应用自己管未命中回填，后者缓存层对应用透明地加载；多数系统是前者。</td></tr>
+<tr><td>L3</td><td>缓存与 DB 怎么保一致？</td><td>答不出「最终一致 + 先更库后删缓存 + TTL 兜底」三件套就是没过关。</td></tr>
+<tr><td>L4</td><td>秒杀库存为什么放 Redis？</td><td>Lua 脚本把「查库存+扣减」做成单线程原子操作，扣完再异步落库对账。</td></tr></table>
+<ul>
+<li>弱答案：说 Redis 是多线程所以快；把穿透/击穿/雪崩三个词互相串台。</li>
+<li>写路径选「先删缓存再更库」还说不出竞态时间线。</li>
+<li>用 Redis 锁/缓存余额做资金强一致校验。</li>
+<li>淘汰策略只会背 LRU，说不出 allkeys 与 volatile 的适用边界。</li>
+</ul>
+
+<!-- enrich:redis-cache -->
+<h2>机制深挖：击穿与雪崩的分钟级时间线</h2>
+<pre><code>击穿（单热点 key 12:00:00 过期，日活商品详情 QPS 8000）：
+12:00:00.000  key 过期
+12:00:00.001  约 800 个请求在同一毫秒内未命中，全部查库
+12:00:00.050  数据库连接池被回填查询占满，慢查询蔓延到无关业务
+修复后（互斥重建）：只有第 1 个请求拿锁查库回填，其余短暂等待或读旧值，库侧只多 1 次查询
+修复后（逻辑过期）：value 不设物理 TTL，内嵌逻辑过期时间；过期后先返回旧值，
+                   只有一个异步线程重建——代价是短时间内读到旧数据，必须业务可容忍
+
+雪崩（整批预热 key 同设 30 分钟 TTL，整点活动开始）：
+活动开始瞬间 5 万个 key 已在半小时前同一秒全部过期 → 回源风暴
+修复：TTL = 基础值 + random(0, 20%) 抖动，把过期时刻打散到 6 分钟窗口；
+     再叠一层进程内缓存挡最热的 1%，回源量级从 5 万降到百级</code></pre>
+<p>两个故障的鉴别口诀：先看 key 的范围——单个是击穿、一片是雪崩、不存在的是穿透；再看触发点——过期瞬间是击穿/雪崩，持续均匀出现是穿透。答题时把时间线画出来，比背定义多拿一档分。</p>
+<h2>相关链接（类型化）</h2>
+<p>前置（requires）：<a href="transactions-mvcc.html">DB-03</a>（一致性语义的源头）、<a href="locks-concurrency.html">DB-04</a>（Redis 锁与 DB 锁对照）。应用（used_in）：<a href="../system-design/cinema-booking/">电影院购票系统</a>的余票查询与热点场次；系统设计的秒杀/限流题。对照（contrasts）：<a href="wal-recovery.html">DB-05</a>——AOF 与 WAL 是同一思想的不同强度。面试回链：<a href="interview.html">DB-07</a> 第 11–12 题。</p>
+
+<div class="src"><b>原始回答链接</b><ul><li><a href="https://chatgpt.com/c/6b0c1da6-1af4-83e9-a9db-de71a39045cb">GPT Plus 原始对话</a></li></ul><p>英文原文（存证）：<a href="sources/redis-cache-gpt.md">GPT 原文</a> · Claude 原文待补</p><p>注：Claude 一侧原文待补（见本批报告），补齐后本页将更新。</p></div>
+<footer>数据库与存储 · 第 1 批扩建（2026-11-29）：GPT Plus 与 Claude 双模型问答综合整理，原始对话链接见页脚来源区。</footer>
+</main></body></html>
