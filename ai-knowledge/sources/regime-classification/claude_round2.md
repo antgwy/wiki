@@ -31,22 +31,22 @@ All windows are inclusive of day t and use only data ≤ t.
 
 Name	Formula
 r1	ln(\\(C_t / C_{t-1}\\))
-SMA_n	mean(C_{t-n+1..t}); n ∈ {20, 50, 200}
+SMA_n	\(\operatorname{mean}(C_{t-n+1\ldots t})\); \(n \in \{20, 50, 200\}\)
 STD20	sample std (ddof=1) of C over 20 days
 Z20	(C − SMA20) / STD20
 Dist200	C / SMA200 − 1
 Slope50	SMA50_t / SMA50_{t-20} − 1
-TR	max(H−L, |H−C_{t-1}|, |L−C_{t-1}|)
-ATR14	Wilder: ATR_t = (13·ATR_{t-1} + TR_t) / 14, seeded with the mean of the first 14 TRs
+TR	\(\max(H-L, |H-C_{t-1}|, |L-C_{t-1}|)\)
+ATR14	Wilder: \(ATR_t = (13\cdot ATR_{t-1} + TR_t) / 14\), seeded with the mean of the first 14 TRs
 ATRp	ATR14 / C
 RV20	std(r1 over 20 days, ddof=1) · √252
 RVrank	(count of j ∈ [t−503, t] with RV20_j ≤ RV20_t) / 504
 ER_n	|\\(C_t - C_{t-n}\\)| / Σ_{i=t-n+1..t} |\\(C_i - C_{i-1}\\)|, n = 20 (0 if denominator is 0)
 Ret_n	\\(C_t / C_{t-n} - 1\\); n ∈ {1, 10, 20, 60}
 DD60, DD126, DD252	C_t / max(C over the last 60/126/252 days) − 1
-Trough40	min(C_{t-39..t})
+Trough40	\(\min(C_{t-39\ldots t})\)
 Rebound40	C_t / Trough40 − 1
-VIX5	VIX_{t-5}
+VIX5	\(VIX_{t-5}\)
 B50, B200 (optional)	share of constituents (membership as of t) with close_t > own SMA50 / SMA200. Names with too little history are excluded from the denominator.
 NARROW (optional)	B200 < 0.50 AND DD252 > −3% (False if breadth is unavailable)
 breadth_ok	B50 ≥ 0.60. If breadth is unavailable, use RSP/SPY 20-day relative return ≥ −1%. In Run A it is always True.
@@ -79,7 +79,7 @@ R4 band |Ret60| <	3%	4%	4% / 5%
 R4_H flag: VIX ≥ OR RVrank ≥ (set)	20 / 0.70	same	clear when VIX < 18 AND RVrank < 0.60, 3 days each way
 2.2 Priority order
 
-Evaluate top to bottom each day and the first match wins. The function is raw_candidate(t, state_{t-1}).
+Evaluate top to bottom each day and the first match wins. The function is \(\operatorname{raw\_candidate}(t, \mathrm{state}_{t-1})\).
 
 P1 — R7 Capitulation Crash
 
@@ -178,7 +178,7 @@ Close of day t (16:00 ET)	O, H, L, C, V for t. All price indicators for t.
 ~16:15 ET	VIX close for t
 After close	Breadth for t, computed from constituent closes on t
 ≥16:30 ET on t	Regime and target exposure for t are computed. Order is placed for the t+1 open.
-Open of t+1	Fill at O_{t+1}, plus slippage
+Open of t+1	Fill at \(O_{t+1}\), plus slippage
 
 Rules:
 

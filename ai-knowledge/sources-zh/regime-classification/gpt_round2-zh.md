@@ -200,7 +200,7 @@ C. 波动率
 
 𝑅𝑉20(𝑡) = √252 ⋅ Std_sample(𝑟𝑡−19, …, 𝑟𝑡)
 
-即 RV_20(t) = √252 · Std_sample(r_{t−19}, …, r_t)
+即 \(RV_{20}(t) = \sqrt{252} \cdot \operatorname{Std}_{\mathrm{sample}}(r_{t-19}, \ldots, r_t)\)
 
 相对波动率：
 
@@ -234,13 +234,13 @@ D. 回撤和复苏
 
 滚动回撤：
 
-𝐷𝐷𝑛(𝑡) = 𝐶𝑡 / max_{0≤𝑖<𝑛} 𝐶𝑡−𝑖 − 1
+\(DD_n(t) = C_t / \max_{0\le i<n} C_{t-i} - 1\)
 
 即 \\(DD_n(t) = C_t / max_{0\le i<n} C_{t-i} - 1\\)
 
 从近期低点反弹：
 
-𝑅𝐵𝑛(𝑡) = 𝐶𝑡 / min_{0≤𝑖<𝑛} 𝐶𝑡−𝑖 − 1
+\(RB_n(t) = C_t / \min_{0\le i<n} C_{t-i} - 1\)
 
 即 \\(RB_n(t) = C_t / min_{0\le i<n} C_{t-i} - 1\\)
 
@@ -259,7 +259,7 @@ E. 成交量
 
 𝑉𝑂𝐿𝑅20(𝑡) = 𝑉𝑡 / Median(𝑉𝑡−20, …, 𝑉𝑡−1)
 
-即 VOLR_20(t) = V_t / Median(V_{t−20}, …, V_{t−1})
+即 \(VOLR_{20}(t) = V_t / \operatorname{Median}(V_{t-20}, \ldots, V_{t-1})\)
 
 | 成交量比 | 解释 |
 |---|---|
@@ -283,7 +283,7 @@ V1-Breadth：同一分类器加上额外的广度确认。
 
 𝐵50𝑡 = (1/∣𝑈𝑡∗∣) ∑_{𝑖∈𝑈𝑡∗} 1[𝐶𝑖,𝑡 > 𝑆𝑀𝐴50,𝑖(𝑡)]
 
-即 B50_t = (1/|U_t^*|) ∑_{i∈U_t^*} 1[C_{i,t} > SMA_{50,i}(t)]
+即 \(B50_t = (1/|U_t^*|) \sum_{i\in U_t^*} 1[C_{i,t} > SMA_{50,i}(t)]\)
 
 这里，𝑈𝑡∗ 只包括具有足够有效价格历史的成分股。类似地计算 𝐵200。
 
@@ -1018,7 +1018,7 @@ def update_exposure(f, ctx, state_changed):
 
 然而，实现一个可选变体，使用基于收盘价的 Chandelier Exit：
 
-𝐸𝑥𝑖𝑡𝑡 = max_{0≤𝑖<22} 𝐻𝑡−𝑖 − 𝑘 ⋅ 𝐴𝑇𝑅14(𝑡)
+\(Exit_t = \max_{0\le i<22} H_{t-i} - k \cdot ATR_{14}(t)\)
 
 即 \\(Exit_t = max_{0\le i<22} H_{t-i} - k\cdot ATR_14(t)\\)
 
@@ -1286,7 +1286,7 @@ $24
 
 𝐶𝑎𝑠ℎ𝑡+ = 𝑊𝑡+ − 𝐴𝑡+
 
-即 \\(A_{t+} = A_{t-} + d_t\\)；\\(W_{t+} = W_{t-}\\) − Cost_t；Cash_{t+} = \\(W_{t+} - A_{t+}\\)
+即 \(A_{t+} = A_{t-} + d_t\)；\(W_{t+} = W_{t-} - Cost_t\)；\(Cash_{t+} = W_{t+} - A_{t+}\)
 
 组合随后演变到下一个开盘：
 
@@ -1487,9 +1487,9 @@ Sharpe ratio：
 
 回撤：
 
-𝐷𝐷𝑝,𝑡 = 𝑊𝑡 / max_{𝑠≤𝑡} 𝑊𝑠 − 1；𝑀𝐷𝐷 = min𝑡 𝐷𝐷𝑝,𝑡
+\(DD_{p,t} = W_t / \max_{s\le t} W_s - 1\)；\(MDD = \min_t DD_{p,t}\)
 
-即 DD_{p,t} = W_t / max_{s≤t} W_s − 1；MDD = min_t DD_{p,t}
+即 \(DD_{p,t} = W_t / \max_{s\le t} W_s - 1\)；\(MDD = \min_t DD_{p,t}\)
 
 Calmar ratio：
 
@@ -1555,7 +1555,7 @@ Calmar ratio：
 
 𝐶𝑜𝑛𝑡𝑟𝑖𝑏𝑢𝑡𝑖𝑜𝑛𝑘 = ∑_{𝑡: 𝐿𝑎𝑏𝑒𝑙𝑡=𝑘} ln(1 + 𝑟𝑝,𝑡)
 
-即 Contribution_k = ∑_{t: Label_t = k} ln(1 + r_{p,t})
+即 \(Contribution_k = \sum_{t: Label_t = k} \ln(1 + r_{p,t})\)
 
 这保证了：
 
@@ -1567,7 +1567,7 @@ Calmar ratio：
 
 𝐸𝑥𝑐𝑒𝑠𝑠𝐶𝑜𝑛𝑡𝑟𝑖𝑏𝑢𝑡𝑖𝑜𝑛𝑘 = ∑_{𝑡: 𝐿𝑎𝑏𝑒𝑙𝑡=𝑘} [ln(1 + 𝑟𝑝,𝑡) − ln(1 + 𝑟𝐵𝐻,𝑡)]
 
-即 ExcessContribution_k = ∑_{t: Label_t = k} [ln(1 + r_{p,t}) − ln(1 + r_{BH,t})]
+即 \(ExcessContribution_k = \sum_{t: Label_t = k} [\ln(1 + r_{p,t}) - \ln(1 + r_{BH,t})]\)
 
 这回答了如下问题：
 
@@ -1652,7 +1652,7 @@ R7 中低的前向看跌命中率不一定是分类失败。恐慌描述的是�
 
 𝑃𝑖𝑗 = 𝑁𝑖𝑗 / ∑_{𝑘≠𝑖} 𝑁𝑖𝑘 (𝑗≠𝑖)
 
-即 \\(P_{ij} = N_{ij}\\) / ∑_{k≠i} N_{ik} (j≠i)
+即 \(P_{ij} = N_{ij} / \sum_{k\ne i} N_{ik} (j\ne i)\)
 
 其中 𝑁𝑖𝑗 是从状态 𝑖 到状态 𝑗 的转换次数。
 
