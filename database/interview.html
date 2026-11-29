@@ -38,9 +38,12 @@ pre code{font-size:1em}
 <li>一致性收官句：先更库、后删缓存、TTL 兜底、DB 为准。</li>
 <li>Redis 延迟 0.1–1ms vs MySQL 点查数 ms vs 全扫 100ms+ 的阶梯。</li>
 </ol>
+<!-- enrich2:interview -->
+<h2>Claude 补问增补：五个陷阱题的判分点</h2>
+<p>Claude 的速查稿对最难的几题单列了「陷阱答案」判分点，与本页 15 题互补，挑五条最容易当场丢分的记在这里：① <b>单条语句也能死锁</b>：一条经二级索引更新（先锁二级条目再锁主键条目）与另一条按相反顺序取锁的语句即可成环——「死锁需要多语句事务」是错的。② <b>调大 innodb_lock_wait_timeout 不是死锁解法</b>：超时与死锁是两种失败，调大只会让被堵事务持锁更久；且死锁后要重试的是<b>整个事务</b>，不是失败的那条语句（事务已被回滚）。③ <b>分片键的唯一性陷阱</b>：非分片键列（如 email）的全局唯一无法靠各片本地唯一索引实现，需要一张专门的查找表（lookup table）；按 created_at 范围分片则新写入永远打在最新分片上，是永久热点。④ <b>Kafka 的 exactly-once 只覆盖 Kafka 到 Kafka 的处理</b>，不覆盖支付这类外部副作用；对账是事后发现损失、钱已经出去了，不能替代入账瞬间的约束；幂等同理——绝不做「先查后插」，唯一约束必须与分录在同一事务里提交，回调状态推进用带状态条件的 UPDATE（<code>... WHERE status='PENDING'</code>）。⑤ <b>Redis 的 WAIT 命令</b>只能收窄异步复制的丢失窗口、不构成耐久保证，被问「Redis 确认写入后主库宕机数据还在吗」要答「可能不在」。另记一个数字：雪花 ID 的经典位布局 41 位时间戳 + 10 位机器 + 12 位序列 = 每毫秒每机 4096 个。</p>
 <h2>相关链接（类型化）</h2>
 <p>本页是 <a href="index.html">数据库与存储</a>全批的速查出口：每题回链对应概念页（DB-01…DB-06）。应用（used_in）：<a href="../system-design/cinema-booking/">电影院购票系统</a>——系统设计面里被追问存储细节时，本页第 8、14、15 题就是弹药。</p>
 
-<div class="src"><b>原始回答链接</b><ul><li><a href="https://chatgpt.com/c/6b0c203b-bcf4-83ea-8baa-99096be6fadd">GPT Plus 原始对话</a></li></ul><p>英文原文（存证）：<a href="sources/interview-gpt.md">GPT 原文</a> · Claude 原文待补</p><p>注：Claude 一侧原文待补（见本批报告），补齐后本页将更新。</p></div>
+<div class="src"><b>原始回答链接</b><ul><li><a href="https://chatgpt.com/c/6b0c203b-bcf4-83ea-8baa-99096be6fadd">GPT Plus 原始对话</a></li><li><a href="https://claude.ai/chat/f8f28496-ac26-403c-9205-eea55fb0bee3">Claude 原始对话</a></li></ul><p>英文原文（存证）：<a href="sources/interview-gpt.md">GPT 原文</a> · <a href="sources/interview-claude.md">Claude 原文</a></p></div>
 <footer>数据库与存储 · 第 1 批扩建（2026-11-29）：GPT Plus 与 Claude 双模型问答综合整理，原始对话链接见页脚来源区。</footer>
 </main></body></html>
