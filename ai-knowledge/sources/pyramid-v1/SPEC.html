@@ -1,0 +1,884 @@
+
+<!DOCTYPE html>
+
+<html class="no-js" lang="zh">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width,initial-scale=1" name="viewport"/>
+<meta content="wtyang" name="author"/>
+<link href="https://antgwy.top/wiki/ai-knowledge/sources/pyramid-v1/SPEC.html" rel="canonical"/>
+
+<link href="../../../img/favicon.ico" rel="icon"/>
+<meta content="mkdocs-1.6.0, mkdocs-material-9.5.30" name="generator"/>
+<title>规格文档（SPEC.md）· 金字塔建仓策略 pyramid_v1 与预注册回测 · AI 双模型问答专栏</title>
+<link href="../../../assets/stylesheets/main.3cba04c6.min.css" rel="stylesheet"/>
+<link href="../../../assets/stylesheets/palette.06af60db.min.css" rel="stylesheet"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css?family=Ubuntu:300,300i,400,400i,700,700i%7CUbuntu+Mono:400,400i,700,700i&amp;display=fallback" rel="stylesheet"/>
+<style>:root{--md-text-font:"Ubuntu";--md-code-font:"Ubuntu Mono"}</style>
+<script>__md_scope=new URL(".",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+<meta content="金字塔建仓策略 pyramid_v1 与预注册回测 的来源文件：规格文档 SPEC.md（渲染版）· AI 双模型问答专栏" name="description"/><meta content="规格文档（SPEC.md）· 金字塔建仓策略 pyramid_v1 与预注册回测 · AI 双模型问答专栏" property="og:title"/><meta content="金字塔建仓策略 pyramid_v1 与预注册回测 的来源文件：规格文档 SPEC.md（渲染版）· AI 双模型问答专栏" property="og:description"/><meta content="website" property="og:type"/><meta content="https://antgwy.top/wiki/ai-knowledge/sources/pyramid-v1/SPEC.html" property="og:url"/><style>
+/* ai-knowledge content classes (carried over from the old standalone pages,
+   values adapted to the Material shell) */
+.md-typeset .card{display:block;background:#f6f8fa;border:1px solid #d0d7de;border-radius:8px;padding:14px 16px;margin:10px 0;text-decoration:none;color:inherit}
+.md-typeset .card:hover{border-color:#4051b5}
+.md-typeset .card b{font-size:1.05rem}
+.md-typeset .card p{margin:4px 0 0;color:#57606a;font-size:.93rem}
+.md-typeset .note{background:#eef1fb;border-left:4px solid #4051b5;padding:10px 14px;border-radius:4px;margin:14px 0}
+.md-typeset .src{background:#f6f8fa;border:1px solid #d0d7de;border-radius:8px;padding:12px 16px;margin-top:28px}
+.md-typeset .meta{color:#57606a;font-size:.92rem}
+.md-typeset figure{margin:16px 0}
+.md-typeset figure img{max-width:100%;border:1px solid #d0d7de;border-radius:6px}
+.md-typeset figcaption{color:#57606a;font-size:.9rem;margin-top:6px}
+.md-typeset pre.txt-pre{white-space:pre-wrap;word-break:break-word;font-size:.82rem;line-height:1.65}
+</style></head>
+<body data-md-color-accent="Indigo" data-md-color-primary="Orange" data-md-color-scheme="default" dir="ltr">
+<input autocomplete="off" class="md-toggle" data-md-toggle="drawer" id="__drawer" type="checkbox"/>
+<input autocomplete="off" class="md-toggle" data-md-toggle="search" id="__search" type="checkbox"/>
+<label class="md-overlay" for="__drawer"></label>
+<div data-md-component="skip">
+<a class="md-skip" href="#pyramid_v12026-11-12muse-gpt-plus-claude">
+          跳转至
+        </a>
+</div>
+<div data-md-component="announce">
+</div>
+<header class="md-header" data-md-component="header">
+<nav aria-label="页眉" class="md-header__inner md-grid">
+<a aria-label="wtyang's wiki" class="md-header__button md-logo" data-md-component="logo" href="../../.." title="wtyang's wiki">
+<svg height="24" style="max-width:2.4rem;max-height:2.4rem" viewbox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54Z"></path></svg>
+</a>
+<label class="md-header__button md-icon" for="__drawer">
+<svg viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M3 6h18v2H3V6m0 5h18v2H3v-2m0 5h18v2H3v-2Z"></path></svg>
+</label>
+<div class="md-header__title" data-md-component="header-title">
+<div class="md-header__ellipsis">
+<div class="md-header__topic">
+<span class="md-ellipsis">
+            wtyang's wiki
+          </span>
+</div>
+<div class="md-header__topic" data-md-component="header-topic">
+<span class="md-ellipsis">AI 模型问答</span>
+</div>
+</div>
+</div>
+<form class="md-header__option" data-md-component="palette">
+<input aria-label="Switch to dark mode" class="md-option" data-md-color-accent="Indigo" data-md-color-media="(prefers-color-scheme: light)" data-md-color-primary="Orange" data-md-color-scheme="default" id="__palette_0" name="__palette" type="radio"/>
+<label class="md-header__button md-icon" for="__palette_1" hidden="" title="Switch to dark mode">
+<svg viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5c-.84 0-1.65.15-2.39.42L12 2M3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29L3.34 7m.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14L3.36 17M20.65 7l-1.77 3.79a7.023 7.023 0 0 0-2.38-4.15l4.15.36m-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29L20.64 17M12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44L12 22Z"></path></svg>
+</label>
+<input aria-label="Switch to light mode" class="md-option" data-md-color-accent="Indigo" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-primary="Orange" data-md-color-scheme="slate" id="__palette_1" name="__palette" type="radio"/>
+<label class="md-header__button md-icon" for="__palette_0" hidden="" title="Switch to light mode">
+<svg viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3 3.19.09m3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95 2.06.05m-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31Z"></path></svg>
+</label>
+</form>
+<script>var media,input,key,value,palette=__md_get("__palette");if(palette&&palette.color){"(prefers-color-scheme)"===palette.color.media&&(media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']"),palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent"));for([key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+<label class="md-header__button md-icon" for="__search">
+<svg viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.516 6.516 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5Z"></path></svg>
+</label>
+<div class="md-search" data-md-component="search" role="dialog">
+<label class="md-search__overlay" for="__search"></label>
+<div class="md-search__inner" role="search">
+<form class="md-search__form" name="search">
+<input aria-label="搜索" autocapitalize="off" autocomplete="off" autocorrect="off" class="md-search__input" data-md-component="search-query" name="query" placeholder="搜索" required="" spellcheck="false" type="text"/>
+<label class="md-search__icon md-icon" for="__search">
+<svg viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.516 6.516 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5Z"></path></svg>
+<svg viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11h12Z"></path></svg>
+</label>
+<nav aria-label="查找" class="md-search__options">
+<button aria-label="清空当前内容" class="md-search__icon md-icon" tabindex="-1" title="清空当前内容" type="reset">
+<svg viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12 19 6.41Z"></path></svg>
+</button>
+</nav>
+</form>
+<div class="md-search__output">
+<div class="md-search__scrollwrap" data-md-scrollfix="" tabindex="0">
+<div class="md-search-result" data-md-component="search-result">
+<div class="md-search-result__meta">
+            正在初始化搜索引擎
+          </div>
+<ol class="md-search-result__list" role="presentation"></ol>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="md-header__source">
+<a class="md-source" data-md-component="source" href="https://github.com/antgwy/wiki/" title="前往仓库">
+<div class="md-source__icon md-icon">
+<svg viewbox="0 0 448 512" xmlns="http://www.w3.org/2000/svg"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M439.55 236.05 244 40.45a28.87 28.87 0 0 0-40.81 0l-40.66 40.63 51.52 51.52c27.06-9.14 52.68 16.77 43.39 43.68l49.66 49.66c34.23-11.8 61.18 31 35.47 56.69-26.49 26.49-70.21-2.87-56-37.34L240.22 199v121.85c25.3 12.54 22.26 41.85 9.08 55a34.34 34.34 0 0 1-48.55 0c-17.57-17.6-11.07-46.91 11.25-56v-123c-20.8-8.51-24.6-30.74-18.64-45L142.57 101 8.45 235.14a28.86 28.86 0 0 0 0 40.81l195.61 195.6a28.86 28.86 0 0 0 40.8 0l194.69-194.69a28.86 28.86 0 0 0 0-40.81z"></path></svg>
+</div>
+<div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+</div>
+</nav>
+</header>
+<div class="md-container" data-md-component="container">
+<nav aria-label="标签" class="md-tabs" data-md-component="tabs">
+<div class="md-grid">
+<ul class="md-tabs__list">
+<li class="md-tabs__item">
+<a class="md-tabs__link" href="../../..">
+        
+  
+    
+  
+  Home
+
+      </a>
+</li>
+<li class="md-tabs__item">
+<a class="md-tabs__link" href="../../../cs-basics/os/process-thread/">
+          
+  
+  CS Basics
+
+        </a>
+</li>
+<li class="md-tabs__item">
+<a class="md-tabs__link" href="../../../cpp/">
+          
+  
+  Coding language
+
+        </a>
+</li>
+<li class="md-tabs__item">
+<a class="md-tabs__link" href="../../../diffusion/paper/guide/">
+          
+  
+  Diffusion
+
+        </a>
+</li>
+<li class="md-tabs__item md-tabs__item--active">
+<a class="md-tabs__link" href="../../../ai-knowledge/">
+          AI 模型问答 <!-- ainav-20261129 -->
+</a>
+</li>
+<li class="md-tabs__item">
+<a class="md-tabs__link" href="../../../tools/mkdocs/">
+          
+  
+  Tools
+
+        </a>
+</li>
+<li class="md-tabs__item">
+<a class="md-tabs__link" href="../../../misc/anime/">
+          
+  
+  Misc
+
+        </a>
+</li>
+</ul>
+</div>
+</nav>
+<main class="md-main" data-md-component="main">
+<div class="md-main__inner md-grid">
+<div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation">
+<div class="md-sidebar__scrollwrap">
+<div class="md-sidebar__inner">
+<nav aria-label="导航栏" class="md-nav md-nav--primary md-nav--lifted" data-md-level="0">
+<label class="md-nav__title" for="__drawer">
+<a aria-label="wtyang's wiki" class="md-nav__button md-logo" data-md-component="logo" href="../../.." title="wtyang's wiki">
+<svg height="24" style="max-width:2.4rem;max-height:2.4rem" viewbox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54Z"></path></svg>
+</a>
+    wtyang's wiki
+  </label>
+<div class="md-nav__source">
+<a class="md-source" data-md-component="source" href="https://github.com/antgwy/wiki/" title="前往仓库">
+<div class="md-source__icon md-icon">
+<svg viewbox="0 0 448 512" xmlns="http://www.w3.org/2000/svg"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M439.55 236.05 244 40.45a28.87 28.87 0 0 0-40.81 0l-40.66 40.63 51.52 51.52c27.06-9.14 52.68 16.77 43.39 43.68l49.66 49.66c34.23-11.8 61.18 31 35.47 56.69-26.49 26.49-70.21-2.87-56-37.34L240.22 199v121.85c25.3 12.54 22.26 41.85 9.08 55a34.34 34.34 0 0 1-48.55 0c-17.57-17.6-11.07-46.91 11.25-56v-123c-20.8-8.51-24.6-30.74-18.64-45L142.57 101 8.45 235.14a28.86 28.86 0 0 0 0 40.81l195.61 195.6a28.86 28.86 0 0 0 40.8 0l194.69-194.69a28.86 28.86 0 0 0 0-40.81z"></path></svg>
+</div>
+<div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+</div>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item md-nav__item--active">
+<input class="md-nav__toggle md-toggle" id="__toc" type="checkbox"/>
+<a class="md-nav__link md-nav__link--active" href="../../..">
+<span class="md-ellipsis">
+    Home
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+<span class="md-ellipsis">
+    CS Basics
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_label" class="md-nav" data-md-level="1">
+<label class="md-nav__title" for="__nav_2">
+<span class="md-nav__icon md-icon"></span>
+            CS Basics
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2_1" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2_1" id="__nav_2_1_label" tabindex="0">
+<span class="md-ellipsis">
+    Operating System
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_1_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_2_1">
+<span class="md-nav__icon md-icon"></span>
+            Operating System
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="../../../cs-basics/os/process-thread/">
+<span class="md-ellipsis">
+    进程与线程
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="../../../cs-basics/os/interview/">
+<span class="md-ellipsis">
+    面试题
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2_2" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2_2" id="__nav_2_2_label" tabindex="0">
+<span class="md-ellipsis">
+    Computer Network
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_2_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_2_2">
+<span class="md-nav__icon md-icon"></span>
+            Computer Network
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="../../../cs-basics/network/basic/">
+<span class="md-ellipsis">
+    基础知识
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="../../../cs-basics/network/interview/">
+<span class="md-ellipsis">
+    面试题
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2_3" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2_3" id="__nav_2_3_label" tabindex="0">
+<span class="md-ellipsis">
+    Machine Learning
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_3_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_2_3">
+<span class="md-nav__icon md-icon"></span>
+            Machine Learning
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="../../../cs-basics/ML/interview/">
+<span class="md-ellipsis">
+    面试题
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_3" type="checkbox"/>
+<label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+<span class="md-ellipsis">
+    Coding language
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_3_label" class="md-nav" data-md-level="1">
+<label class="md-nav__title" for="__nav_3">
+<span class="md-nav__icon md-icon"></span>
+            Coding language
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="../../../cpp/">
+<span class="md-ellipsis">
+    C++
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="../../../java/">
+<span class="md-ellipsis">
+    Java
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_4" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+<span class="md-ellipsis">
+    Diffusion
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_4_label" class="md-nav" data-md-level="1">
+<label class="md-nav__title" for="__nav_4">
+<span class="md-nav__icon md-icon"></span>
+            Diffusion
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_4_1" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4_1" id="__nav_4_1_label" tabindex="0">
+<span class="md-ellipsis">
+    Paper
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_4_1_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_4_1">
+<span class="md-nav__icon md-icon"></span>
+            Paper
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="../../../diffusion/paper/guide/">
+<span class="md-ellipsis">
+    guide
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="../../../diffusion/code/">
+<span class="md-ellipsis">
+    Code
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<!-- ainav-20261129 -->
+<li class="md-nav__item md-nav__item--nested">
+<input checked="" class="md-nav__toggle md-toggle" id="__nav_7" type="checkbox"/>
+<label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+<span class="md-ellipsis">
+    AI 模型问答
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_7_label" class="md-nav" data-md-level="1">
+<label class="md-nav__title" for="__nav_7">
+<span class="md-nav__icon md-icon"></span>
+            AI 模型问答
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="../../../ai-knowledge/">
+<span class="md-ellipsis">
+    专栏首页（16 篇目录）
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_7_1" type="checkbox"/>
+<label class="md-nav__link" for="__nav_7_1" id="__nav_7_1_label" tabindex="0">
+<span class="md-ellipsis">
+    理论与投资体系
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_7_1_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_7_1">
+<span class="md-nav__icon md-icon"></span>
+            理论与投资体系
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="../../../ai-knowledge/markowitz-capm.html">
+<span class="md-ellipsis">
+    Markowitz 与 CAPM
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="../../../ai-knowledge/prospect-ff3.html">
+<span class="md-ellipsis">
+    前景理论与 FF3
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="../../../ai-knowledge/value-investing-system.html">
+<span class="md-ellipsis">
+    价值投资体系重构
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input checked="" class="md-nav__toggle md-toggle" id="__nav_7_2" type="checkbox"/>
+<label class="md-nav__link" for="__nav_7_2" id="__nav_7_2_label" tabindex="0">
+<span class="md-ellipsis">
+    量化策略与回测
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_7_2_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_7_2">
+<span class="md-nav__icon md-icon"></span>
+            量化策略与回测
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="../../../ai-knowledge/kaggle-momentum-review.html">
+<span class="md-ellipsis">
+    Kaggle 动量评审
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="../../../ai-knowledge/quant-strategies-2020-2026.html">
+<span class="md-ellipsis">
+    活下来的量化策略
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link md-nav__link--active" href="../../../ai-knowledge/pyramid-v1.html">
+<span class="md-ellipsis">
+    金字塔建仓 pyramid_v1
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="../../../ai-knowledge/gayed-lrs200.html">
+<span class="md-ellipsis">
+    Gayed LRS-200
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="../../../ai-knowledge/defensive-legs.html">
+<span class="md-ellipsis">
+    防御腿 SGOV/BIL/BOXX
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_7_3" type="checkbox"/>
+<label class="md-nav__link" for="__nav_7_3" id="__nav_7_3_label" tabindex="0">
+<span class="md-ellipsis">
+    趋势与行情分类
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_7_3_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_7_3">
+<span class="md-nav__icon md-icon"></span>
+            趋势与行情分类
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="../../../ai-knowledge/dual-period-trend.html">
+<span class="md-ellipsis">
+    双周期趋势系统
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="../../../ai-knowledge/regime-classification.html">
+<span class="md-ellipsis">
+    趋势分类框架
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="../../../ai-knowledge/trend-longshort-framework.html">
+<span class="md-ellipsis">
+    趋势多空框架
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_7_4" type="checkbox"/>
+<label class="md-nav__link" for="__nav_7_4" id="__nav_7_4_label" tabindex="0">
+<span class="md-ellipsis">
+    宏观与市场
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_7_4_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_7_4">
+<span class="md-nav__icon md-icon"></span>
+            宏观与市场
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="../../../ai-knowledge/fed-briefing-20261028.html">
+<span class="md-ellipsis">
+    美联储决议日简报
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="../../../ai-knowledge/midterm-sectors-2026.html">
+<span class="md-ellipsis">
+    中期选举板块影响
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="../../../ai-knowledge/replicate-2018.html">
+<span class="md-ellipsis">
+    复刻 2018 路径评估
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_7_5" type="checkbox"/>
+<label class="md-nav__link" for="__nav_7_5" id="__nav_7_5_label" tabindex="0">
+<span class="md-ellipsis">
+    行业与个股研究
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_7_5_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_7_5">
+<span class="md-nav__icon md-icon"></span>
+            行业与个股研究
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="../../../ai-knowledge/abf-ccl-pcb.html">
+<span class="md-ellipsis">
+    ABF/CCL/PCB 产业链
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="../../../ai-knowledge/intc-crash-case.html">
+<span class="md-ellipsis">
+    INTC 暴跌案例
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+<span class="md-ellipsis">
+    Tools
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_label" class="md-nav" data-md-level="1">
+<label class="md-nav__title" for="__nav_5">
+<span class="md-nav__icon md-icon"></span>
+            Tools
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="../../../tools/mkdocs/">
+<svg viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 2A10 10 0 0 0 2 12a10 10 0 0 0 10 10 10 10 0 0 0 10-10A10 10 0 0 0 12 2M7 9.5C7 8.7 7.7 8 8.5 8s1.5.7 1.5 1.5S9.3 11 8.5 11 7 10.3 7 9.5m5 7.73c-1.75 0-3.29-.73-4.19-1.81L9.23 14c.45.72 1.52 1.23 2.77 1.23s2.32-.51 2.77-1.23l1.42 1.42c-.9 1.08-2.44 1.81-4.19 1.81M15.5 11c-.8 0-1.5-.7-1.5-1.5S14.7 8 15.5 8s1.5.7 1.5 1.5-.7 1.5-1.5 1.5Z"></path></svg>
+<span class="md-ellipsis">
+    Mkdocs
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_6" type="checkbox"/>
+<label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+<span class="md-ellipsis">
+    Misc
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_6_label" class="md-nav" data-md-level="1">
+<label class="md-nav__title" for="__nav_6">
+<span class="md-nav__icon md-icon"></span>
+            Misc
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="../../../misc/anime/">
+<span class="md-ellipsis">
+    Anime
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="../../../misc/game/">
+<span class="md-ellipsis">
+    Game
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="../../../misc/interview/">
+<span class="md-ellipsis">
+    Interview
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="../../../misc/music/">
+<span class="md-ellipsis">
+    Music
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</div>
+</div>
+</div>
+<div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc">
+<div class="md-sidebar__scrollwrap">
+<div class="md-sidebar__inner">
+<nav aria-label="目录" class="md-nav md-nav--secondary"><label class="md-nav__title" for="__toc"><span class="md-nav__icon md-icon"></span>目录</label><ul class="md-nav__list" data-md-component="toc" data-md-scrollfix=""><li class="md-nav__item"><a class="md-nav__link" href="#_1"><span class="md-ellipsis">一句话结论</span></a></li><li class="md-nav__item"><a class="md-nav__link" href="#muse-yahoo-2026-11-11-wilder-atr14"><span class="md-ellipsis">波动率地面真值（Muse 实测 Yahoo 日线，2026-11-11 收盘，Wilder ATR14）</span></a></li><li class="md-nav__item"><a class="md-nav__link" href="#_2"><span class="md-ellipsis">共识（定版）</span></a></li><li class="md-nav__item"><a class="md-nav__link" href="#_3"><span class="md-ellipsis">分歧与裁决</span></a></li><li class="md-nav__item"><a class="md-nav__link" href="#atr-atr0-2026-11-11-atr"><span class="md-ellipsis">四票参数表（定版，ATR 均为战役开始时冻结的 ATR0；% 为按 2026-11-11 实测 ATR% 折算的近似）</span></a></li><li class="md-nav__item"><a class="md-nav__link" href="#skhy"><span class="md-ellipsis">SKHY 数据问题的裁决（两边一致）</span></a></li><li class="md-nav__item"><a class="md-nav__link" href="#codex"><span class="md-ellipsis">回测预注册标准（跑之前冻结，Codex 不得改动）</span></a></li></ul></nav>
+</div>
+</div>
+</div>
+<div class="md-content" data-md-component="content">
+<article class="md-content__inner md-typeset"><p class="meta">← 返回文章：<a href="../../pyramid-v1.html">金字塔建仓策略 pyramid_v1 与预注册回测</a> ｜ <a href="../../index.html">专栏首页</a> ｜ 原文件：<a href="SPEC.md">SPEC.md（下载原文）</a></p>
+<h1 id="pyramid_v12026-11-12muse-gpt-plus-claude">金字塔建仓策略定版 pyramid_v1（2026-11-12，Muse 汇总 GPT Plus + Claude）</h1>
+<p>咨询存档：question_en.txt / gpt_reply.md（GPT Plus 网页 High 档，思考 20 分钟，10,219 词）/ claude_reply.md（机内 Claude Free，Sonnet 5.5 Medium，3,800 词）。两边原文均经韩国住宅 VPN 在 InstaBox 机内提问，问完 VPN 已关、美国直连已恢复验证。</p>
+<h2 id="_1">一句话结论</h2>
+<p>金字塔不是 alpha 来源，而是<strong>风险整形</strong>：在无漂移、无自相关的世界里，一次性买入、定投、顺势金字塔、逢低金字塔的期望收益相同（Claude 的鞅论证），差别只在收益分布形状与暴露路径。它只在两种世界里有意义：<strong>趋势持续（正自相关）→ 顺势金字塔 P-UP；均值回归 + 基本面锚稳定 → 带确认门的逢低金字塔 P-DOWN-GATED</strong>。用错世界，就是系统性地买在局部高点或接下跌刀。</p>
+<h2 id="muse-yahoo-2026-11-11-wilder-atr14">波动率地面真值（Muse 实测 Yahoo 日线，2026-11-11 收盘，Wilder ATR14）</h2>
+<table>
+<thead>
+<tr>
+<th>标的</th>
+<th>收盘</th>
+<th>ATR14</th>
+<th>ATR%</th>
+<th>相对 SPY 仓位系数</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SPY</td>
+<td>759.84</td>
+<td>11.06</td>
+<td>1.46%</td>
+<td>1.00</td>
+</tr>
+<tr>
+<td>QQQ</td>
+<td>690.38</td>
+<td>16.40</td>
+<td>2.38%</td>
+<td>0.61</td>
+</tr>
+<tr>
+<td>NVDA</td>
+<td>173.73</td>
+<td>8.70</td>
+<td>5.01%</td>
+<td>0.29</td>
+</tr>
+<tr>
+<td>SKHY</td>
+<td>142.25</td>
+<td>10.39</td>
+<td>7.31%</td>
+<td>0.20</td>
+</tr>
+</tbody>
+</table>
+<p>裁决意义：GPT 给的快照（1.45/2.38/5.07/7.67%）与实测几乎逐项吻合；Claude 用的是长期典型假设值（0.9/1.3/3.0/4.0%），它自己也声明未核实——<strong>当前 regime 的真实波动比 Claude 假设高约 60–80%，一切参数必须由数据现算，禁止套用典型值</strong>。仓位系数 = SPY 的 ATR% ÷ 本票 ATR%（两边公式一致）：同样 $10,000 名义预算，NVDA 实际资金上限约 $2,900、SKHY 约 $2,000。</p>
+<h2 id="_2">共识（定版）</h2>
+<ol>
+<li><strong>两种金字塔严格分开</strong>：P-UP（首笔最大、涨势确认后递减加仓）与 P-DOWN（预先冻结的下跌区内分批）是信号层互斥的两个引擎；混合式只能是状态机——首笔之后哪条分支先触发就锁定哪条，另一条 pending 全部取消，不许两边同时吃同一份预留资金。</li>
+<li><strong>越跌买越多（倒金字塔）不作默认</strong>：固定预算下它平均成本最低、同一止损处亏损反而最小（两边都承认这点算术），但它在「论点已破概率最高」时投入最重、跳空时满仓挨打、且最容易在压力下突破预算变真马丁。仅宽基 ETF 可作实验变体，个股禁用。</li>
+<li><strong>档位权重递减几何级数</strong>：GPT 的 ρ=0.6 给出 4 档 46/28/16/10、3 档 51/31/18；Claude 从「每档加仓后整仓止损风险恒定」独立推导出 ρ=s/k=2/3 → 41.5/27.7/18.5/12.3 ≈ 40/30/20/10。两条完全不同的推导落在同一形状上，可信度高。定版用 GPT 组（带 3 档高波动版）。</li>
+<li><strong>整仓一个止损，不逐笔止损</strong>；逐笔只用于记账与加仓前的风险复核。止损只上移不下移；加仓前必须重算整仓在新止损处的亏损与跳空亏损，通不过就缩量或跳过，<strong>不许放宽止损凑成交</strong>。</li>
+<li><strong>逢低加仓必须过企稳门，不许盲挂限价梯子</strong>。定版门（两边合并）：档位被触及后武装 → 连续 ≥5 个交易日不创新低 → 收盘站上 SMA10 且高于前日高点 → ATR5 ≤ 1.2×ATR14 → 价格仍在冻结区内且距区底 ≥0（GPT）/区底另有硬线；15 日未确认则该档作废、可重新武装。跌破区底 = 论点暂定已破，取消全部 pending 并按止损退出——<strong>区底不是「更便宜」，是停手线</strong>。</li>
+<li><strong>加仓区在建仓前冻结</strong>：P-DOWN 区宽 = 3×ATR0（ATR 在战役开始时冻结，波动放大不许移动区界），档位 = A − j/n × 区宽，止损 = 区底 − 0.75×ATR0。</li>
+<li><strong>跳空风险独立于止损单独设限</strong>（两边都有此条，分歧只在严厉程度，见下）：止损在跳空面前不成立，仓位必须使「一夜 −g」情景亏损 ≤ 风险预算 R。g 用公式：max(10%，个股下限 25%，4.5×ATR%) 向上取整到整百分点 → SPY 10%、QQQ 11%、NVDA 25%、SKHY 35%。</li>
+<li><strong>镜像卖出保留核心</strong>：两边殊途同归到「最后留约一半核心仓」。定版采 GPT 的反序止盈表（先卖最后加的小档）：以最后加仓价 Pf 为锚，+2.5 ATR 卖 10%、+5 ATR 卖 16%、+7.5 ATR 卖 28%（占原始建成股数），剩 46% 核心用 Chandelier 移动止损（3×ATR，每止盈一档收紧到 2.75 / 2.5）持有到趋势或论点破坏才全出。P-DOWN 的镜像：反弹回区顶 A 先卖最后买的档，A+2ATR、A+4ATR 逐档卖，首笔留作核心。</li>
+<li><strong>止损出局后有冷却与重启上限</strong>：个股冷却 20 日、ETF 10 日；重启须新突破 + regime 恢复；252 日内最多 2 次失败战役，之后停 90 日并强制重审论点。</li>
+<li><strong>适用矩阵（共识部分）</strong>：每日重置杠杆 ETF（TQQQ/SOXL）——两种金字塔都不用，波动损耗与路径依赖在数学上敌对；流动性差/二元事件股（临床 biotech 等）——跳空预算算出来仓位≈0，不用；长期阴跌价值陷阱——禁用 P-DOWN（价格下跌本身永远不是买入理由）；防御/红利价值股——适合 gated P-DOWN 或干脆一次性；高 beta AI 电力类——只允许小仓位 P-UP 且跳空检查先行。</li>
+</ol>
+<h2 id="_3">分歧与裁决</h2>
+<ol>
+<li><strong>宽基 ETF 用不用金字塔</strong>：Claude 说「都不用，一次性/定投即可，金字塔只是少投钱」；GPT 给 SPY/QQQ 留了混合式。用回测裁决：SPY/QQQ 同时跑 LUMP/DCA/HYBRID/P-UP，按预注册标准判定，不预设立场。</li>
+<li><strong>周期股（存储）主引擎</strong>：GPT 主张 P-UP、gated P-DOWN 仅附加严苛条件；Claude 主张 gated P-DOWN 小仓为主（跨周期均值回归）。用回测裁决：SKHY 本体样本不足，实际裁决落在 000660.KS 代理线的 P-UP vs P-DOWN-GATED 对比上，仅作方向参考。</li>
+<li><strong>间距与止损宽度</strong>：GPT 1.25 ATR 间距 / 2.5 ATR 止损；Claude 2N 间距 / 3N 止损（N=max(ATR14,ATR60)，更宽更慢）。定版主参数采 GPT（更贴合 3–24 个月持有期与本用户已有纳指确认门的实测教训），Claude 宽参数组作为 P_UP_WIDE 敏感性变体一并跑，预注册、不调参。</li>
+<li><strong>风险预算口径</strong>：GPT 每仓止损风险 R=0.5% 账户权益且跳空与止损共用同一 R（严，NVDA $10k 预算按此只能建成约 $1.6k）；Claude 止损 R=0.75%E、跳空另设 3%E 上限（宽，NVDA 可建成 $6k）。定版回测采 GPT 严口径（与用户中等风险偏好及「半山腰」教训一致）；实盘若嫌资金利用率太低，要调整的是 R 本身并书面记录，不是绕过跳空检查。</li>
+<li><strong>止盈方式</strong>：GPT 反序分批止盈 vs Claude 只按拉伸度 z=(P−SMA50)/N 在 z≥8/12 各减 25%。定版主规则采 GPT 表（与建仓档位严格镜像、回测可复现），Claude 的 z 值作为报告中的对照统计量输出（每次止盈时的 z），不另设变体以控制范围。</li>
+</ol>
+<h2 id="atr-atr0-2026-11-11-atr">四票参数表（定版，ATR 均为战役开始时冻结的 ATR0；% 为按 2026-11-11 实测 ATR% 折算的近似）</h2>
+<table>
+<thead>
+<tr>
+<th>参数</th>
+<th>SPY</th>
+<th>QQQ</th>
+<th>NVDA</th>
+<th>SKHY</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>首选</td>
+<td>HYBRID（回测裁决）</td>
+<td>HYBRID（回测裁决）</td>
+<td>P-UP</td>
+<td>P-UP（短历史版）；禁自动 P-DOWN</td>
+</tr>
+<tr>
+<td>档数/权重</td>
+<td>4：46/28/16/10</td>
+<td>4：46/28/16/10</td>
+<td>4：46/28/16/10</td>
+<td>3：51/31/18</td>
+</tr>
+<tr>
+<td>P-UP 间距</td>
+<td>1.25 ATR ≈1.8%</td>
+<td>≈3.0%</td>
+<td>≈6.3%</td>
+<td>≈9.1%</td>
+</tr>
+<tr>
+<td>初始止损</td>
+<td>2.5 ATR ≈3.6%</td>
+<td>≈6.0%</td>
+<td>≈12.5%</td>
+<td>≈18.3%</td>
+</tr>
+<tr>
+<td>成熟移动止损</td>
+<td>3 ATR ≈4.4%</td>
+<td>≈7.1%</td>
+<td>≈15.0%</td>
+<td>≈21.9%</td>
+</tr>
+<tr>
+<td>跳空压力 g</td>
+<td>10%</td>
+<td>11%</td>
+<td>25%</td>
+<td>35%</td>
+</tr>
+<tr>
+<td>资金系数（SPY=1）</td>
+<td>1.00</td>
+<td>0.61</td>
+<td>0.29</td>
+<td>0.20</td>
+</tr>
+<tr>
+<td>当前状态提示</td>
+<td>在 SMA200 上、SMA50 下</td>
+<td>在 SMA200 下</td>
+<td>远在 SMA200 下</td>
+<td>无 200 日线、低于 SMA50</td>
+</tr>
+</tbody>
+</table>
+<p>注：后三行「当前状态」按 GPT 评审时（11-10）的 regime 描述，实盘启用前须以当时数据重算；当前多票 regime 门未过，意味着按本策略现在对 QQQ/NVDA/SKHY 都不会开新战役——这是策略的一部分，不是故障。</p>
+<h2 id="skhy">SKHY 数据问题的裁决（两边一致）</h2>
+<p>1 ADS = 1/10 普通股（GPT 引 SEC 招股书），平价式：P_SKHY(USD) ≈ P_000660(KRW) / (10 × USDKRW)。000660.KS 可用于：波动 regime 先验、周期背景、长历史敏感性测试（代理线，标注清楚）；<strong>不可</strong>拼接成 SKHY 的「可交易历史」报 CAGR/回撤——韩美交易时段错位、FX 日内转换、ADR 自身价差与上市初期价格发现都无法还原。SKHY 本体（88 个交易日）只做案例研究：12/24 个月完整窗口数 = 0，不许年化外推。</p>
+<h2 id="codex">回测预注册标准（跑之前冻结，Codex 不得改动）</h2>
+<ul>
+<li>变体：P_UP、P_UP_NO_TRIM（隔离止盈的贡献）、P_UP_WIDE（Claude 参数敏感性）、P_DOWN_GATED、HYBRID、LUMP、DCA、BUY_HOLD，另输出 exposure-matched BH（按日暴露比例缩放的买入持有，Claude 提出的最公平对照）。</li>
+<li>窗口：每月首个交易日为起点，252 日预热，12/24 个月完整窗口，数据冻结至 2026-11-11；SKHY 只做单路径案例；000660.KS 为独立标注的代理线（USD 折算）。</li>
+<li>成本：佣金 $0.005/股（最低 $1、上限交易额 1%）+ 每边滑点 10 bps；终局按收盘清算计成本。敏感性：P_UP/P_DOWN_GATED 在 20 bps 滑点下重跑汇总。</li>
+<li>否决标准（对某票/某原型，满足任一即否决该原型在该类标的上的默认地位）：①收益路径与风险路径双失败（收益路径 = 中位净收益 ≥ LUMP 且中位最大回撤相对不恶化超 10%；风险路径 = 中位年化收益距 LUMP 在 2pp 内且中位最大回撤幅度至少减少 25% 且 5 分位收益不差于 LUMP）；②12 个月窗口止损率 &gt;40% 且风险路径未通过；③建满率 &lt;20% 且部分暴露的表现不能补偿现金拖累；④优势在 20 bps 滑点下消失。</li>
+<li>防前视：信号收盘算、次日开盘成交；新止损次日生效；跳空穿止损按开盘价成交；参数全票统一（同一套 k），禁止逐票优化；重叠窗口用按起始年分块的 bootstrap 给配对超额收益的 80% CI。</li>
+</ul><div class="src"><b>来源文件</b>：SPEC.md（规格文档），本页为渲染版，<a href="SPEC.md">点此下载原文文件</a>；返回 <a href="../../pyramid-v1.html">金字塔建仓策略 pyramid_v1 与预注册回测</a>。</div></article>
+</div>
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+</div>
+<button class="md-top md-icon" data-md-component="top" hidden="" type="button">
+<svg viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12Z"></path></svg>
+  回到页面顶部
+</button>
+</main>
+<footer class="md-footer">
+<div class="md-footer-meta md-typeset">
+<div class="md-footer-meta__inner md-grid">
+<div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" rel="noopener" target="_blank">
+      Material for MkDocs
+    </a>
+</div>
+<div class="md-social">
+<a class="md-social__link" href="https://github.com/antgwy" rel="noopener" target="_blank" title="github.com">
+<svg viewbox="0 0 496 512" xmlns="http://www.w3.org/2000/svg"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"></path></svg>
+</a>
+</div>
+</div>
+</div>
+</footer>
+</div>
+<div class="md-dialog" data-md-component="dialog">
+<div class="md-dialog__inner md-typeset"></div>
+</div>
+<script id="__config" type="application/json">{"base": "../../..", "features": ["navigation.tracking", "navigation.tabs", "navigation.top"], "search": "../../../assets/javascripts/workers/search.b8dbb3d2.min.js", "translations": {"clipboard.copied": "已复制", "clipboard.copy": "复制", "search.result.more.one": "在该页上还有 1 个符合条件的结果", "search.result.more.other": "在该页上还有 # 个符合条件的结果", "search.result.none": "没有找到符合条件的结果", "search.result.one": "找到 1 个符合条件的结果", "search.result.other": "# 个符合条件的结果", "search.result.placeholder": "键入以开始搜索", "search.result.term.missing": "缺少", "select.version": "选择当前版本"}}</script>
+<script src="../../../assets/javascripts/bundle.fe8b6f2b.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</body>
+</html>

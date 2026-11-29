@@ -1,0 +1,1040 @@
+
+<!DOCTYPE html>
+
+<html class="no-js" lang="zh">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width,initial-scale=1" name="viewport"/>
+<meta content="wtyang" name="author"/>
+<link href="https://antgwy.top/wiki/ai-knowledge/sources/regime-classification/claude_round2.html" rel="canonical"/>
+
+<link href="../../../img/favicon.ico" rel="icon"/>
+<meta content="mkdocs-1.6.0, mkdocs-material-9.5.30" name="generator"/>
+<title>Claude 原始回答（英文原文）（claude_round2.md）· 美股趋势分类框架：8 状态分类器与回测 · AI 双模型问答专栏</title>
+<link href="../../../assets/stylesheets/main.3cba04c6.min.css" rel="stylesheet"/>
+<link href="../../../assets/stylesheets/palette.06af60db.min.css" rel="stylesheet"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css?family=Ubuntu:300,300i,400,400i,700,700i%7CUbuntu+Mono:400,400i,700,700i&amp;display=fallback" rel="stylesheet"/>
+<style>:root{--md-text-font:"Ubuntu";--md-code-font:"Ubuntu Mono"}</style>
+<script>__md_scope=new URL(".",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+<meta content="美股趋势分类框架：8 状态分类器与回测 的来源文件：Claude 原始回答（英文原文） claude_round2.md（渲染版）· AI 双模型问答专栏" name="description"/><meta content="Claude 原始回答（英文原文）（claude_round2.md）· 美股趋势分类框架：8 状态分类器与回测 · AI 双模型问答专栏" property="og:title"/><meta content="美股趋势分类框架：8 状态分类器与回测 的来源文件：Claude 原始回答（英文原文） claude_round2.md（渲染版）· AI 双模型问答专栏" property="og:description"/><meta content="website" property="og:type"/><meta content="https://antgwy.top/wiki/ai-knowledge/sources/regime-classification/claude_round2.html" property="og:url"/><style>
+/* ai-knowledge content classes (carried over from the old standalone pages,
+   values adapted to the Material shell) */
+.md-typeset .card{display:block;background:#f6f8fa;border:1px solid #d0d7de;border-radius:8px;padding:14px 16px;margin:10px 0;text-decoration:none;color:inherit}
+.md-typeset .card:hover{border-color:#4051b5}
+.md-typeset .card b{font-size:1.05rem}
+.md-typeset .card p{margin:4px 0 0;color:#57606a;font-size:.93rem}
+.md-typeset .note{background:#eef1fb;border-left:4px solid #4051b5;padding:10px 14px;border-radius:4px;margin:14px 0}
+.md-typeset .src{background:#f6f8fa;border:1px solid #d0d7de;border-radius:8px;padding:12px 16px;margin-top:28px}
+.md-typeset .meta{color:#57606a;font-size:.92rem}
+.md-typeset figure{margin:16px 0}
+.md-typeset figure img{max-width:100%;border:1px solid #d0d7de;border-radius:6px}
+.md-typeset figcaption{color:#57606a;font-size:.9rem;margin-top:6px}
+.md-typeset pre.txt-pre{white-space:pre-wrap;word-break:break-word;font-size:.82rem;line-height:1.65}
+</style></head>
+<body data-md-color-accent="Indigo" data-md-color-primary="Orange" data-md-color-scheme="default" dir="ltr">
+<input autocomplete="off" class="md-toggle" data-md-toggle="drawer" id="__drawer" type="checkbox"/>
+<input autocomplete="off" class="md-toggle" data-md-toggle="search" id="__search" type="checkbox"/>
+<label class="md-overlay" for="__drawer"></label>
+<div data-md-component="skip">
+<a class="md-skip" href="#claude-round-2-codeable-quantitative-regime-spec-original-response-new-session">
+          跳转至
+        </a>
+</div>
+<div data-md-component="announce">
+</div>
+<header class="md-header" data-md-component="header">
+<nav aria-label="页眉" class="md-header__inner md-grid">
+<a aria-label="wtyang's wiki" class="md-header__button md-logo" data-md-component="logo" href="../../.." title="wtyang's wiki">
+<svg height="24" style="max-width:2.4rem;max-height:2.4rem" viewbox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54Z"></path></svg>
+</a>
+<label class="md-header__button md-icon" for="__drawer">
+<svg viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M3 6h18v2H3V6m0 5h18v2H3v-2m0 5h18v2H3v-2Z"></path></svg>
+</label>
+<div class="md-header__title" data-md-component="header-title">
+<div class="md-header__ellipsis">
+<div class="md-header__topic">
+<span class="md-ellipsis">
+            wtyang's wiki
+          </span>
+</div>
+<div class="md-header__topic" data-md-component="header-topic">
+<span class="md-ellipsis">AI 模型问答</span>
+</div>
+</div>
+</div>
+<form class="md-header__option" data-md-component="palette">
+<input aria-label="Switch to dark mode" class="md-option" data-md-color-accent="Indigo" data-md-color-media="(prefers-color-scheme: light)" data-md-color-primary="Orange" data-md-color-scheme="default" id="__palette_0" name="__palette" type="radio"/>
+<label class="md-header__button md-icon" for="__palette_1" hidden="" title="Switch to dark mode">
+<svg viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5c-.84 0-1.65.15-2.39.42L12 2M3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29L3.34 7m.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14L3.36 17M20.65 7l-1.77 3.79a7.023 7.023 0 0 0-2.38-4.15l4.15.36m-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29L20.64 17M12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44L12 22Z"></path></svg>
+</label>
+<input aria-label="Switch to light mode" class="md-option" data-md-color-accent="Indigo" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-primary="Orange" data-md-color-scheme="slate" id="__palette_1" name="__palette" type="radio"/>
+<label class="md-header__button md-icon" for="__palette_0" hidden="" title="Switch to light mode">
+<svg viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3 3.19.09m3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95 2.06.05m-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31Z"></path></svg>
+</label>
+</form>
+<script>var media,input,key,value,palette=__md_get("__palette");if(palette&&palette.color){"(prefers-color-scheme)"===palette.color.media&&(media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']"),palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent"));for([key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+<label class="md-header__button md-icon" for="__search">
+<svg viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.516 6.516 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5Z"></path></svg>
+</label>
+<div class="md-search" data-md-component="search" role="dialog">
+<label class="md-search__overlay" for="__search"></label>
+<div class="md-search__inner" role="search">
+<form class="md-search__form" name="search">
+<input aria-label="搜索" autocapitalize="off" autocomplete="off" autocorrect="off" class="md-search__input" data-md-component="search-query" name="query" placeholder="搜索" required="" spellcheck="false" type="text"/>
+<label class="md-search__icon md-icon" for="__search">
+<svg viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.516 6.516 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5Z"></path></svg>
+<svg viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11h12Z"></path></svg>
+</label>
+<nav aria-label="查找" class="md-search__options">
+<button aria-label="清空当前内容" class="md-search__icon md-icon" tabindex="-1" title="清空当前内容" type="reset">
+<svg viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12 19 6.41Z"></path></svg>
+</button>
+</nav>
+</form>
+<div class="md-search__output">
+<div class="md-search__scrollwrap" data-md-scrollfix="" tabindex="0">
+<div class="md-search-result" data-md-component="search-result">
+<div class="md-search-result__meta">
+            正在初始化搜索引擎
+          </div>
+<ol class="md-search-result__list" role="presentation"></ol>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="md-header__source">
+<a class="md-source" data-md-component="source" href="https://github.com/antgwy/wiki/" title="前往仓库">
+<div class="md-source__icon md-icon">
+<svg viewbox="0 0 448 512" xmlns="http://www.w3.org/2000/svg"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M439.55 236.05 244 40.45a28.87 28.87 0 0 0-40.81 0l-40.66 40.63 51.52 51.52c27.06-9.14 52.68 16.77 43.39 43.68l49.66 49.66c34.23-11.8 61.18 31 35.47 56.69-26.49 26.49-70.21-2.87-56-37.34L240.22 199v121.85c25.3 12.54 22.26 41.85 9.08 55a34.34 34.34 0 0 1-48.55 0c-17.57-17.6-11.07-46.91 11.25-56v-123c-20.8-8.51-24.6-30.74-18.64-45L142.57 101 8.45 235.14a28.86 28.86 0 0 0 0 40.81l195.61 195.6a28.86 28.86 0 0 0 40.8 0l194.69-194.69a28.86 28.86 0 0 0 0-40.81z"></path></svg>
+</div>
+<div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+</div>
+</nav>
+</header>
+<div class="md-container" data-md-component="container">
+<nav aria-label="标签" class="md-tabs" data-md-component="tabs">
+<div class="md-grid">
+<ul class="md-tabs__list">
+<li class="md-tabs__item">
+<a class="md-tabs__link" href="../../..">
+        
+  
+    
+  
+  Home
+
+      </a>
+</li>
+<li class="md-tabs__item">
+<a class="md-tabs__link" href="../../../cs-basics/os/process-thread/">
+          
+  
+  CS Basics
+
+        </a>
+</li>
+<li class="md-tabs__item">
+<a class="md-tabs__link" href="../../../cpp/">
+          
+  
+  Coding language
+
+        </a>
+</li>
+<li class="md-tabs__item">
+<a class="md-tabs__link" href="../../../diffusion/paper/guide/">
+          
+  
+  Diffusion
+
+        </a>
+</li>
+<li class="md-tabs__item md-tabs__item--active">
+<a class="md-tabs__link" href="../../../ai-knowledge/">
+          AI 模型问答 <!-- ainav-20261129 -->
+</a>
+</li>
+<li class="md-tabs__item">
+<a class="md-tabs__link" href="../../../tools/mkdocs/">
+          
+  
+  Tools
+
+        </a>
+</li>
+<li class="md-tabs__item">
+<a class="md-tabs__link" href="../../../misc/anime/">
+          
+  
+  Misc
+
+        </a>
+</li>
+</ul>
+</div>
+</nav>
+<main class="md-main" data-md-component="main">
+<div class="md-main__inner md-grid">
+<div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation">
+<div class="md-sidebar__scrollwrap">
+<div class="md-sidebar__inner">
+<nav aria-label="导航栏" class="md-nav md-nav--primary md-nav--lifted" data-md-level="0">
+<label class="md-nav__title" for="__drawer">
+<a aria-label="wtyang's wiki" class="md-nav__button md-logo" data-md-component="logo" href="../../.." title="wtyang's wiki">
+<svg height="24" style="max-width:2.4rem;max-height:2.4rem" viewbox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54Z"></path></svg>
+</a>
+    wtyang's wiki
+  </label>
+<div class="md-nav__source">
+<a class="md-source" data-md-component="source" href="https://github.com/antgwy/wiki/" title="前往仓库">
+<div class="md-source__icon md-icon">
+<svg viewbox="0 0 448 512" xmlns="http://www.w3.org/2000/svg"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M439.55 236.05 244 40.45a28.87 28.87 0 0 0-40.81 0l-40.66 40.63 51.52 51.52c27.06-9.14 52.68 16.77 43.39 43.68l49.66 49.66c34.23-11.8 61.18 31 35.47 56.69-26.49 26.49-70.21-2.87-56-37.34L240.22 199v121.85c25.3 12.54 22.26 41.85 9.08 55a34.34 34.34 0 0 1-48.55 0c-17.57-17.6-11.07-46.91 11.25-56v-123c-20.8-8.51-24.6-30.74-18.64-45L142.57 101 8.45 235.14a28.86 28.86 0 0 0 0 40.81l195.61 195.6a28.86 28.86 0 0 0 40.8 0l194.69-194.69a28.86 28.86 0 0 0 0-40.81z"></path></svg>
+</div>
+<div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+</div>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item md-nav__item--active">
+<input class="md-nav__toggle md-toggle" id="__toc" type="checkbox"/>
+<a class="md-nav__link md-nav__link--active" href="../../..">
+<span class="md-ellipsis">
+    Home
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+<span class="md-ellipsis">
+    CS Basics
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_label" class="md-nav" data-md-level="1">
+<label class="md-nav__title" for="__nav_2">
+<span class="md-nav__icon md-icon"></span>
+            CS Basics
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2_1" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2_1" id="__nav_2_1_label" tabindex="0">
+<span class="md-ellipsis">
+    Operating System
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_1_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_2_1">
+<span class="md-nav__icon md-icon"></span>
+            Operating System
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="../../../cs-basics/os/process-thread/">
+<span class="md-ellipsis">
+    进程与线程
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="../../../cs-basics/os/interview/">
+<span class="md-ellipsis">
+    面试题
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2_2" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2_2" id="__nav_2_2_label" tabindex="0">
+<span class="md-ellipsis">
+    Computer Network
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_2_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_2_2">
+<span class="md-nav__icon md-icon"></span>
+            Computer Network
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="../../../cs-basics/network/basic/">
+<span class="md-ellipsis">
+    基础知识
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="../../../cs-basics/network/interview/">
+<span class="md-ellipsis">
+    面试题
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2_3" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2_3" id="__nav_2_3_label" tabindex="0">
+<span class="md-ellipsis">
+    Machine Learning
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_3_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_2_3">
+<span class="md-nav__icon md-icon"></span>
+            Machine Learning
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="../../../cs-basics/ML/interview/">
+<span class="md-ellipsis">
+    面试题
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_3" type="checkbox"/>
+<label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+<span class="md-ellipsis">
+    Coding language
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_3_label" class="md-nav" data-md-level="1">
+<label class="md-nav__title" for="__nav_3">
+<span class="md-nav__icon md-icon"></span>
+            Coding language
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="../../../cpp/">
+<span class="md-ellipsis">
+    C++
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="../../../java/">
+<span class="md-ellipsis">
+    Java
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_4" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+<span class="md-ellipsis">
+    Diffusion
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_4_label" class="md-nav" data-md-level="1">
+<label class="md-nav__title" for="__nav_4">
+<span class="md-nav__icon md-icon"></span>
+            Diffusion
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_4_1" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4_1" id="__nav_4_1_label" tabindex="0">
+<span class="md-ellipsis">
+    Paper
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_4_1_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_4_1">
+<span class="md-nav__icon md-icon"></span>
+            Paper
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="../../../diffusion/paper/guide/">
+<span class="md-ellipsis">
+    guide
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="../../../diffusion/code/">
+<span class="md-ellipsis">
+    Code
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<!-- ainav-20261129 -->
+<li class="md-nav__item md-nav__item--nested">
+<input checked="" class="md-nav__toggle md-toggle" id="__nav_7" type="checkbox"/>
+<label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+<span class="md-ellipsis">
+    AI 模型问答
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_7_label" class="md-nav" data-md-level="1">
+<label class="md-nav__title" for="__nav_7">
+<span class="md-nav__icon md-icon"></span>
+            AI 模型问答
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="../../../ai-knowledge/">
+<span class="md-ellipsis">
+    专栏首页（16 篇目录）
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_7_1" type="checkbox"/>
+<label class="md-nav__link" for="__nav_7_1" id="__nav_7_1_label" tabindex="0">
+<span class="md-ellipsis">
+    理论与投资体系
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_7_1_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_7_1">
+<span class="md-nav__icon md-icon"></span>
+            理论与投资体系
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="../../../ai-knowledge/markowitz-capm.html">
+<span class="md-ellipsis">
+    Markowitz 与 CAPM
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="../../../ai-knowledge/prospect-ff3.html">
+<span class="md-ellipsis">
+    前景理论与 FF3
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="../../../ai-knowledge/value-investing-system.html">
+<span class="md-ellipsis">
+    价值投资体系重构
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_7_2" type="checkbox"/>
+<label class="md-nav__link" for="__nav_7_2" id="__nav_7_2_label" tabindex="0">
+<span class="md-ellipsis">
+    量化策略与回测
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_7_2_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_7_2">
+<span class="md-nav__icon md-icon"></span>
+            量化策略与回测
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="../../../ai-knowledge/kaggle-momentum-review.html">
+<span class="md-ellipsis">
+    Kaggle 动量评审
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="../../../ai-knowledge/quant-strategies-2020-2026.html">
+<span class="md-ellipsis">
+    活下来的量化策略
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="../../../ai-knowledge/pyramid-v1.html">
+<span class="md-ellipsis">
+    金字塔建仓 pyramid_v1
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="../../../ai-knowledge/gayed-lrs200.html">
+<span class="md-ellipsis">
+    Gayed LRS-200
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="../../../ai-knowledge/defensive-legs.html">
+<span class="md-ellipsis">
+    防御腿 SGOV/BIL/BOXX
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input checked="" class="md-nav__toggle md-toggle" id="__nav_7_3" type="checkbox"/>
+<label class="md-nav__link" for="__nav_7_3" id="__nav_7_3_label" tabindex="0">
+<span class="md-ellipsis">
+    趋势与行情分类
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_7_3_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_7_3">
+<span class="md-nav__icon md-icon"></span>
+            趋势与行情分类
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="../../../ai-knowledge/dual-period-trend.html">
+<span class="md-ellipsis">
+    双周期趋势系统
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link md-nav__link--active" href="../../../ai-knowledge/regime-classification.html">
+<span class="md-ellipsis">
+    趋势分类框架
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="../../../ai-knowledge/trend-longshort-framework.html">
+<span class="md-ellipsis">
+    趋势多空框架
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_7_4" type="checkbox"/>
+<label class="md-nav__link" for="__nav_7_4" id="__nav_7_4_label" tabindex="0">
+<span class="md-ellipsis">
+    宏观与市场
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_7_4_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_7_4">
+<span class="md-nav__icon md-icon"></span>
+            宏观与市场
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="../../../ai-knowledge/fed-briefing-20261028.html">
+<span class="md-ellipsis">
+    美联储决议日简报
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="../../../ai-knowledge/midterm-sectors-2026.html">
+<span class="md-ellipsis">
+    中期选举板块影响
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="../../../ai-knowledge/replicate-2018.html">
+<span class="md-ellipsis">
+    复刻 2018 路径评估
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_7_5" type="checkbox"/>
+<label class="md-nav__link" for="__nav_7_5" id="__nav_7_5_label" tabindex="0">
+<span class="md-ellipsis">
+    行业与个股研究
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_7_5_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_7_5">
+<span class="md-nav__icon md-icon"></span>
+            行业与个股研究
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="../../../ai-knowledge/abf-ccl-pcb.html">
+<span class="md-ellipsis">
+    ABF/CCL/PCB 产业链
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="../../../ai-knowledge/intc-crash-case.html">
+<span class="md-ellipsis">
+    INTC 暴跌案例
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+<span class="md-ellipsis">
+    Tools
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_label" class="md-nav" data-md-level="1">
+<label class="md-nav__title" for="__nav_5">
+<span class="md-nav__icon md-icon"></span>
+            Tools
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="../../../tools/mkdocs/">
+<svg viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 2A10 10 0 0 0 2 12a10 10 0 0 0 10 10 10 10 0 0 0 10-10A10 10 0 0 0 12 2M7 9.5C7 8.7 7.7 8 8.5 8s1.5.7 1.5 1.5S9.3 11 8.5 11 7 10.3 7 9.5m5 7.73c-1.75 0-3.29-.73-4.19-1.81L9.23 14c.45.72 1.52 1.23 2.77 1.23s2.32-.51 2.77-1.23l1.42 1.42c-.9 1.08-2.44 1.81-4.19 1.81M15.5 11c-.8 0-1.5-.7-1.5-1.5S14.7 8 15.5 8s1.5.7 1.5 1.5-.7 1.5-1.5 1.5Z"></path></svg>
+<span class="md-ellipsis">
+    Mkdocs
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_6" type="checkbox"/>
+<label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+<span class="md-ellipsis">
+    Misc
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_6_label" class="md-nav" data-md-level="1">
+<label class="md-nav__title" for="__nav_6">
+<span class="md-nav__icon md-icon"></span>
+            Misc
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="../../../misc/anime/">
+<span class="md-ellipsis">
+    Anime
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="../../../misc/game/">
+<span class="md-ellipsis">
+    Game
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="../../../misc/interview/">
+<span class="md-ellipsis">
+    Interview
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="../../../misc/music/">
+<span class="md-ellipsis">
+    Music
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</div>
+</div>
+</div>
+<div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc">
+<div class="md-sidebar__scrollwrap">
+<div class="md-sidebar__inner">
+<nav aria-label="目录" class="md-nav md-nav--secondary"><label class="md-nav__title" for="__toc"><span class="md-nav__icon md-icon"></span>目录</label><ul class="md-nav__list" data-md-component="toc" data-md-scrollfix=""></ul></nav>
+</div>
+</div>
+</div>
+<div class="md-content" data-md-component="content">
+<article class="md-content__inner md-typeset"><p class="meta">← 返回文章：<a href="../../regime-classification.html">美股趋势分类框架：8 状态分类器与回测</a> ｜ <a href="../../index.html">专栏首页</a> ｜ 原文件：<a href="claude_round2.md">claude_round2.md（下载原文）</a></p>
+<h1 id="claude-round-2-codeable-quantitative-regime-spec-original-response-new-session">Claude Round 2 — Codeable Quantitative Regime Spec (original response, NEW session)</h1>
+<ul>
+<li>Channel: Claude web (InstaBox Chromium, copied profile), account antgwy, Free plan</li>
+<li>Model / effort: Sonnet 5.5, Effort = High</li>
+<li>Asked: 2026-11-20 ~05:04 Asia/Shanghai (2026-11-19 21:04 UTC), in a brand-new conversation (not a follow-up in the Round 1 chat)</li>
+<li>Conversation: https://claude.ai/chat/d831da6f-26ba-4959-8976-e8998481644a</li>
+<li>Prompt: prompt_round2.txt (contains both Round 1 taxonomies as input; identical text sent to GPT)</li>
+<li>Note: extracted via page innerText after generation completed; UI chrome removed, answer text unedited. Claude's thinking trace headers (e.g. "Setting the threshold values...") are UI elements and are not part of the answer.</li>
+</ul>
+<hr/>
+<p>Regime Classification Spec v1: SPY/QQQ, daily bars</p>
+<p>Nothing below has been backtested. The thresholds are my priors, chosen as round numbers from market structure. The few historical episodes I mention are sanity checks from memory, and Codex should verify them against data.</p>
+<ol start="0">
+<li>Adoption decisions where the two taxonomies conflict
+Conflict    Adopted Why
+Regime axes and naming  Claude’s R1–R8  Its R5/R6 split (long-term trend intact vs. broken) gives a clean lexicographic priority order. GPT’s R5 and R6 are separated by a subjective “powerful countertrend rallies” criterion.
+GPT R3 (low-vol consolidation) vs R4 (high-vol range)   One R4 with a vol sub-flag (R4_L / R4_H)    The exposure difference is kept without splitting the sample. R4 episodes are already few.
+GPT R2 (Choppy Bull)    Merged into Claude R3 (Churning Uptrend)    Same concept.
+GPT R5 (Choppy Bear with big rallies)   Not a regime. Handled by R6 stickiness (2% buffer above SMA200 plus 5-day exit confirmation)    “Powerful rallies” can only be identified after the fact. Stickiness lets the classifier ride them out in real time.
+GPT R8 (Recovery and Trend Repair, “improving internals”)   Claude’s narrower R8 (post-capitulation thrust below SMA200). “Trend repair” becomes the R8 exit path into R5/R1–R3 “Improving internals” is not identifiable without hindsight, so R8 is gated on a prior R7 episode.
+GPT’s trend-efficiency and participation dimensions Adopted as inputs. Kaufman ER is used in R1 and the R3 flag. Breadth is used only in R1 and the R3 “narrow” flag    Breadth data is point-in-time sensitive, so every run is done twice: Run A (price and VIX only) and Run B (plus breadth).</li>
+<li>Data and indicators</li>
+</ol>
+<p>Master calendar: SPY NYSE trading days. For signals, prefer the cash indices (^GSPC, ^NDX), which have longer history. Execute and compute P&amp;L on SPY/QQQ total-return series.</p>
+<p>Inputs per day t: O, H, L, C, adjusted close, VIX close (use the same VIX for QQQ in the baseline; VXN is optional). Optional breadth: S&amp;P 500 constituents, point-in-time (NDX constituents for QQQ).</p>
+<p>All windows are inclusive of day t and use only data ≤ t.</p>
+<p>Name    Formula
+r1  ln(C_t / C_{t-1})
+SMA_n   mean(C_{t-n+1..t}); n ∈ {20, 50, 200}
+STD20   sample std (ddof=1) of C over 20 days
+Z20 (C − SMA20) / STD20
+Dist200 C / SMA200 − 1
+Slope50 SMA50_t / SMA50_{t-20} − 1
+TR  max(H−L, |H−C_{t-1}|, |L−C_{t-1}|)
+ATR14   Wilder: ATR_t = (13·ATR_{t-1} + TR_t) / 14, seeded with the mean of the first 14 TRs
+ATRp    ATR14 / C
+RV20    std(r1 over 20 days, ddof=1) · √252
+RVrank  (count of j ∈ [t−503, t] with RV20_j ≤ RV20_t) / 504
+ER_n    |C_t − C_{t-n}| / Σ_{i=t-n+1..t} |C_i − C_{i-1}|, n = 20 (0 if denominator is 0)
+Ret_n   C_t / C_{t-n} − 1; n ∈ {1, 10, 20, 60}
+DD60, DD126, DD252  C_t / max(C over the last 60/126/252 days) − 1
+Trough40    min(C_{t-39..t})
+Rebound40   C_t / Trough40 − 1
+VIX5    VIX_{t-5}
+B50, B200 (optional)    share of constituents (membership as of t) with close_t &gt; own SMA50 / SMA200. Names with too little history are excluded from the denominator.
+NARROW (optional)   B200 &lt; 0.50 AND DD252 &gt; −3% (False if breadth is unavailable)
+breadth_ok  B50 ≥ 0.60. If breadth is unavailable, use RSP/SPY 20-day relative return ≥ −1%. In Run A it is always True.</p>
+<p>Warm-up: the first classified day is bar 530. The state machine starts with state = raw candidate, days_in_state = ∞, and no pending transition.</p>
+<ol start="2">
+<li>Raw regime definitions
+2.1 Parameters</li>
+</ol>
+<p>The “Stay” column is the Schmitt-trigger (hysteresis) value that applies when the current state already equals that regime. QQQ values are fixed ahead of time, not tuned.</p>
+<p>Parameter   SPY enter   QQQ enter   Stay (SPY / QQQ)
+R5: DD126 ≤ −8% −10%    −5% / −7%
+R5 stress: VIX ≥ OR RVrank ≥    20 / 0.60   20 / 0.60   18 / 0.50
+R6: DD252 ≤ (entry only)    −10%    −12%    n/a
+R6 exit buffer: Dist200 &gt;   +2% +2% n/a
+R7: DD252 ≤ −15%    −20%    −10% / −12%
+R7: Ret10 ≤ −10%    −12%    n/a
+R7: Ret1 ≤ (shock)  −7% −8% n/a
+R7 stress: VIX ≥ OR ATRp ≥  35 / 3.0%   35 / 4.0%   30 / 2.5% (QQQ 3.5%)
+R8/R7 release: Rebound40 ≥  10% 12% n/a
+R1: Ret20 ≥ 5%  6%  2% / 3%
+R1: ER20 ≥  0.40    0.40    0.25
+R1: VIX &lt;   30  30  30
+R2: Ret60 ≥ +3% +4% +1% / +2%
+R2: DD60 ≥  −5% −6% −6% / −8%
+R2: RVrank ≤    0.60    0.60    0.70
+R2: VIX &lt;   20  20  22
+R4 band |Ret60| &lt;   3%  4%  4% / 5%
+R4_H flag: VIX ≥ OR RVrank ≥ (set)  20 / 0.70   same    clear when VIX &lt; 18 AND RVrank &lt; 0.60, 3 days each way
+2.2 Priority order</p>
+<p>Evaluate top to bottom each day and the first match wins. The function is raw_candidate(t, state_{t-1}).</p>
+<p>P1 — R7 Capitulation Crash</p>
+<p>If state ≠ R7, enter when either of these holds:
+Path A: DD252 ≤ −15% AND C &lt; SMA50 AND (VIX ≥ 35 OR ATRp ≥ 3.0% OR Ret10 ≤ −10%).
+Path B: Ret1 ≤ −7% (single-day shock).
+If state = R7, stay while: (VIX ≥ 30 OR ATRp ≥ 2.5%) AND DD252 ≤ −10% AND NOT (Rebound40 ≥ 10%).</p>
+<p>P2 — R8 Recovery Thrust (sticky)</p>
+<p>Entry, if state ≠ R8: ALL of
+the filtered state was R7 on at least one of the last 40 days (t−40..t−1);
+Rebound40 ≥ 10%;
+Dist200 &lt; +3%;
+the R7 raw test is False.
+On entry, record entry_trough = Trough40 and r8_high = C.
+While state = R8, update r8_high = max(r8_high, C). R8 is held until any exit fires, and the candidate is then computed as if R8 did not exist, continuing from P3 down:
+E1: Dist200 &gt; 0 on 3 consecutive closes (trend repaired).
+E2: C &lt; entry_trough (recovery low failed).
+E3: C / r8_high − 1 ≤ −10% (SPY) or −12% (QQQ) (rally failed).
+E4: days in R8 ≥ 90.
+R7 (P1) always outranks a held R8.</p>
+<p>P3 — R6 Persistent Downtrend</p>
+<p>Enter if state ≠ R6: C &lt; SMA200 AND SMA50 &lt; SMA200 AND DD252 ≤ −10%.
+Stay if state = R6, until: Dist200 &gt; +2% OR SMA50 &gt; SMA200.</p>
+<p>P4 — R5 Volatile Correction</p>
+<p>Enter: DD126 ≤ −8% AND (VIX ≥ 20 OR RVrank ≥ 0.60).
+Stay if state = R5: DD126 ≤ −5% AND (VIX ≥ 18 OR RVrank ≥ 0.50).</p>
+<p>P5 — R1 Impulse Advance</p>
+<p>Enter: C &gt; SMA50 AND C &gt; SMA200 AND Ret20 ≥ 5% AND ER20 ≥ 0.40 AND breadth_ok AND VIX &lt; 30.
+Stay if state = R1: C &gt; SMA50 AND C &gt; SMA200 AND Ret20 ≥ 2% AND ER20 ≥ 0.25 AND VIX &lt; 30. Breadth is ignored on stay.</p>
+<p>P6 — R2 Steady Grind</p>
+<p>Enter: C &gt; SMA50 AND SMA50 &gt; SMA200 AND Slope50 &gt; 0 AND Ret60 ≥ 3% AND DD60 ≥ −5% AND RVrank ≤ 0.60 AND VIX &lt; 20 AND NOT NARROW.
+Stay if state = R2: C &gt; 0.99·SMA50 AND SMA50 &gt; SMA200 AND Ret60 ≥ 1% AND DD60 ≥ −6% AND RVrank ≤ 0.70 AND VIX &lt; 22.</p>
+<p>P7 — Residual (R3 / R4)</p>
+<p>
+if C &gt; SMA200:
+    if Ret60 &gt;= +3% or Ret60 &lt;= -3%  -&gt; R3   # churning uptrend or pullback above LT trend
+    else                             -&gt; R4
+else                                 -&gt; R4   # below SMA200 but not R5/R6/R7/R8</p>
+<h1 id="r4-stay-band-if-state-r4-use-ret60-4-instead-of-3">R4 stay band: if state == R4, use |Ret60| &lt; 4% instead of 3%.</h1>
+<h1 id="r4-sub-flag-r4_h-if-the-hv-flag-is-set-else-r4_l">R4 sub-flag: R4_H if the HV flag is set, else R4_L.</h1>
+<p>The NARROW flag only affects R2 eligibility. A narrow market with Ret60 ≥ 3% therefore falls through to R3.</p>
+<p>Coarse 4-state map for the first backtest: Uptrend = R1–R3, Range = R4, Downtrend/Stress = R5–R7, Recovery = R8. Run this from the same classifier output, so no separate logic is needed.</p>
+<ol start="3">
+<li>Confirmation and hysteresis (state machine)</li>
+</ol>
+<p>Each day the state machine does the following:</p>
+<p>Compute raw candidate c.
+Apply the forbidden-transition remap: if state ∈ {R6, R7} and c ∈ {R1, R2, R3, R4}, set c = R5. Deep-risk states de-escalate only through R5, or through R8 or R6 where the rules allow.
+If c == state, clear the pending transition and increment days_in_state.
+Otherwise, if c equals the pending candidate, increment pend_n; else set pending = c and pend_n = 1.
+Switch when pend_n ≥ N(c, state) and the lock below does not block it.</p>
+<p>Confirmation days N (consecutive closes the same candidate must persist):</p>
+<p>Transition  N
+→ R7 (from anywhere)    1
+→ R5 from R1–R4 or R8   2
+→ R6 (from R1–R5, R8)   3
+→ R5 or R6 from R6/R7 (de-escalation)   3
+→ R8    2
+→ R2, R3 or R4 from R1; → R3 or R4 from R2 (defensive step within the bull family)  3
+From R8 (its exit rules already contain confirmation)   1
+Everything else (risk-on moves, lateral moves)  5</p>
+<p>Min-duration lock: a transition is blocked until days_in_state ≥ MIN[state] unless it is an escalation. Escalations are: any → R7, R1–R4 → R5/R6, R5 → R6, and R8 → R5/R6/R7.</p>
+<p>State   R1  R2  R3  R4  R5  R6  R7  R8
+MIN days    10  20  15  15  10  20  5   15</p>
+<p>Whipsaw guards, in addition to Schmitt bands, asymmetric N and the lock:</p>
+<p>At most one transition within R1–R4 per 10 trading days.
+If there are ≥ 3 transitions among R1–R4 in the last 40 days, MIN for R1–R4 doubles for the next 20 days.
+The R4_H flag uses its own 3-day set and clear counters.</p>
+<p>Sanity targets (not tuned): fewer than ~12 regime changes per year on average, and median episode length of at least 20 days outside R7. If you see more, suspect an implementation bug before touching parameters.</p>
+<ol start="4">
+<li>No-lookahead data convention
+Time    What becomes known
+Close of day t (16:00 ET)   O, H, L, C, V for t. All price indicators for t.
+~16:15 ET   VIX close for t
+After close Breadth for t, computed from constituent closes on t
+≥16:30 ET on t  Regime and target exposure for t are computed. Order is placed for the t+1 open.
+Open of t+1 Fill at O_{t+1}, plus slippage</li>
+</ol>
+<p>Rules:</p>
+<p>features[t] may use only data stamped ≤ t. Nothing is centered, nothing is full-sample normalized, and RVrank is rolling and causal.
+Causality unit test (mandatory): for a random sample of at least 200 dates, recompute the regime using data[:t+1] only, then compare it with the full-run label. They must be identical. Run the test on the filtered state and not only on raw candidates.
+Execution: w_exec[t+1] = target[t]. MOC trades on day t using the day-t signal are forbidden. The signal needs the close it is trading on.
+VIX and breadth are joined on the same trade date t. If VIX is missing on t, carry forward t−1 for at most one day, then NaN, which sets stress flags False and logs a warning. Never forward-fill from the future or interpolate.
+Breadth uses point-in-time constituents (no survivorship). Constituent SMAs use split-adjusted, not dividend-adjusted, closes. Use as-first-reported data, not restated vendor history.
+State carries across walk-forward fold boundaries, with the 530-bar warm-up taken from the preceding data. Never reset state at the start of a test fold.
+Stops are close-based. They are evaluated at close t and executed at open t+1. An intraday-stop variant would fill at the stop price, or at the open if the open gaps through it. Run it only as a robustness check.</p>
+<p>P&amp;L accounting for day t+1:</p>
+<p>
+ret_{t+1} = w_{t-1}·(O_{t+1}/C_t − 1) + w_t·(C_{t+1}/O_{t+1} − 1)
+            + (1 − w_t)·cash_rate − cost·|w_t − w_{t-1}|</p>
+<p>Use total-return-adjusted prices. cash_rate is the daily 3-month T-bill rate.</p>
+<ol start="5">
+<li>Strategy mapping</li>
+</ol>
+<p>Exposure is long-only, unleveraged, on a 0 / 25 / 50 / 75 / 100% grid.</p>
+<p>Regime  Base exposure   Playbook    Stop style  Reduce inside regime    Restore inside regime
+R1 Impulse  100%    Trend-following. Hold, no shorting, no dip-buying.  Chandelier: highest close of last 22 days − 3.0×ATR14   Close &lt; stop → 50%  Close &gt; highest close of prior 10 days, or regime change
+R2 Grind    100%    Trend-following, buy shallow dips (Z20 ≤ −1.5 if currently reduced).    Chandelier at 3.5×ATR14 Close &lt; stop → 50%. Also if VIX/VIX5 − 1 ≥ +30% AND VIX &gt; 20 → 75%. Close &gt; highest close of prior 10 days; VIX filter clears
+R3 Churning 75% if C &gt; SMA50, else 50%  Trend entries only above SMA50. Tactical dip-buy only above SMA200. Chandelier at 2.5×ATR14 Close &lt; stop → 25%  Close &gt; SMA50 for 2 consecutive closes
+R4_L Range, low vol 50% base. Z20 ≤ −1 → 75%. Z20 ≥ +1 → 25%.   Mean-reversion around SMA20 Time stop: any tilt away from 50% resets after 10 days. Hard stop: close &lt; tilt-entry close − 2×ATR14 → 25%.    Z20 ≥ +1    Z20 back in (−1, +1)
+R4_H Range, high vol    25% base. Z20 ≤ −1.5 → 50%. Z20 ≥ +1 → 0%.  Mean-reversion, half size   Same as R4_L    Same thresholds Same thresholds
+R5 Correction   25% if C ≥ SMA200, else 0%. +25% if C &gt; SMA50 AND VIX &lt; VIX5 (cap 50%). No new trend entries. Tactical only.    Hard: close &lt; prior 10-day low → 0% Close &lt; prior 10-day low    Close &gt; SMA20 for 2 consecutive closes
+R6 Downtrend    0% (cash or T-bills)    No-trade    n/a n/a Only via regime exit. A “−25% to −50% net short via inverse ETF” variant is tested only after the base run.
+R7 Capitulation 0%  No-trade, no catching knives    n/a n/a Only via regime exit
+R8 Recovery 50% on entry. 75% once C &gt; SMA50 for 2 consecutive closes. Cap 75%. Staged trend-following off the low  Chandelier from highest close since R8 entry, 2.5×ATR14. Plus the regime-level exits E2/E3. Close &lt; stop → 25%  C &gt; SMA50 for 2 closes. Move to R1/R2/R3 when E1 fires.</p>
+<p>Execution smoothing:</p>
+<p>Any reduction executes immediately.
+Increases require the higher target to persist for 2 consecutive closes.
+Escalations into R5/R6/R7 execute immediately.
+A stop-trigger state resets on any regime change.</p>
+<p>Expected turnover: with the 25% grid and these smoothing rules, I’d expect 150–400% annual one-way notional. Anything above ~800% means the overlay is too twitchy.</p>
+<ol start="6">
+<li>Backtest evaluation protocol
+6.1 Samples
+Signals from the cash index, trading on SPY (from 1993) and QQQ (from 1999).
+Full sample is 1995–present for SPY, and from about 2001 for QQQ because of the warm-up. Using ^NDX for the signal extends QQQ’s usable history.
+Report net and gross results.
+6.2 Costs (one-way, per unit of notional traded)
+Period  Base cost
+Pre-2001 (fractions/wide spreads)   5 bp
+2001–2009   3 bp
+2010 onward 2 bp (half-spread ≈ 0.2–0.5 bp, plus open-auction slippage ≈ 1–2 bp)
+Stress at 2× and 5× these figures.
+Inverse-ETF variants add expense ratio and ~1–2 bp extra slippage.
+Ignore taxes, but note that high turnover would be materially more costly in a taxable account.
+6.3 Benchmarks
+Buy-and-hold of the same ETF (total return).
+SMA200 binary timing: 100% when C &gt; SMA200, else 0%, with the same execution convention and costs.
+10% volatility-target (weight = min(1, 10% / RV20)).
+The 4-state coarse model, with exposures Uptrend 100% / Range 50% / Stress 0% / Recovery 50%.
+Null test: keep the actual regime-exposure series but circularly shift it vs. returns by a random offset ≥ 252 days (1,000 shifts). Report p-values for Sharpe and MaxDD improvement.
+6.4 Full-sample metrics</li>
+</ol>
+<p>CAGR, annualized vol, Sharpe (excess over T-bill), Sortino, Calmar, MaxDD with dates and time under water, Ulcer index, average exposure, % time invested, annual one-way turnover, trades per year, worst month, upside and downside capture vs. buy-and-hold.</p>
+<p>6.5 Per-regime segmentation</p>
+<p>Attribution rule: the return of day t+1 is attributed to the regime label known at close t. Never attribute day t’s return to label t, since the label contains day-t information.</p>
+<p>For each regime report:</p>
+<p>Days in regime, share of total days, number of episodes, median and max episode length.
+Strategy: contribution to total log return (sum of attributed daily log returns / total), mean daily return, annualized Sharpe (excess), Sortino.
+Benchmark (buy-and-hold) returns over the same attributed days, as a “what the market did in this regime” table.
+Forward-looking regime-call quality (benchmark returns after label t): mean, median, std and % positive of forward 1-, 5-, 20-day returns. Add forward 20-day realized vol and forward 20-day max drawdown. Use Newey-West (lag 20) or a block bootstrap (block 20) for confidence intervals. Never use daily i.i.d. t-statistics.
+Hit rate definition: for regimes with base exposure ≥ 50% (R1–R3, R4 when Z-tilt ≥ 50%, R8), a hit is a forward 20-day return in excess of the T-bill return &gt; 0. For regimes with base exposure ≤ 25% (R5, R6, R7), a hit is a forward 20-day excess return &lt; 0. Also report episode-level hit rate (episode return sign over its full length), since overlapping daily samples overstate N.
+Expected ordering check: forward Sharpe should roughly decline R1/R2 &gt; R3 &gt; R4 &gt; R5 &gt; R6, with R7 and R8 reported separately. Use a Spearman or Jonckheere trend test across episodes.</p>
+<p>Drawdown and Sharpe per regime:</p>
+<p>Drawdown: (a) max drawdown of the strategy equity within each episode, then the worst, median and mean across episodes; the same for buy-and-hold. (b) For the full-sample max-DD window, the share of the log loss incurred while in each regime.
+Sharpe: annualize daily excess returns only when the regime has ≥ 250 attributed days and ≥ 5 episodes. Otherwise report per-episode cumulative returns, mark the cell “low confidence,” and give a bootstrap CI. Expect R7 and R8 to always carry that flag.
+6.6 Preregistered acceptance criteria (my suggestion)
+OOS net Sharpe ≥ buy-and-hold + 0.10.
+MaxDD at most 60% of buy-and-hold’s MaxDD.
+CAGR drag ≤ 2%/yr.
+Null-test p &lt; 0.10.
+The result must survive the 5× cost stress.
+Run A (no breadth) must not be materially worse than Run B, or breadth is adding complexity without value.
+7. Parameter sensitivity and overfitting protection</p>
+<p>Expected fragile parameters:</p>
+<p>DD thresholds (R5/R6/R7).
+VIX 35 for R7 (VIX regimes also drift across decades).
+Rebound %, the 40-day window and the 90-day cap for R8. R8 is the highest false-positive risk, since it fires on bear-market rallies after any R7 episode.
+ER thresholds (0.40 / 0.25).
+Ret60 band (±3%).
+RVrank cutoffs.
+Confirmation days and min durations.
+The R6 2% exit buffer.
+Breadth threshold (0.60) and the NARROW definition.</p>
+<p>Stress ranges:</p>
+<p>Parameter   Range
+SMA200  150–250
+SMA50   30–80
+R5 DD126 enter  −6% to −12%
+R6 DD252    −8% to −15%
+R7 DD252    −12% to −25%
+VIX R7  30–45
+Rebound 7–15%
+ER20 R1 0.30–0.50
+Ret60 band  2–5%
+N and MIN   0.5× to 2×
+R6 buffer   0–4%
+Cost    1–10 bp</p>
+<p>Method:</p>
+<p>One-at-a-time tornado over all parameters, then pairwise grids only for the 5 most sensitive.
+Plateau test: a parameter passes if ≥ 70% of its ±1-step neighbours keep Sharpe ≥ 80% of baseline and MaxDD ≤ 1.25× baseline.
+Label-stability test: the share of days with the same regime as baseline under ±1-step perturbation should be ≥ 85%.</p>
+<p>Out-of-sample design:</p>
+<p>Frozen-parameter protocol: parameters are set from this spec and not optimized. Any change is logged and counted as a trial.
+Leave-one-crisis-out: with so few R7/R8 episodes, hold out 2000–02, 2007–09, 2020 and 2022 in turn.
+Chronological split: develop on 1995–2010, hold out 2011–present untouched until the end.
+Anchored walk-forward: expanding train, 3-year test blocks. Purge a 60-bar embargo at boundaries, but do not reset state.
+Cross-asset holdout: run unchanged on IWM, DIA and EFA.
+Multiple testing: log every configuration tested. If more than ~20, report the deflated Sharpe ratio or White’s reality check.</p>
+<p>Deliberately coarse choices:</p>
+<p>Round thresholds only (5/8/10/15%, 20/30/35 VIX, 0.25/0.40/0.60 ranks).
+The SMA set is limited to {20, 50, 200}.
+Exposure grid is 25%-step.
+QQQ thresholds come from a fixed 1.25× scaling, not from a separate fit.
+Config is committed to git (hash recorded) before any backtest runs.
+8. Reference pseudocode
+
+python
+def raw_candidate(f, st):          # f = features at t, st = state info (prev day)
+    s = st.state
+    # P1: R7
+    r7_enter = (f.DD252 &lt;= -.15 and f.C &lt; f.SMA50 and
+                (f.VIX &gt;= 35 or f.ATRp &gt;= .03 or f.Ret10 &lt;= -.10)) or f.Ret1 &lt;= -.07
+    r7_stay  = (s == R7 and (f.VIX &gt;= 30 or f.ATRp &gt;= .025)
+                and f.DD252 &lt;= -.10 and not f.Rebound40 &gt;= .10)
+    if (s != R7 and r7_enter) or r7_stay: return R7
+    # P2: R8
+    if s == R8:
+        st.r8_high = max(st.r8_high, f.C)
+        if not (st.pos_dist200_days &gt;= 3 or f.C &lt; st.entry_trough
+                or f.C/st.r8_high - 1 &lt;= -.10 or st.days_in &gt;= 90):
+            return R8
+    elif (st.r7_in_last_40 and f.Rebound40 &gt;= .10 and f.Dist200 &lt; .03):
+        st.entry_trough = f.Trough40; st.r8_high = f.C; return R8
+    # P3: R6
+    if s == R6 and not (f.Dist200 &gt; .02 or f.SMA50 &gt; f.SMA200): return R6
+    if s != R6 and f.C &lt; f.SMA200 and f.SMA50 &lt; f.SMA200 and f.DD252 &lt;= -.10: return R6
+    # P4: R5 (Schmitt)
+    if s == R5: r5 = f.DD126 &lt;= -.05 and (f.VIX &gt;= 18 or f.RVrank &gt;= .50)
+    else:       r5 = f.DD126 &lt;= -.08 and (f.VIX &gt;= 20 or f.RVrank &gt;= .60)
+    if r5: return R5
+    # P5/P6/P7: R1, R2, residual (per section 2.2)
+    ...</p>
+<p>The state-machine step then follows section 3. Targets and in-regime overlays follow section 5. P&amp;L follows the section 4 formula.</p>
+<ol start="9">
+<li>Suggested sanity checks (approximate, verify against data)
+Mar 2020 should show R7 within days of the Mar 9 shock, then R8 in late March–April, and E1 should end R8 around early June.
+Q4 2008 should show R7 episodes. A Nov–Dec 2008 rebound may trigger an R8 that fails by E2 or E3.
+Dec 24, 2018 should plausibly be R7. Aug 2015 and Feb 2018 should be R5, not R7, because DD252 never reaches −15%.
+2022 should be mostly R6, and probably never R7.
+If R7 or R8 cover more than ~5% of days, or R6 less than ~5%, look for implementation bugs first.</li>
+</ol>
+<p>I can also put this into an editable doc or a Markdown spec file for Codex if you’d like.</p><div class="src"><b>来源文件</b>：claude_round2.md（Claude 原始回答（英文原文）），本页为渲染版，<a href="claude_round2.md">点此下载原文文件</a>；返回 <a href="../../regime-classification.html">美股趋势分类框架：8 状态分类器与回测</a>。</div></article>
+</div>
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+</div>
+<button class="md-top md-icon" data-md-component="top" hidden="" type="button">
+<svg viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12Z"></path></svg>
+  回到页面顶部
+</button>
+</main>
+<footer class="md-footer">
+<div class="md-footer-meta md-typeset">
+<div class="md-footer-meta__inner md-grid">
+<div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" rel="noopener" target="_blank">
+      Material for MkDocs
+    </a>
+</div>
+<div class="md-social">
+<a class="md-social__link" href="https://github.com/antgwy" rel="noopener" target="_blank" title="github.com">
+<svg viewbox="0 0 496 512" xmlns="http://www.w3.org/2000/svg"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"></path></svg>
+</a>
+</div>
+</div>
+</div>
+</footer>
+</div>
+<div class="md-dialog" data-md-component="dialog">
+<div class="md-dialog__inner md-typeset"></div>
+</div>
+<script id="__config" type="application/json">{"base": "../../..", "features": ["navigation.tracking", "navigation.tabs", "navigation.top"], "search": "../../../assets/javascripts/workers/search.b8dbb3d2.min.js", "translations": {"clipboard.copied": "已复制", "clipboard.copy": "复制", "search.result.more.one": "在该页上还有 1 个符合条件的结果", "search.result.more.other": "在该页上还有 # 个符合条件的结果", "search.result.none": "没有找到符合条件的结果", "search.result.one": "找到 1 个符合条件的结果", "search.result.other": "# 个符合条件的结果", "search.result.placeholder": "键入以开始搜索", "search.result.term.missing": "缺少", "select.version": "选择当前版本"}}</script>
+<script src="../../../assets/javascripts/bundle.fe8b6f2b.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</body>
+</html>
