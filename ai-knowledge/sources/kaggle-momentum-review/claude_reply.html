@@ -7,7 +7,6 @@
 <meta content="width=device-width,initial-scale=1" name="viewport"/>
 <meta content="wtyang" name="author"/>
 <link href="https://antgwy.top/wiki/ai-knowledge/sources/kaggle-momentum-review/claude_reply.html" rel="canonical"/>
-
 <link href="../../../img/favicon.ico" rel="icon"/>
 <meta content="mkdocs-1.6.0, mkdocs-material-9.5.30" name="generator"/>
 <title>Claude 原始回答（英文原文）（claude_reply.txt）· Kaggle 动量模型评审与动量 MVP 回测 · AI 双模型问答专栏</title>
@@ -201,7 +200,7 @@
 </a>
 </div>
 <ul class="md-nav__list" data-md-scrollfix="">
-<li class="md-nav__item md-nav__item--active">
+<li class="md-nav__item">
 <input class="md-nav__toggle md-toggle" id="__toc" type="checkbox"/>
 <a class="md-nav__link md-nav__link--active" href="../../..">
 <span class="md-ellipsis">
@@ -392,7 +391,7 @@
 </nav>
 </li>
 <!-- ainav-20261129 -->
-<li class="md-nav__item md-nav__item--nested">
+<li class="md-nav__item md-nav__item--nested md-nav__item--active md-nav__item--section">
 <input checked="" class="md-nav__toggle md-toggle" id="__nav_7" type="checkbox"/>
 <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
 <span class="md-ellipsis">
@@ -696,15 +695,13 @@
 </div>
 </div>
 <div class="md-content" data-md-component="content">
-<article class="md-content__inner md-typeset"><p class="meta">← 返回文章：<a href="../../kaggle-momentum-review.html">Kaggle 动量模型评审与动量 MVP 回测</a> ｜ <a href="../../index.html">专栏首页</a> ｜ 原文件：<a href="claude_reply.txt">claude_reply.txt（下载原文）</a></p>
-<h1 id="claude-claude_replytxt">Claude 原始回答（英文原文）：claude_reply.txt</h1>
-<pre class="txt-pre">[Source note: Claude (Sonnet 5.5 Medium, Free plan, account antgwy) reply in chat https://claude.ai/chat/92644cc1-fdda-4411-9b10-2cf204fab992 , asked 2026-11-10 with the exact text of query_en.txt. The reply's copy button did not write to the system clipboard in this Xvnc session (verified repeatedly), so the text below was extracted via in-page Select-All + Copy and trimmed of page UI lines; it is the page's own text, not a screenshot transcription.]
-
-Testing the signal for look-ahead leaks and out-of-sample stability
+<article class="md-content__inner md-typeset"><p class="meta">← 返回文章：<a href="../../kaggle-momentum-review.html">Kaggle 动量模型评审与动量 MVP 回测</a> ｜ <a href="../../index.html">专栏首页</a></p>
+<p>[Source note: Claude (Sonnet 5.5 Medium, Free plan, account antgwy) reply in chat https://claude.ai/chat/92644cc1-fdda-4411-9b10-2cf204fab992 , asked 2026-11-10 with the exact text of query_en.txt. The reply's copy button did not write to the system clipboard in this Xvnc session (verified repeatedly), so the text below was extracted via in-page Select-All + Copy and trimmed of page UI lines; it is the page's own text, not a screenshot transcription.]</p>
+<p>Testing the signal for look-ahead leaks and out-of-sample stability
 Critical review: “12-1 momentum + low-vol filter + market timing”
-I did no live research on 2025-26 factor performance. Everything below is methodology critique, not a statement about how this strategy has recently performed. Treat “most effective strategies of recent months” as a red flag in the question itself: a few months of factor returns is mostly noise, and picking last quarter’s winner is data-mining.
-
-1. Flaws
+I did no live research on 2025-26 factor performance. Everything below is methodology critique, not a statement about how this strategy has recently performed. Treat “most effective strategies of recent months” as a red flag in the question itself: a few months of factor returns is mostly noise, and picking last quarter’s winner is data-mining.</p>
+<ol>
+<li>Flaws
 A. Formula and design defects
 Wrong momentum formula in one draft. P_t / P_{t-21} - 1 is a 1-month return, which is the short-term reversal signal, the opposite of what you want. The correct 12-1 signal on adjusted closes is P_{t-21} / P_{t-252} - 1. Nothing in the draft ensures the code matches the prose.
 Unstandardized composite. Momentum - 0.5 × Vol subtracts two quantities with different cross-sectional dispersion. The effective weight on volatility is therefore unknown and changes through time. In a crisis, vol dispersion explodes and the score quietly turns into a “lowest-vol stocks” ranking. This is the main design bug.
@@ -731,23 +728,23 @@ E. Unsupported or wrong claims
 “Paper trade 1-3 months, then go live with 10-20%.” One to three monthly rebalances is 1-3 observations. Monthly tracking error versus SPY for a 20-stock portfolio is likely a few percent, so paper trading cannot validate performance. It can only validate operations. The 10-20% sizing is arbitrary.
 “Cost assumptions: 0.05%” and “adjusted prices” are listed as workflow steps with no test attached to confirm they’re correct.
 2. Optimizations
-Fixes mapped to flaws
-#	Fix
-1, 7	mom = Padj(t-21)/Padj(t-252) − 1, where t = last close before the rebalance. Signal at close of day t, fill at next day’s open. Add unit tests on a few known tickers and a +1-day-lag sanity test.
-2, 3, 4	Standardize: Score = z(mom) − w·z(vol126), winsorize z at ±3, cross-sectionally within the eligible universe. Use a 126-day daily-return vol (or 252-day). Fix w = 0.5 a priori; report w ∈ {0, 0.25, 0.5, 1} as sensitivity, never select the max. Alternative: risk-adjusted momentum mom / σ252.
-2 (alt.)	Residual momentum (Blitz, Huij &amp; Martens 2011), beginner version: regress each stock’s last 36 monthly excess returns on SPY excess returns, r_i = a + b·r_m + e. Take residuals for months t-12…t-2, RM = sum(e) / std(e over 36m). This strips market beta, which reduces crash exposure and the correlation with the market filter. Using Fama-French factors (free from Ken French’s site) is the fuller version.
-5	Sector cap: max 6-8 names per GICS sector (Yahoo gives only current sectors, a minor bias worth noting). Consider N=30 instead of 20.
-6	Replace the ADV filter with a meaningful one: 60-day median dollar volume ≥ $20M and price ≥ $5.
-8, 9	See survivorship approximation in Section 3.
-11	Crash guard: if SPY’s trailing 24-month return &lt; 0 and SPY 21-day realized vol is above its 1-year median, run the strategy at 50% (rest in BIL). Evidence for this is mainly long-short; for long-only it is plausible but unproven, so test it as a variant.
-12	One market rule, month-end only, with hysteresis: go to 50% exposure if SPY month-end close &lt; 0.98 × SMA200; return to 100% only if close &gt; 1.02 × SMA200. Replace the 3-month-return rule. Test with and without.
-13	One rule set: no per-stock stop in the MVP. Rely on the 5%/position cap and monthly review. Optionally add a rank buffer: buy only if rank ≤ N, but hold until rank &gt; 1.5N.
-14, 15	Turnover control via the rank buffer. Tiered costs by 60-day median dollar volume: &gt;$500M ≈ 3 bps/side, $100-500M ≈ 6, $20-100M ≈ 12. These are my assumptions, not measured; calibrate against paper fills. Run 2x and 3x stress. Apply an additional ×2-3 multiplier in months when VIX &gt; 30 or SPY 21-day vol &gt; 30% annualized.
-16	Prefer an IRA/tax-advantaged account, or model short-term gains at your marginal rate as a sensitivity. Use fractional shares or accept ±1% weight drift.
-17-19	Drop the drawdown claim. Replace the validation plan with the acceptance gates in Section 3.
-Optional extensions, beyond the MVP:
-
-52-week-high proximity (George &amp; Hwang 2004): require P_t ≥ 0.85 × max(P over 252d), or add it to the score.
+Fixes mapped to flaws</li>
+</ol>
+<h1 id="fix">Fix</h1>
+<p>1, 7    mom = Padj(t-21)/Padj(t-252) − 1, where t = last close before the rebalance. Signal at close of day t, fill at next day’s open. Add unit tests on a few known tickers and a +1-day-lag sanity test.
+2, 3, 4 Standardize: Score = z(mom) − w·z(vol126), winsorize z at ±3, cross-sectionally within the eligible universe. Use a 126-day daily-return vol (or 252-day). Fix w = 0.5 a priori; report w ∈ {0, 0.25, 0.5, 1} as sensitivity, never select the max. Alternative: risk-adjusted momentum mom / σ252.
+2 (alt.)    Residual momentum (Blitz, Huij &amp; Martens 2011), beginner version: regress each stock’s last 36 monthly excess returns on SPY excess returns, r_i = a + b·r_m + e. Take residuals for months t-12…t-2, RM = sum(e) / std(e over 36m). This strips market beta, which reduces crash exposure and the correlation with the market filter. Using Fama-French factors (free from Ken French’s site) is the fuller version.
+5   Sector cap: max 6-8 names per GICS sector (Yahoo gives only current sectors, a minor bias worth noting). Consider N=30 instead of 20.
+6   Replace the ADV filter with a meaningful one: 60-day median dollar volume ≥ $20M and price ≥ $5.
+8, 9    See survivorship approximation in Section 3.
+11  Crash guard: if SPY’s trailing 24-month return &lt; 0 and SPY 21-day realized vol is above its 1-year median, run the strategy at 50% (rest in BIL). Evidence for this is mainly long-short; for long-only it is plausible but unproven, so test it as a variant.
+12  One market rule, month-end only, with hysteresis: go to 50% exposure if SPY month-end close &lt; 0.98 × SMA200; return to 100% only if close &gt; 1.02 × SMA200. Replace the 3-month-return rule. Test with and without.
+13  One rule set: no per-stock stop in the MVP. Rely on the 5%/position cap and monthly review. Optionally add a rank buffer: buy only if rank ≤ N, but hold until rank &gt; 1.5N.
+14, 15  Turnover control via the rank buffer. Tiered costs by 60-day median dollar volume: &gt;$500M ≈ 3 bps/side, $100-500M ≈ 6, $20-100M ≈ 12. These are my assumptions, not measured; calibrate against paper fills. Run 2x and 3x stress. Apply an additional ×2-3 multiplier in months when VIX &gt; 30 or SPY 21-day vol &gt; 30% annualized.
+16  Prefer an IRA/tax-advantaged account, or model short-term gains at your marginal rate as a sensitivity. Use fractional shares or accept ±1% weight drift.
+17-19   Drop the drawdown claim. Replace the validation plan with the acceptance gates in Section 3.
+Optional extensions, beyond the MVP:</p>
+<p>52-week-high proximity (George &amp; Hwang 2004): require P_t ≥ 0.85 × max(P over 252d), or add it to the score.
 Inverse-vol weights: w_i ∝ 1/σ60_i, capped at 8% and floored at 2%.
 Volatility scaling (Barroso &amp; Santa-Clara 2015): scale exposure by target vol ÷ trailing realized vol of the strategy, capped at 1.
 Staggered rebalancing: four weekly sub-portfolios to reduce calendar-timing luck.
@@ -758,46 +755,37 @@ Cut the degrees of freedom: standardized z-scores, 126-day vol, fixed w, fixed N
 One coherent risk overlay: a single hysteresis-based month-end trend rule, no contradictory stops, sector and position caps.
 Realistic costs plus honest validation: tiered costs, 2x stress, rank buffer for turnover, and the benchmark, placebo, and walk-forward tests below.
 3. Beginner implementation spec (paper only)
-Data. yfinance daily, auto_adjust=True, 2007-present so 2008 is in the sample. Snapshot raw data to disk on each run, since adjustments change retroactively. Spot-check about 20 tickers against a second source. yfinance is unofficial and can break or return errors, so cache everything.
-
-Universe, survivorship-aware approximation. Build point-in-time S&amp;P 500 membership from Wikipedia’s current constituents table plus its “Selected changes” table, walking backward to reconstruct membership by date. Log every date-member pair with no Yahoo price data (acquired or bankrupt names). Report coverage per year. If coverage falls below roughly 90% in a year, start the backtest after that year. This is my judgment call. Even with this, residual survivorship bias remains, so also run a haircut test: subtract an assumed 1-2%/yr drag and check whether the edge survives. That drag is a heuristic, not a measurement. Paid point-in-time data (Norgate, Sharadar, CRSP through a university) is the real fix if you take this beyond paper.
-
-Eligibility on each rebalance date. Index member as of that date, ≥273 trading days of history, price ≥ $5, 60-day median dollar volume ≥ $20M.
-
-Signal and portfolio.
-
-Score = z(mom_12-1) − 0.5·z(vol126), winsorized at ±3.
+Data. yfinance daily, auto_adjust=True, 2007-present so 2008 is in the sample. Snapshot raw data to disk on each run, since adjustments change retroactively. Spot-check about 20 tickers against a second source. yfinance is unofficial and can break or return errors, so cache everything.</p>
+<p>Universe, survivorship-aware approximation. Build point-in-time S&amp;P 500 membership from Wikipedia’s current constituents table plus its “Selected changes” table, walking backward to reconstruct membership by date. Log every date-member pair with no Yahoo price data (acquired or bankrupt names). Report coverage per year. If coverage falls below roughly 90% in a year, start the backtest after that year. This is my judgment call. Even with this, residual survivorship bias remains, so also run a haircut test: subtract an assumed 1-2%/yr drag and check whether the edge survives. That drag is a heuristic, not a measurement. Paid point-in-time data (Norgate, Sharadar, CRSP through a university) is the real fix if you take this beyond paper.</p>
+<p>Eligibility on each rebalance date. Index member as of that date, ≥273 trading days of history, price ≥ $5, 60-day median dollar volume ≥ $20M.</p>
+<p>Signal and portfolio.</p>
+<p>Score = z(mom_12-1) − 0.5·z(vol126), winsorized at ±3.
 Top 30, equal weight. Buy if rank ≤ 30, hold until rank &gt; 45. Max 8 per sector.
 Monthly rebalance. Signal at last trading day’s close, fill at next open with tiered costs.
-Risk overlay. Month-end SPY vs SMA200 with ±2% hysteresis: 100% or 50% invested, remainder in BIL (use total-return BIL or FRED 3-month T-bill). No per-stock stops. Pre-register this choice. Report the 0%-in-cash version as a variant, not as a re-tuned replacement.
-
-Paper account. Use a broker paper account (e.g., Alpaca). Log signals and target weights before the rebalance, then compare paper fills to modeled costs. Run forward at least 6 months as an operational test only, with no performance inference. Credible performance evidence needs years, not months.
-
-Benchmarks. SPY total return, RSP (equal-weight S&amp;P 500, the fair comparison for an equal-weighted 30-stock book), and a momentum ETF such as MTUM or SPMO. If your strategy can’t beat or meaningfully differ from the ETF after costs, buying the ETF is the more sensible implementation.
-
-Evaluation metrics and acceptance gates
-These thresholds are my judgment, not industry standards. Set them before looking at results.
-
-Metric	Gate
-Sample	≥15 years, including 2008, 2020, 2022. Report sub-period results.
-Net CAGR vs SPY	Positive excess at base costs and at 2x costs. A very large excess (net CAGR &gt; ~25-30%) triggers a leakage investigation, not celebration.
-Rolling 3-year excess vs SPY	Positive in a clear majority of windows (I’d say ≥60%). Momentum has long underperformance stretches, so expect failures.
-Max drawdown	≤ SPY’s over the same period (hard fail if &gt;1.1×). Also report drawdown duration. Do not require the LLM’s 15-20%.
-Sharpe (monthly, excess over T-bills)	≥ SPY’s Sharpe + 0.1. Net Sharpe &gt; ~1.5 for long-only US equity warrants a leakage check.
-Alpha and factor loadings	Regress monthly excess returns on market, size, value, and momentum factors (Ken French data). Report alpha and its t-stat; a positive momentum loading confirms the signal does what it claims. With ~15 years, t&gt;2 is a demanding bar, so low t-stats are inconclusive, not disqualifying. If alpha t &lt; 1, the strategy is mostly beta.
-Turnover and cost drag	One-way turnover ≤ 300%/yr and modeled cost drag ≤ 1%/yr at base costs (≤ 2% at 2x). These are gates, not predictions.
-Cost sensitivity	Run at 1x, 2x, 3x. Net excess return must remain &gt; 0 at 2x.
-Parameter robustness	Grid: N ∈ {20, 30, 50}, w ∈ {0, 0.25, 0.5, 1}, lookback ∈ {9-1, 12-1}. The best cell’s Sharpe should not exceed the grid median by more than ~0.2, and most cells should beat SPY net.
-Walk-forward	Select configuration on 2007-2016 only, then evaluate 2017-present once. Out-of-sample Sharpe ≥ ~50% of in-sample.
-Multiple-testing	Count every configuration tried, including informal ones. Compute the Deflated Sharpe Ratio (Bailey &amp; López de Prado 2014); require ≥ 0.9.
-Placebo	1,000 random 30-stock portfolios from the same eligible universe with the same rebalance and cost rules. Strategy net CAGR should sit above roughly the 90th percentile.
-Leakage tests	Shift signals by +1 day and +1 month; performance should degrade gently, not collapse. Confirm that no future membership data is used.
+Risk overlay. Month-end SPY vs SMA200 with ±2% hysteresis: 100% or 50% invested, remainder in BIL (use total-return BIL or FRED 3-month T-bill). No per-stock stops. Pre-register this choice. Report the 0%-in-cash version as a variant, not as a re-tuned replacement.</p>
+<p>Paper account. Use a broker paper account (e.g., Alpaca). Log signals and target weights before the rebalance, then compare paper fills to modeled costs. Run forward at least 6 months as an operational test only, with no performance inference. Credible performance evidence needs years, not months.</p>
+<p>Benchmarks. SPY total return, RSP (equal-weight S&amp;P 500, the fair comparison for an equal-weighted 30-stock book), and a momentum ETF such as MTUM or SPMO. If your strategy can’t beat or meaningfully differ from the ETF after costs, buying the ETF is the more sensible implementation.</p>
+<p>Evaluation metrics and acceptance gates
+These thresholds are my judgment, not industry standards. Set them before looking at results.</p>
+<p>Metric  Gate
+Sample  ≥15 years, including 2008, 2020, 2022. Report sub-period results.
+Net CAGR vs SPY Positive excess at base costs and at 2x costs. A very large excess (net CAGR &gt; ~25-30%) triggers a leakage investigation, not celebration.
+Rolling 3-year excess vs SPY    Positive in a clear majority of windows (I’d say ≥60%). Momentum has long underperformance stretches, so expect failures.
+Max drawdown    ≤ SPY’s over the same period (hard fail if &gt;1.1×). Also report drawdown duration. Do not require the LLM’s 15-20%.
+Sharpe (monthly, excess over T-bills)   ≥ SPY’s Sharpe + 0.1. Net Sharpe &gt; ~1.5 for long-only US equity warrants a leakage check.
+Alpha and factor loadings   Regress monthly excess returns on market, size, value, and momentum factors (Ken French data). Report alpha and its t-stat; a positive momentum loading confirms the signal does what it claims. With ~15 years, t&gt;2 is a demanding bar, so low t-stats are inconclusive, not disqualifying. If alpha t &lt; 1, the strategy is mostly beta.
+Turnover and cost drag  One-way turnover ≤ 300%/yr and modeled cost drag ≤ 1%/yr at base costs (≤ 2% at 2x). These are gates, not predictions.
+Cost sensitivity    Run at 1x, 2x, 3x. Net excess return must remain &gt; 0 at 2x.
+Parameter robustness    Grid: N ∈ {20, 30, 50}, w ∈ {0, 0.25, 0.5, 1}, lookback ∈ {9-1, 12-1}. The best cell’s Sharpe should not exceed the grid median by more than ~0.2, and most cells should beat SPY net.
+Walk-forward    Select configuration on 2007-2016 only, then evaluate 2017-present once. Out-of-sample Sharpe ≥ ~50% of in-sample.
+Multiple-testing    Count every configuration tried, including informal ones. Compute the Deflated Sharpe Ratio (Bailey &amp; López de Prado 2014); require ≥ 0.9.
+Placebo 1,000 random 30-stock portfolios from the same eligible universe with the same rebalance and cost rules. Strategy net CAGR should sit above roughly the 90th percentile.
+Leakage tests   Shift signals by +1 day and +1 month; performance should degrade gently, not collapse. Confirm that no future membership data is used.
 Honest uncertainties
 Long-only large-cap momentum has weaker and less stable evidence than long-short or small-cap momentum, and the premium has been debated since publication.
 Whether trend filters or crash guards improve risk-adjusted returns out of sample is contested. Test them as variants, not defaults.
 Even if every gate passes, a survivorship-patched Yahoo backtest is evidence of plausibility, not proof.
-If you want, I can search for current factor-performance data and momentum ETF behavior over 2025-26 to give the “recent months” question a proper grounding.
-</pre><div class="src"><b>来源文件</b>：claude_reply.txt（Claude 原始回答（英文原文）），本页为渲染版，<a href="claude_reply.txt">点此下载原文文件</a>；返回 <a href="../../kaggle-momentum-review.html">Kaggle 动量模型评审与动量 MVP 回测</a>。</div></article>
+If you want, I can search for current factor-performance data and momentum ETF behavior over 2025-26 to give the “recent months” question a proper grounding.</p><div class="src"><b>来源文件</b>：claude_reply.txt（Claude 原始回答（英文原文）），本页为渲染版；返回 <a href="../../kaggle-momentum-review.html">Kaggle 动量模型评审与动量 MVP 回测</a>。</div></article>
 </div>
 <script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
 </div>
