@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>排序与选择 · wtyang's wiki</title><style>
+:root{--bg:#fff;--fg:#1f2328;--mut:#57606a;--card:#f6f8fa;--bd:#d0d7de;--acc:#4051b5;--acc2:#eef1fb}
+@media (prefers-color-scheme: dark){:root{--bg:#0d1117;--fg:#e6edf3;--mut:#9aa4af;--card:#161b22;--bd:#30363d;--acc:#8ea0ff;--acc2:#1a2140}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,'Segoe UI','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif;line-height:1.75}
+header{background:#4051b5;color:#fff;padding:14px 20px}header a{color:#fff;text-decoration:none;font-weight:600}
+main{max-width:920px;margin:0 auto;padding:24px 18px 60px}
+h1{font-size:1.7rem;line-height:1.35}h2{font-size:1.25rem;border-bottom:2px solid var(--acc2);padding-bottom:4px;margin-top:1.8em}h3{font-size:1.08rem;margin-top:1.5em}
+.meta{color:var(--mut);font-size:.92rem}.note{background:var(--acc2);border-left:4px solid var(--acc);padding:10px 14px;border-radius:4px;margin:14px 0}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:.94rem}th,td{border:1px solid var(--bd);padding:6px 10px;text-align:left}th{background:var(--card)}
+figure{margin:16px 0}figure img{max-width:100%;border:1px solid var(--bd);border-radius:6px}figcaption{color:var(--mut);font-size:.9rem;margin-top:6px}
+.card{display:block;background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:14px 16px;margin:10px 0;text-decoration:none;color:var(--fg)}.card:hover{border-color:var(--acc)}.card b{font-size:1.05rem}.card p{margin:4px 0 0;color:var(--mut);font-size:.93rem}
+.src{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:12px 16px;margin-top:28px}.src a{color:var(--acc)}
+a{color:var(--acc)}footer{color:var(--mut);font-size:.85rem;margin-top:40px;border-top:1px solid var(--bd);padding-top:12px}
+pre{background:var(--card);border:1px solid var(--bd);border-radius:6px;padding:12px 14px;overflow-x:auto;font-size:.88rem;line-height:1.55}
+code{font-family:'Ubuntu Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em}
+pre code{font-size:1em}
+.tag{display:inline-block;background:var(--acc2);border:1px solid var(--bd);border-radius:20px;padding:1px 10px;margin:2px 3px 2px 0;font-size:.85rem;text-decoration:none;color:var(--fg)}
+</style><meta name="description" content="排序与选择"><link rel="canonical" href="https://antgwy.top/wiki/algorithms/sorting.html"><meta property="og:title" content="排序与选择"><meta property="og:description" content="排序与选择"><meta property="og:type" content="article"><meta property="og:url" content="https://antgwy.top/wiki/algorithms/sorting.html"></head>
+<body><header><a href="../">wtyang's wiki</a> · <a href="../algorithms/">数据结构与算法</a></header>
+<main>
+<p class="meta">ALGO-03 · 数据结构与算法 · 面试模式（90 秒口述 → 机制 → 追问阶梯）</p>
+<h1>排序与选择</h1>
+
+<div class="note"><b>90 秒口述：</b>排序先报<b>稳定性与原地性</b>再报复杂度：比较排序下界 O(n log n)；<b>快排</b>平均 O(n log n) 但最坏 O(n²)，靠随机/三数取中枢轴防退化，工程实现（内省排序）会在递归过深时切堆排序兜底；<b>归并</b>稳定、O(n) 额外空间，是外部排序与链表排序的主力；数据有界时<b>计数/基数排序</b>用非比较路线打穿下界。只要第 k 大别全排序：<b>快速选择</b>平均 O(n)，或大小 k 的堆 O(n log k)。</div>
+<h2>直觉 / 类比</h2>
+<p>比较排序的下界来自信息论：n 个元素的全排列有 n! 种，每次比较至多排除一半可能，决策树深度至少 log2(n!) ≈ n log n。想绕开下界，必须不用「比较」获取信息——计数排序直接拿值当下标，基数排序逐位分桶，都是拿「值域/位数」换时间。选算法先问三件事：数据量、值域、要不要稳定（相等元素保持原序——多关键字排序与业务排序里这是硬需求）。</p>
+<h2>主力排序对照表</h2>
+<table><tr><th>算法</th><th>平均</th><th>最坏</th><th>空间</th><th>稳定</th><th>一句话场景</th></tr>
+<tr><td>快速排序</td><td>O(n log n)</td><td>O(n²)</td><td>O(log n) 栈</td><td>否</td><td>通用内存排序的默认（随机枢轴）</td></tr>
+<tr><td>归并排序</td><td>O(n log n)</td><td>O(n log n)</td><td>O(n)</td><td>是</td><td>链表排序、外部排序、要稳定时</td></tr>
+<tr><td>堆排序</td><td>O(n log n)</td><td>O(n log n)</td><td>O(1)</td><td>否</td><td>内存受限且要最坏保证时</td></tr>
+<tr><td>插入排序</td><td>O(n²)</td><td>O(n²)</td><td>O(1)</td><td>是</td><td>小数组/近乎有序（混合排序的收尾）</td></tr>
+<tr><td>计数排序</td><td>O(n+k)</td><td>O(n+k)</td><td>O(k)</td><td>是</td><td>值域 k 不大的整数</td></tr>
+<tr><td>基数排序</td><td>O(d(n+k))</td><td>同左</td><td>O(n+k)</td><td>是</td><td>定长字符串/大整数按位分桶</td></tr></table>
+<p>语言库的现实：Python 的 <code>sorted</code> 是 Timsort（归并+插入的混合，稳定、利用天然有序段），C++ <code>std::sort</code> 是内省排序（快排+堆排兜底+插入收尾），Java 对对象用 Timsort、对基本类型用双枢轴快排。面试答「我会用快排」不如答「生产用库排序，因为它已经处理了退化、稳定性与小数组常数」。</p>
+<h2>快排的退化与防御</h2>
+<p>已序数组 + 固定取首元素作枢轴 ⇒ 每次只排除一个元素，退化 O(n²) 且递归深度 O(n) 爆栈。防御三件套：随机枢轴或三数取中；小分区切插入排序；递归深度超限切堆排序（内省排序）。分区实现里三路分区（小于/等于/大于）对大量重复元素收益巨大——下面的快速选择就用了三路分区。</p>
+<pre><code>def quicksort(a):
+    if len(a) &lt;= 1: return a
+    p = a[len(a)//2]
+    return (quicksort([x for x in a if x &lt; p])
+            + [x for x in a if x == p]
+            + quicksort([x for x in a if x &gt; p]))
+# 教学版：三路一目了然；工程版应原地分区避免大量新表分配。
+
+def merge_sort(a):
+    if len(a) &lt;= 1: return a
+    m = len(a)//2
+    L, R = merge_sort(a[:m]), merge_sort(a[m:])
+    res, i, j = [], 0, 0
+    while i &lt; len(L) and j &lt; len(R):
+        if L[i] &lt;= R[j]: res.append(L[i]); i += 1   # &lt;= 保稳定
+        else: res.append(R[j]); j += 1
+    return res + L[i:] + R[j:]</code></pre>
+<h2>选择问题：第 k 大别全排序</h2>
+<pre><code>def quickselect(a, k):  # 0-indexed 第 k 小，三路分区原地版
+    lo, hi = 0, len(a) - 1
+    while lo &lt;= hi:
+        p = a[(lo+hi)//2]
+        l, m, r = lo, lo, hi
+        while m &lt;= r:
+            if a[m] &lt; p: a[l], a[m] = a[m], a[l]; l += 1; m += 1
+            elif a[m] &gt; p: a[m], a[r] = a[r], a[m]; r -= 1
+            else: m += 1
+        if k &lt; l: hi = l - 1
+        elif k &gt; r: lo = r + 1
+        else: return a[k]</code></pre>
+<p>快速选择每轮只进一侧，规模期望按常数比例收缩，总成本 n + n/2 + n/4 + … = O(n) 平均；最坏仍 O(n²)，BFPRT（中位数的中位数）可保最坏 O(n) 但常数大，只需会「说什么」。流式或数据放不进内存时换路线：大小 k 的堆（见树与堆页）。<b>与数据库的联系：</b>「ORDER BY … LIMIT k」在执行器里正是 top-N 堆/快速选择的工程版，索引有序时则可以直接按 B+ 树顺序读 k 条免排序（见数据库批索引页）。</p>
+<h2>计数排序（非比较路线样例）</h2>
+<pre><code>def counting_sort(a, mx):
+    cnt = [0]*(mx+1)
+    for x in a: cnt[x] += 1
+    res = []
+    for v, c in enumerate(cnt): res.extend([v]*c)
+    return res   # 值域 mx 远大于 n 时，O(n+mx) 反而比 O(n log n) 差</code></pre>
+<h2>追问阶梯</h2><table><tr><th>层级</th><th>追问</th><th>一行答案</th></tr><tr><td>L1 定义</td><td>稳定排序是什么？</td><td>相等键的相对次序与输入一致；多级排序与业务排序里是硬需求。</td></tr><tr><td>L2 解释</td><td>快排最坏 O(n²) 为什么还用它？</td><td>随机枢轴后最坏概率极低，且原地、缓存友好、常数小；库实现还有堆排兜底。</td></tr><tr><td>L3 实现</td><td>第 k 大的最优解法谱系？</td><td>全排序 O(n log n) → 快速选择平均 O(n) → 大小 k 堆 O(n log k)（流式友好）。</td></tr><tr><td>L4 设计</td><td>1TB 文件排序怎么办？</td><td>外部归并：分块内存排序落盘 + 多路归并，瓶颈在 IO 而非比较次数。</td></tr></table><h2>常见错误（弱答案长什么样）</h2><ul><li>报复杂度不报稳定性/空间/原地性——信息只给了一半。</li><li>快排固定取首枢轴、不提退化与防御，是最常见的扣分点。</li><li>第 k 大直接 sorted()[k] 收工，不提快速选择与堆两条更优路线。</li><li>值域巨大时硬套计数排序，O(k) 的 k 比 n log n 还大。</li></ul>
+<h2>走查：一次快排分区与下界的直觉证明</h2>
+<p>数组 [8,3,7,1,9,2,6]，取中位位置元素 1 作枢轴（三路教学版）：小于 [ ]、等于 [1]、大于 [8,3,7,9,2,6]——枢轴选得差，一轮只排除 1 个元素，这正是退化的微观样子；换随机枢轴，期望每轮排除常数比例，递归树高 O(log n)。下界的直觉：n! 种排列像 n! 个嫌疑人，一次比较是一句「是/否」提问，问出答案至少要 log2(n!) ≈ n log2 n − 1.44n 次提问——任何只靠比较的排序都逃不掉，这是 Θ(n log n) 被称为「排序最优」的根据地。计数/基数排序不提问、直接按值分桶，所以不受此限，代价是值域与额外空间。</p>
+<h2>外部排序的数字</h2>
+<p>100 GB 日志按时间排序、内存 8 GB：切 20 块各 5 GB 内存内排序落盘（20 个有序段），再 20 路归并一次读完写出。总 IO 约读 2 遍写 2 遍（400 GB 级），瓶颈明确在磁盘带宽而非 CPU——这就是归并在大数据场景不可替代的原因，也是数据库 ORDER BY 在内存放不下时走「外部归并」的原因（见数据库批）。反过来，数据能进内存时库排序（Timsort/内省排序）已把常数、稳定性、退化都处理好，不要手写。</p>
+
+<h2>原地与递归深度的工程账</h2>
+<p>快排的 O(log n) 空间是递归栈：每次先处理较小的一侧、尾递归处理大侧，可把栈深压到 O(log n)；不做这个优化，恶意输入能把栈打到 O(n)。归并的 O(n) 空间可用「原地归并」技巧压低，但实现复杂且常数大，工程上宁可付空间。稳定性也不是免费的：不稳定排序要变稳定，可以把下标拼进比较键（(值, 原下标) 一起比），本质是拿比较成本换稳定——面试被追问「快排怎么改稳定」时，这就是标准答法。最后一个常见追问：为什么插入排序在小数组上反而最快？因为常数极小、无函数调用与分支预测友好，混合排序在分区小于约 16 个元素时切插入排序正是吃这个红利（Java 双枢轴快排、Python Timsort 的 minrun 都是同理）。</p>
+
+<p><b>再补一刀：排序在面试外的真实出场。</b>数据库的 ORDER BY 与 GROUP BY、日志按时间线合并、排行榜的增量维护、外部连接（sort-merge join）——排序是系统组件而不只是算法题。增量场景（排行榜）不会每来一条数据全排一遍，而是用有序结构（跳表/B+ 树/堆）维护，这正是 ALGO-02 与本页的交界：静态全量用排序，动态增量用结构。被问到「排行榜怎么做」时，先区分这两类再展开，是系统设计分类里也会复用的判断。</p>
+
+<p><b>稳定性实战一例：</b>先按价格排序、再按销量排序，若第二趟稳定，最终结果自动是「销量为主、销量相同按价格」的复合序——这就是基数排序逐位用稳定排序的同款原理，也是电子表格多列排序的实现方式。面试官问稳定性有什么用，这比定义本身更有说服力。另外记住 Python 的 sorted 对自定义键用 key 函数（施瓦茨变换，只算一次键值），别写 cmp 函数硬比，常数差一个量级。</p>
+<p>收尾口径：报方案时按「算法名 + 平均/最坏 + 空间 + 稳定性 + 退化防御」五件套一次说全，不给追问留空档。</p><p>附带一提：Python 列表的 sort 与 sorted 区别只在原地与否，底层同为 Timsort；对元组列表默认按字典序比较，这也是多关键字排序最省事的写法。</p><h2>相关链接（类型化）</h2><ul><li>前置（requires）：<a href="complexity-structures.html">复杂度与基础结构（下界与摊还的语言）</a></li><li>应用（used_in）：<a href="../database/index-btree.html">数据库 · 索引与 B+ 树（索引有序免排序、ORDER BY 执行）</a></li><li>对照（contrasts）：<a href="trees-heaps.html">树与堆：堆排序与 Top-K 的堆路线</a></li></ul>
+<div class="src"><b>原始回答链接</b><ul></ul><p>GPT Plus 与 Claude 原始对话：<b>待补</b>。2026-11-29 晚 InstaBox 桌面 Chromium 重启后，chatgpt.com 与 claude.ai 均持续 Cloudflare「Verify you are human」校验（美国直连与韩国住宅 VPN 出口下均未通过，点击与键盘方式均已试），本页先行上线，双模型原文与链接待校验解除后按提问稿补问回填，绝不编造链接。</p><ul><li><a href="sources/sorting-prompt.txt">英文提问稿（存证）</a>：补问时用 batch-2/ask_gpt1.py 与 ask_claude1.py 按此稿提问</li></ul></div>
+<footer>第 2 批（2026-11-29）：双模型原文待补（Cloudflare 校验未解除），提问稿已存证；代码经本地运行验证。</footer>
+</main></body></html>

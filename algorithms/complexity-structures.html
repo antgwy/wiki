@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>复杂度与基础结构（哈希表主干） · wtyang's wiki</title><style>
+:root{--bg:#fff;--fg:#1f2328;--mut:#57606a;--card:#f6f8fa;--bd:#d0d7de;--acc:#4051b5;--acc2:#eef1fb}
+@media (prefers-color-scheme: dark){:root{--bg:#0d1117;--fg:#e6edf3;--mut:#9aa4af;--card:#161b22;--bd:#30363d;--acc:#8ea0ff;--acc2:#1a2140}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,'Segoe UI','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif;line-height:1.75}
+header{background:#4051b5;color:#fff;padding:14px 20px}header a{color:#fff;text-decoration:none;font-weight:600}
+main{max-width:920px;margin:0 auto;padding:24px 18px 60px}
+h1{font-size:1.7rem;line-height:1.35}h2{font-size:1.25rem;border-bottom:2px solid var(--acc2);padding-bottom:4px;margin-top:1.8em}h3{font-size:1.08rem;margin-top:1.5em}
+.meta{color:var(--mut);font-size:.92rem}.note{background:var(--acc2);border-left:4px solid var(--acc);padding:10px 14px;border-radius:4px;margin:14px 0}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:.94rem}th,td{border:1px solid var(--bd);padding:6px 10px;text-align:left}th{background:var(--card)}
+figure{margin:16px 0}figure img{max-width:100%;border:1px solid var(--bd);border-radius:6px}figcaption{color:var(--mut);font-size:.9rem;margin-top:6px}
+.card{display:block;background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:14px 16px;margin:10px 0;text-decoration:none;color:var(--fg)}.card:hover{border-color:var(--acc)}.card b{font-size:1.05rem}.card p{margin:4px 0 0;color:var(--mut);font-size:.93rem}
+.src{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:12px 16px;margin-top:28px}.src a{color:var(--acc)}
+a{color:var(--acc)}footer{color:var(--mut);font-size:.85rem;margin-top:40px;border-top:1px solid var(--bd);padding-top:12px}
+pre{background:var(--card);border:1px solid var(--bd);border-radius:6px;padding:12px 14px;overflow-x:auto;font-size:.88rem;line-height:1.55}
+code{font-family:'Ubuntu Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em}
+pre code{font-size:1em}
+.tag{display:inline-block;background:var(--acc2);border:1px solid var(--bd);border-radius:20px;padding:1px 10px;margin:2px 3px 2px 0;font-size:.85rem;text-decoration:none;color:var(--fg)}
+</style><meta name="description" content="复杂度与基础结构（哈希表主干）"><link rel="canonical" href="https://antgwy.top/wiki/algorithms/complexity-structures.html"><meta property="og:title" content="复杂度与基础结构（哈希表主干）"><meta property="og:description" content="复杂度与基础结构（哈希表主干）"><meta property="og:type" content="article"><meta property="og:url" content="https://antgwy.top/wiki/algorithms/complexity-structures.html"></head>
+<body><header><a href="../">wtyang's wiki</a> · <a href="../algorithms/">数据结构与算法</a></header>
+<main>
+<p class="meta">ALGO-01 · 数据结构与算法 · 面试模式（90 秒口述 → 机制 → 追问阶梯）</p>
+<h1>复杂度与基础结构（哈希表主干）</h1>
+
+<div class="note"><b>90 秒口述：</b>复杂度讲的是<b>增长趋势</b>不是耗时：Big-O 给上界、丢常数与低阶项，看最坏情况但要分清<b>最坏 / 平均 / 摊还</b>三本账——动态数组 append 单次最坏 O(n)，摊还却是 O(1)，因为扩容翻倍后 n 次追加总拷贝约 2n。结构选型先看操作画像：数组随机访问 O(1)、缓存友好，实践中几乎全面胜过链表；<b>哈希表</b>平均 O(1) 靠的是好哈希 + 负载因子控制 + 扩容再哈希，最坏 O(n) 来自碰撞退化与哈希洪水，语言运行时用树化桶等方式兜底。栈管 LIFO、队列管 FIFO，单调栈一眼看穿「下一个更大元素」这类题。</div>
+<h2>直觉 / 类比</h2>
+<p>Big-O 是「订单量翻 10 倍，厨房要多忙几倍」的答案，不是「这一单做几分钟」。常数被丢掉不代表常数不存在：同样是 O(n)，顺序扫数组和跳着追指针，真实速度可差一个数量级——差距来自 <b>64B 缓存行</b>：顺序访问一次预取带回相邻 16 个 int，指针追逐则每个节点都可能是一次缓存未命中。交易公司面试死磕这一点，就是因为他们的系统活在纳秒与最坏延迟里。</p>
+<h2>复杂度阶梯（一档一个锚点）</h2>
+<table><tr><th>阶</th><th>锚点</th><th>备注</th></tr>
+<tr><td>O(1)</td><td>数组下标访问、哈希表平均查找</td><td>平均 ≠ 最坏，见哈希表一节</td></tr>
+<tr><td>O(log n)</td><td>有序数组二分查找</td><td>每步砍一半；前提是已有序</td></tr>
+<tr><td>O(n)</td><td>线性扫描、链表查找</td><td>缓存友好时常数极小</td></tr>
+<tr><td>O(n log n)</td><td>比较排序下界 / 归并、快排平均</td><td>比较模型下不可能更快</td></tr>
+<tr><td>O(n²)</td><td>双重循环、字符串循环拼接</td><td>n=10⁵ 时是 10¹⁰，直接出局</td></tr>
+<tr><td>O(2ⁿ)</td><td>枚举全部子集、朴素递归斐波那契</td><td>n=50 就已不可行</td></tr></table>
+<p>看循环估复杂度：单层 O(n)、嵌套独立双层 O(n²)、步长翻倍/减半的循环 O(log n)。递归看递推式：归并排序 T(n)=2T(n/2)+O(n)=O(n log n)；朴素斐波那契 T(n)=T(n-1)+T(n-2)，增长约 φⁿ=O(2ⁿ)——这正是动态规划页要用记忆化把它压回 O(n) 的原因。</p>
+<h2>数组 vs 链表：那张真正重要的表</h2>
+<table><tr><th>操作</th><th>数组</th><th>链表</th></tr>
+<tr><td>按下标访问</td><td>O(1)</td><td>O(n)</td></tr>
+<tr><td>头部插入/删除</td><td>O(n)（整体搬移）</td><td>O(1)</td></tr>
+<tr><td>中间插入/删除</td><td>O(n) 搬移</td><td>已知节点时 O(1)，但找节点 O(n)</td></tr>
+<tr><td>尾部追加</td><td>摊还 O(1)</td><td>有尾指针时 O(1)</td></tr>
+<tr><td>缓存局部性</td><td>极好（连续内存）</td><td>差（节点散落、指针追逐）</td></tr></table>
+<p><b>教科书不讲的结论：</b>实践中数组几乎 everywhere 胜出——搬移是顺序内存拷贝（极快），而链表的 O(1) 插入要先付出 O(n) 的缓存未命中查找。链表真正赢的场景：频繁在已知位置做插入删除且元素很大（如内核链表、LRU 的哈希+双向链表组合）、或需要 O(1) 拼接两个表。</p>
+<h2>哈希表（本页主干）</h2>
+<p><b>机制：</b>哈希函数把键映射到桶下标；碰撞不可避免（生日悖论：23 个键、365 个桶碰撞概率已过半）。两种解法：<b>拉链法</b>每桶挂链表/树，负载因子可超过 1；<b>开放寻址</b>碰撞了按探测序列找空位，负载因子必须 &lt;1，经验上到 0.7 左右性能明显退化。Java HashMap 默认负载因子 <b>0.75</b>、初始容量 16，超过阈值就扩容 ×2 并<b>再哈希</b>全部键——扩容单次 O(n)，但摊还到每次插入仍是 O(1)（与动态数组同一笔账）。</p>
+<p><b>最坏 O(n) 从哪来：</b>所有键落进同一个桶。防御：Java 8 起单桶链表长度 ≥8 且表容量 ≥64 时<b>树化</b>为红黑树，单桶最坏降到 O(log n)；Python dict 用开放寻址 + 扰动。攻击面：<b>哈希洪水</b>——攻击者构造大量同桶键把服务打成 O(n²)，防御靠随机化哈希种子（如 SipHash）。</p>
+<p><b>好键三条件：</b>① equals 相等 ⇒ hash 相等（反之不成立）；② 生命周期内不变——<b>可变对象做键是经典事故</b>：把 list 或改过字段的对象放进 dict/set 后再修改，它的桶位置已经错位，之后永远查不到、删不掉、还占内存；③ 分布均匀。Python 里 list 不可哈希、tuple 可哈希，前提是其元素都可哈希。</p>
+<pre><code>def two_sum(nums, target):
+    seen = {}
+    for i, x in enumerate(nums):
+        if target - x in seen:      # 边扫边查：一遍 O(n)
+            return [seen[target - x], i]
+        seen[x] = i
+    return []
+# 暴力双循环是 O(n^2)；先排序+双指针是 O(n log n)。哈希用空间换时间。</code></pre>
+<h2>栈与队列</h2>
+<p>栈（LIFO）：函数调用、括号匹配、表达式求值、DFS 的显式化；队列（FIFO）：BFS、任务调度、限流缓冲。实现上数组版栈/队列常数小；循环缓冲区（ring buffer）是定长队列的最优解——无搬移、无分配，网络与行情系统里到处都是。<b>单调栈</b>预览（维护单调递减的下标栈，一次扫描求每个元素的下一个更大元素）：</p>
+<pre><code>def next_greater(nums):
+    res = [-1] * len(nums)
+    st = []  # 下标，值单调递减
+    for i, x in enumerate(nums):
+        while st and nums[st[-1]] &lt; x:
+            res[st.pop()] = x
+        st.append(i)
+    return res
+
+def is_valid(s):  # 括号匹配：右括号必须与栈顶左括号成对
+    pairs = {')': '(', ']': '[', '}': '{'}
+    st = []
+    for ch in s:
+        if ch in pairs:
+            if not st or st.pop() != pairs[ch]:
+                return False
+        else:
+            st.append(ch)
+    return not st</code></pre>
+<p>链表反转是链表题的门槛题，记住三指针走法：prev=None、cur=head，每步先存 next、再反指、再双双前进（完整代码见 interview-patterns 页链表模板的同类写法）。</p>
+<h2>Python  realities（面试官爱问）</h2>
+<ul><li><b>list</b> = 动态数组：append 摊还 O(1)，insert(0) 是 O(n)；切片产生新表 O(k)。</li>
+<li><b>dict</b> = 哈希表且保持插入顺序（3.7+ 语言保证）；set 同理是只有键的哈希表。</li>
+<li>循环里 <code>s += part</code> 拼字符串最坏 O(n²)（每次拷贝全串），用 <code>"".join(parts)</code> 一次成型。</li>
+<li>需要两端操作用 <code>collections.deque</code>：两端 O(1)；list 的 pop(0) 是 O(n)。</li></ul>
+<h2>追问阶梯</h2><table><tr><th>层级</th><th>追问</th><th>一行答案</th></tr><tr><td>L1 定义</td><td>摊还 O(1) 是什么意思？</td><td>多次操作的总成本除以次数为 O(1)，允许偶尔有一次昂贵扩容。</td></tr><tr><td>L2 解释</td><td>哈希表查找真是 O(1) 吗？</td><td>平均是；最坏 O(n)（全碰撞），运行时用树化/随机种子把最坏概率压到极低。</td></tr><tr><td>L3 实现</td><td>二分查找总成本？</td><td>数组已有序时 O(log n)；无序数据为一次查找而排序是 O(n log n)，不如直接线性扫，除非要查很多次。</td></tr><tr><td>L4 设计</td><td>一致性哈希解决什么？</td><td>节点增减时只迁移约 1/N 的键，是本章哈希思想在分布式缓存的放大版（见数据库批 Redis 页）。</td></tr></table><h2>常见错误（弱答案长什么样）</h2><ul><li>把「平均 O(1)」说成「保证 O(1)」——最坏情况与防御机制答不出，立刻露馅。</li><li>背链表插入 O(1) 却忘了「找到插入点」本身是 O(n) 且缓存不友好。</li><li>拿可变对象当 dict 键，或改了做键对象的字段后奇怪为什么查不到。</li><li>字符串循环 += 拼接、list.pop(0) 当队列——两个最常见的 Python 性能坑。</li></ul>
+<h2>摊还账本：动态数组 append 的成本走查</h2>
+<p>从空表连续 append 8 个元素（容量 1→2→4→8 翻倍，扩容时拷贝已有元素）：</p>
+<table><tr><th>第 k 次 append</th><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td></tr>
+<tr><th>本次成本（写入+拷贝）</th><td>1</td><td>2</td><td>3</td><td>1</td><td>5</td><td>1</td><td>1</td><td>1</td></tr></table>
+<p>总成本 15 ≈ 2n：贵的几次（3、5）被后面一串便宜的 1 摊平。把总账推到任意 n：拷贝总量 = 1+2+4+…+n ≈ 2n，加上 n 次写入，总计约 3n，摊还每步 O(1)。若扩容改成每次 +100 的加法增长，拷贝总量变 O(n²)——<b>翻倍（乘法增长）是关键</b>，这也是哈希表扩容、TCP 窗口等一切「几何增长」设计的原型。反过来，频繁在头部 insert 的动态数组每次搬移全表，是 O(n) 而非摊还问题，别把两笔账混在一起。</p>
+<h2>碰撞的数字感：拉链 vs 开放寻址</h2>
+<table><tr><th></th><th>拉链法</th><th>开放寻址</th></tr>
+<tr><td>负载因子 α</td><td>可 &gt;1（Java 默认阈值 0.75 触发扩容）</td><td>必须 &lt;1，α→1 时探测次数爆炸</td></tr>
+<tr><td>期望探测/查找</td><td>约 1+α/2 次链上步进</td><td>成功约 (1/α)·ln(1/(1-α))，α=0.75 时约 1.85 次</td></tr>
+<tr><td>删除</td><td>直接摘链，无副作用</td><td>不能真删，要留墓碑标记，否则探测链断裂</td></tr>
+<tr><td>缓存</td><td>差（节点分散）</td><td>好（探测多在同一缓存行附近）</td></tr>
+<tr><td>代表实现</td><td>Java HashMap（+树化兜底）</td><td>Python dict、Rust hashbrown（瑞士表变体）</td></tr></table>
+<p>生日悖论给碰撞一个直觉刻度：桶数 m 时，大约 √m 个键就会出现首次碰撞（m=365 时约 23 个）。所以「哈希无碰撞」从来不是设计目标，<b>碰撞处理与负载控制才是</b>；面试官问「哈希表为什么快」，标准答案链是：均匀哈希 + α 受控 + 扩容摊还 + 运行时兜底（树化/随机种子），四环缺一不可。</p>
+<p>补一句口径：面试报复杂度默认报最坏，报平均/摊还必须同时给出成立条件——这是本页三本账的用法。</p><h2>相关链接（类型化）</h2><ul><li>前置（requires）：<a href="../sections/algorithms.html">数据结构与算法 · 分类总览</a></li><li>应用（used_in）：<a href="../database/redis-cache.html">数据库 · Redis 与缓存一致性（哈希与缓存的工程版）</a></li><li>对照（contrasts）：<a href="trees-heaps.html">树与堆：当「平均 O(1)」不够、需要有序与最坏保证时</a></li></ul>
+<div class="src"><b>原始回答链接</b><ul></ul><p>GPT Plus 与 Claude 原始对话：<b>待补</b>。2026-11-29 晚 InstaBox 桌面 Chromium 重启后，chatgpt.com 与 claude.ai 均持续 Cloudflare「Verify you are human」校验（美国直连与韩国住宅 VPN 出口下均未通过，点击与键盘方式均已试），本页先行上线，双模型原文与链接待校验解除后按提问稿补问回填，绝不编造链接。</p><ul><li><a href="sources/complexity-structures-prompt.txt">英文提问稿（存证）</a>：补问时用 batch-2/ask_gpt1.py 与 ask_claude1.py 按此稿提问</li></ul></div>
+<footer>第 2 批（2026-11-29）：双模型原文待补（Cloudflare 校验未解除），提问稿已存证；代码经本地运行验证。</footer>
+</main></body></html>

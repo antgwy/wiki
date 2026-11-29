@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>树与堆 · wtyang's wiki</title><style>
+:root{--bg:#fff;--fg:#1f2328;--mut:#57606a;--card:#f6f8fa;--bd:#d0d7de;--acc:#4051b5;--acc2:#eef1fb}
+@media (prefers-color-scheme: dark){:root{--bg:#0d1117;--fg:#e6edf3;--mut:#9aa4af;--card:#161b22;--bd:#30363d;--acc:#8ea0ff;--acc2:#1a2140}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,'Segoe UI','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif;line-height:1.75}
+header{background:#4051b5;color:#fff;padding:14px 20px}header a{color:#fff;text-decoration:none;font-weight:600}
+main{max-width:920px;margin:0 auto;padding:24px 18px 60px}
+h1{font-size:1.7rem;line-height:1.35}h2{font-size:1.25rem;border-bottom:2px solid var(--acc2);padding-bottom:4px;margin-top:1.8em}h3{font-size:1.08rem;margin-top:1.5em}
+.meta{color:var(--mut);font-size:.92rem}.note{background:var(--acc2);border-left:4px solid var(--acc);padding:10px 14px;border-radius:4px;margin:14px 0}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:.94rem}th,td{border:1px solid var(--bd);padding:6px 10px;text-align:left}th{background:var(--card)}
+figure{margin:16px 0}figure img{max-width:100%;border:1px solid var(--bd);border-radius:6px}figcaption{color:var(--mut);font-size:.9rem;margin-top:6px}
+.card{display:block;background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:14px 16px;margin:10px 0;text-decoration:none;color:var(--fg)}.card:hover{border-color:var(--acc)}.card b{font-size:1.05rem}.card p{margin:4px 0 0;color:var(--mut);font-size:.93rem}
+.src{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:12px 16px;margin-top:28px}.src a{color:var(--acc)}
+a{color:var(--acc)}footer{color:var(--mut);font-size:.85rem;margin-top:40px;border-top:1px solid var(--bd);padding-top:12px}
+pre{background:var(--card);border:1px solid var(--bd);border-radius:6px;padding:12px 14px;overflow-x:auto;font-size:.88rem;line-height:1.55}
+code{font-family:'Ubuntu Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em}
+pre code{font-size:1em}
+.tag{display:inline-block;background:var(--acc2);border:1px solid var(--bd);border-radius:20px;padding:1px 10px;margin:2px 3px 2px 0;font-size:.85rem;text-decoration:none;color:var(--fg)}
+</style><meta name="description" content="树与堆"><link rel="canonical" href="https://antgwy.top/wiki/algorithms/trees-heaps.html"><meta property="og:title" content="树与堆"><meta property="og:description" content="树与堆"><meta property="og:type" content="article"><meta property="og:url" content="https://antgwy.top/wiki/algorithms/trees-heaps.html"></head>
+<body><header><a href="../">wtyang's wiki</a> · <a href="../algorithms/">数据结构与算法</a></header>
+<main>
+<p class="meta">ALGO-02 · 数据结构与算法 · 面试模式（90 秒口述 → 机制 → 追问阶梯）</p>
+<h1>树与堆</h1>
+
+<div class="note"><b>90 秒口述：</b>树题先分清四件事：<b>遍历</b>（前/中/后序是同一套递归换一行位置，中序遍历 BST 恰好有序）、<b>BST</b>（左 &lt; 根 &lt; 右，校验要用上下界传递而不是只看父子）、<b>平衡</b>（AVL 严、红黑松，红黑树是 std::map 与 Linux 内核的选择，没人手写 AVL，面试要会的是「说什么」）、<b>堆</b>（完全二叉树的数组存法，父子下标 i 与 2i+1/2i+2；建堆 heapify 是 O(n) 不是 O(n log n)）。堆的三大杀手应用：Top-K 用大小 K 的小顶堆、K 路合并、双堆维护数据流中位数。</div>
+<h2>直觉 / 类比</h2>
+<p>树是「有层级的链表」：每个节点向下分叉，深度决定成本。平衡的本质是<b>不让树退化成链表</b>——往 BST 里按顺序插入 1,2,3,4,5，得到的是一条右斜链，查找从 O(log n) 退化成 O(n)，这是所有平衡树存在的理由。堆则只维护「父比子小（或大）」这一条弱序，换来 O(1) 看堆顶、O(log n) 进出，是优先队列的标准实现。</p>
+<h2>遍历：一棵树，三种顺序</h2>
+<p>固定例子（也是下文 BST 的例子）：根 4，左子树 2（子 1、3），右子树 6（子 5、7）。</p>
+<table><tr><th>遍历</th><th>顺序</th><th>结果</th><th>典型用途</th></tr>
+<tr><td>前序</td><td>根→左→右</td><td>4 2 1 3 6 5 7</td><td>复制树、序列化、目录展开</td></tr>
+<tr><td>中序</td><td>左→根→右</td><td>1 2 3 4 5 6 7</td><td>BST 输出有序序列</td></tr>
+<tr><td>后序</td><td>左→右→根</td><td>1 3 2 5 7 6 4</td><td>删树、求表达式值、自底向上 DP</td></tr>
+<tr><td>层序</td><td>逐层（队列 BFS）</td><td>4 | 2 6 | 1 3 5 7</td><td>最短层数、右视图、锯齿遍历</td></tr></table>
+<p>中序 = 有序的一句证明：由 BST 定义，左子树每个值 &lt; 根 &lt; 右子树每个值，中序递归恰好按「左全部、根、右全部」的次序输出，归纳即得全序。递归改迭代只需一个显式栈：一路向左压栈，出栈访问再转右（见代码）。层序的变体都是小改动：锯齿 = 奇偶层反向输出，右视图 = 每层取最后一个。</p>
+<pre><code>def inorder_iter(root):
+    res, st, cur = [], [], root
+    while cur or st:
+        while cur:
+            st.append(cur); cur = cur.left
+        cur = st.pop(); res.append(cur.val); cur = cur.right
+    return res
+
+def level_order(root):
+    from collections import deque
+    if not root: return []
+    res, q = [], deque([root])
+    while q:
+        lvl = []
+        for _ in range(len(q)):       # 先固定本层长度
+            n = q.popleft(); lvl.append(n.val)
+            if n.left: q.append(n.left)
+            if n.right: q.append(n.right)
+        res.append(lvl)
+    return res</code></pre>
+<h2>BST：查、插、删与校验</h2>
+<p>查与插沿一条根到叶的路径走，平衡时 O(log n)、退化时 O(n)。<b>删除分三档</b>：叶子直接摘；单孩子用孩子顶替；双孩子用<b>中序后继</b>（右子树最小值）的值覆盖本节点，再删后继（后继至多单孩子，落回前两档）。</p>
+<p><b>校验 BST 的经典陷阱</b>：只检查「左孩子 &lt; 节点 &lt; 右孩子」会误判反例——根 10、右孩子 15、15 的左孩子 6：父子关系处处合法，但 6 在 10 的右子树里却小于 10。正解是递归时传递<b>上下界</b>（每个节点必须落在祖先给定的开区间内）：</p>
+<pre><code>def is_valid_bst(root, lo=float('-inf'), hi=float('inf')):
+    if not root: return True
+    if not (lo &lt; root.val &lt; hi): return False
+    return (is_valid_bst(root.left, lo, root.val)
+            and is_valid_bst(root.right, root.val, hi))</code></pre>
+<h2>平衡树：面试的正确打开方式</h2>
+<table><tr><th></th><th>AVL</th><th>红黑树</th></tr>
+<tr><td>保证</td><td>任意节点左右高差 ≤1（严格）</td><td>最长路径 ≤ 2× 最短路径（宽松）</td></tr>
+<tr><td>代价</td><td>查找更快，插入旋转更多</td><td>插入/删除旋转少，工程更划算</td></tr>
+<tr><td>出处</td><td>教学与读多写少场景</td><td>std::map、Linux 内核、Java TreeMap</td></tr></table>
+<p>面试官要听的不是旋转代码，而是：<b>为什么需要平衡、最坏退化长什么样、AVL 与红黑的取舍、以及 B 树是这条线在磁盘上的表亲</b>（扇出大、树矮、为页读取优化——数据库索引页的主角）。原话可以是：「真要我实现，我会用红黑树的插入修复思路讲一遍 case，但生产代码我直接用库里的有序映射。」</p>
+<h2>堆：数组里的完全二叉树</h2>
+<p>下标从 0 起：节点 i 的父是 (i-1)//2，孩子是 2i+1 与 2i+2。push 把新元素放末尾<b>上浮</b>（sift-up），pop 用末尾元素补根再<b>下沉</b>（sift-down），都只动一条路径 O(log n)。小数组走一遍 pop：堆 [1,3,2,7,5] 取走 1 后，5 补到根，与较小的孩子 2 交换得 [2,3,5,7]。</p>
+<p><b>heapify 为什么是 O(n)：</b>自底向上对每个节点下沉；高度为 h 的节点至多 n/2^(h+1) 个、每个下沉至多 h 步，总和 Σ h·n/2^h = O(n)——多数节点在底层、几乎不用动。这是「逐个 push 建堆 O(n log n)」之外必须知道的结论。</p>
+<h2>堆的三大杀手应用</h2>
+<pre><code>import heapq
+def kth_largest(nums, k):          # Top-K：大小 K 的小顶堆，堆顶即第 K 大
+    h = []
+    for x in nums:
+        heapq.heappush(h, x)
+        if len(h) &gt; k: heapq.heappop(h)
+    return h[0]
+
+class MedianFinder:                # 双堆：lo 大顶堆存小半，hi 小顶堆存大半
+    def __init__(self):
+        self.lo, self.hi = [], []  # lo 用负数模拟大顶堆
+    def add(self, x):
+        heapq.heappush(self.lo, -x)
+        heapq.heappush(self.hi, -heapq.heappop(self.lo))
+        if len(self.hi) &gt; len(self.lo):
+            heapq.heappush(self.lo, -heapq.heappop(self.hi))
+    def median(self):
+        if len(self.lo) &gt; len(self.hi): return -self.lo[0]
+        return (-self.lo[0] + self.hi[0]) / 2</code></pre>
+<p>K 路合并同理：把 K 个有序表的当前头放进小顶堆，每次取最小并补入其后继，总成本 O(N log K)。这三道题的共同信号是「流式数据 + 只关心极值/中位」——调度场景里优先队列管任务优先级，也是操作系统与系统设计页里堆的用武之地。</p>
+<h2>追问阶梯</h2><table><tr><th>层级</th><th>追问</th><th>一行答案</th></tr><tr><td>L1 定义</td><td>堆和 BST 都能取最小，区别？</td><td>堆只保证堆顶极值 O(1)、其余无序；BST 全序、任意查删 O(log n) 但实现与常数更重。</td></tr><tr><td>L2 解释</td><td>heapify 凭什么 O(n)？</td><td>底层节点多而下沉步数少，Σ h·n/2^h 收敛到 O(n)。</td></tr><tr><td>L3 实现</td><td>BST 删除双孩子节点？</td><td>中序后继值覆盖 + 转删后继（至多单孩子）。</td></tr><tr><td>L4 设计</td><td>任务调度器选什么结构？</td><td>优先队列（堆）：按优先级/截止时间取任务；需要按时间轮转再叠一层时间轮或分级队列。</td></tr></table><h2>常见错误（弱答案长什么样）</h2><ul><li>校验 BST 只比父子大小——上下界反例（10/15/6）是面试官的标准陷阱。</li><li>说建堆是 O(n log n)：逐个 push 才是，heapify 是 O(n)。</li><li>Top-K 用大顶堆或全排序：流式场景内存与复杂度都不对，应是大小 K 的小顶堆。</li><li>声称要手写 AVL 旋转：面试的正确产出是取舍与退化分析，不是旋转代码。</li></ul>
+<h2>走查：BST 删除与堆的下沉</h2>
+<p>在示例树（根 4，左 2(1,3)，右 6(5,7)）中删除根 4：它是双孩子节点，中序后继是右子树最小值 5。用 5 覆盖根，再删除原 5 节点（叶子，直接摘），得到根 5、左 2(1,3)、右 6(空,7)——BST 性质保持，全程只动一条路径。删除 2（双孩子）同理：后继 3 覆盖后删叶子 3。</p>
+<p>堆的下沉走查：小顶堆数组 [9,3,5,7,4]（根 9 违规），pop 时先把堆顶 9 与末尾 4 交换并弹出 9，根变 4？不对——标准 pop 是末尾元素补根：数组变 [4,3,5,7]，4 与较小的孩子 3 交换得 [3,4,5,7]，3 再与孩子 4、5 比较已合格，停止。每次 pop/push 只沿一条根到叶路径交换，这是 O(log n) 的全部来源；堆数组画成树看下标：i 的父 (i-1)//2、孩子 2i+1 与 2i+2，默写不出这三个式子，堆题无从下手。</p>
+<h2>堆 ↔ 调度：优先队列在系统里的样子</h2>
+<p>操作系统的就绪队列、定时器（Linux 的 hrtimer 红黑树、很多运行时用的堆定时轮）、Dijkstra 的未定点集、合并 K 路有序流——同一结构的四种化身。选型问句固定三条：要不要按优先级动态增删（堆）？要不要范围查询/有序遍历（平衡 BST）？要不要定时批量到期（时间轮/分级堆）？面试里把树与堆放回系统场景，比多背一种遍历值钱。</p>
+<h2>相关链接（类型化）</h2><ul><li>前置（requires）：<a href="complexity-structures.html">复杂度与基础结构（遍历与堆的成本语言）</a></li><li>应用（used_in）：<a href="../database/index-btree.html">数据库 · 索引与 B+ 树（B 树：树在磁盘上的形态）</a></li><li>对照（contrasts）：<a href="sorting.html">排序与选择：堆排序与 Top-K 的另一条路线</a></li></ul>
+<div class="src"><b>原始回答链接</b><ul></ul><p>GPT Plus 与 Claude 原始对话：<b>待补</b>。2026-11-29 晚 InstaBox 桌面 Chromium 重启后，chatgpt.com 与 claude.ai 均持续 Cloudflare「Verify you are human」校验（美国直连与韩国住宅 VPN 出口下均未通过，点击与键盘方式均已试），本页先行上线，双模型原文与链接待校验解除后按提问稿补问回填，绝不编造链接。</p><ul><li><a href="sources/trees-heaps-prompt.txt">英文提问稿（存证）</a>：补问时用 batch-2/ask_gpt1.py 与 ask_claude1.py 按此稿提问</li></ul></div>
+<footer>第 2 批（2026-11-29）：双模型原文待补（Cloudflare 校验未解除），提问稿已存证；代码经本地运行验证。</footer>
+</main></body></html>

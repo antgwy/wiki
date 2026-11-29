@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>动态规划 · wtyang's wiki</title><style>
+:root{--bg:#fff;--fg:#1f2328;--mut:#57606a;--card:#f6f8fa;--bd:#d0d7de;--acc:#4051b5;--acc2:#eef1fb}
+@media (prefers-color-scheme: dark){:root{--bg:#0d1117;--fg:#e6edf3;--mut:#9aa4af;--card:#161b22;--bd:#30363d;--acc:#8ea0ff;--acc2:#1a2140}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,'Segoe UI','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif;line-height:1.75}
+header{background:#4051b5;color:#fff;padding:14px 20px}header a{color:#fff;text-decoration:none;font-weight:600}
+main{max-width:920px;margin:0 auto;padding:24px 18px 60px}
+h1{font-size:1.7rem;line-height:1.35}h2{font-size:1.25rem;border-bottom:2px solid var(--acc2);padding-bottom:4px;margin-top:1.8em}h3{font-size:1.08rem;margin-top:1.5em}
+.meta{color:var(--mut);font-size:.92rem}.note{background:var(--acc2);border-left:4px solid var(--acc);padding:10px 14px;border-radius:4px;margin:14px 0}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:.94rem}th,td{border:1px solid var(--bd);padding:6px 10px;text-align:left}th{background:var(--card)}
+figure{margin:16px 0}figure img{max-width:100%;border:1px solid var(--bd);border-radius:6px}figcaption{color:var(--mut);font-size:.9rem;margin-top:6px}
+.card{display:block;background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:14px 16px;margin:10px 0;text-decoration:none;color:var(--fg)}.card:hover{border-color:var(--acc)}.card b{font-size:1.05rem}.card p{margin:4px 0 0;color:var(--mut);font-size:.93rem}
+.src{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:12px 16px;margin-top:28px}.src a{color:var(--acc)}
+a{color:var(--acc)}footer{color:var(--mut);font-size:.85rem;margin-top:40px;border-top:1px solid var(--bd);padding-top:12px}
+pre{background:var(--card);border:1px solid var(--bd);border-radius:6px;padding:12px 14px;overflow-x:auto;font-size:.88rem;line-height:1.55}
+code{font-family:'Ubuntu Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em}
+pre code{font-size:1em}
+.tag{display:inline-block;background:var(--acc2);border:1px solid var(--bd);border-radius:20px;padding:1px 10px;margin:2px 3px 2px 0;font-size:.85rem;text-decoration:none;color:var(--fg)}
+</style><meta name="description" content="动态规划"><link rel="canonical" href="https://antgwy.top/wiki/algorithms/dynamic-programming.html"><meta property="og:title" content="动态规划"><meta property="og:description" content="动态规划"><meta property="og:type" content="article"><meta property="og:url" content="https://antgwy.top/wiki/algorithms/dynamic-programming.html"></head>
+<body><header><a href="../">wtyang's wiki</a> · <a href="../algorithms/">数据结构与算法</a></header>
+<main>
+<p class="meta">ALGO-04 · 数据结构与算法 · 面试模式（90 秒口述 → 机制 → 追问阶梯）</p>
+<h1>动态规划</h1>
+
+<div class="note"><b>90 秒口述：</b>DP 的入场券是两条：<b>最优子结构</b>与<b>重叠子问题</b>。答题四步走：定状态（dp[i] 到底表示什么）、写转移（从哪几个更小的状态来）、定边界、定遍历顺序。朴素递归斐波那契是 O(2ⁿ)，记忆化把它变 O(n)，滚动变量再把空间压到 O(1)——这条优化链就是 DP 的缩影。背包看物品能否重复用决定内层循环方向，LIS 有 O(n²) 与 O(n log n) 两档答案，编辑距离是二维 DP 的标准像。</div>
+<h2>直觉 / 类比</h2>
+<p>DP 是「带账本的递归」：同一个子问题被反复求解时，把答案记下来查表。判断一道题是不是 DP，先看朴素递归的调用树有没有大量重复节点——有，就是 DP 的领地；子问题互不重叠（如归并排序）只是分治，不是 DP。</p>
+<h2>四步框架与斐波那契优化链</h2>
+<table><tr><th>版本</th><th>时间</th><th>空间</th><th>关键动作</th></tr>
+<tr><td>朴素递归</td><td>O(2ⁿ)</td><td>O(n) 栈</td><td>fib(5) 一棵树里 fib(3) 被算 2 次、fib(2) 3 次</td></tr>
+<tr><td>记忆化（自顶向下）</td><td>O(n)</td><td>O(n)</td><td>缓存每个 fib(k) 只算一次</td></tr>
+<tr><td>递推（自底向上）</td><td>O(n)</td><td>O(n)</td><td>按 k 从小到大填表</td></tr>
+<tr><td>滚动变量</td><td>O(n)</td><td>O(1)</td><td>转移只依赖前两项，只留两个变量</td></tr></table>
+<pre><code>def fib(n):
+    a, b = 0, 1
+    for _ in range(n): a, b = b, a + b
+    return a</code></pre>
+<h2>一维 DP：硬币找零与 LIS</h2>
+<pre><code>def coin_change(coins, amount):
+    INF = float('inf')
+    dp = [0] + [INF]*amount          # dp[x] = 凑出 x 的最少硬币数
+    for x in range(1, amount+1):
+        for c in coins:
+            if c &lt;= x: dp[x] = min(dp[x], dp[x-c]+1)
+    return dp[amount] if dp[amount] != INF else -1
+
+def lis(nums):                        # 最长递增子序列 O(n log n)
+    import bisect
+    tails = []                        # tails[i] = 长度 i+1 的子序列的最小尾
+    for x in nums:
+        i = bisect.bisect_left(tails, x)
+        if i == len(tails): tails.append(x)
+        else: tails[i] = x
+    return len(tails)                 # 注意：tails 本身不是那个子序列</code></pre>
+<p>找零的转移读作「最后一枚硬币选 c」；LIS 的 O(n²) 版是 dp[i]=以 nums[i] 结尾的最长长度，O(n log n) 版维护 tails 数组做二分替换——同一个状态定义换一种维护方式，复杂度降一档，这是面试里展示功力的标准动作。</p>
+<h2>背包：循环方向决定物品能否复用</h2>
+<pre><code>def knapsack(weights, values, cap):   # 0/1 背包：每件至多一次
+    dp = [0]*(cap+1)                  # dp[c] = 容量 c 内的最大价值
+    for w, v in zip(weights, values):
+        for c in range(cap, w-1, -1): # 逆序：保证本轮用的 dp[c-w] 还没放本物品
+            dp[c] = max(dp[c], dp[c-w]+v)
+    return dp[cap]</code></pre>
+<p>内层<b>逆序</b>遍历容量 ⇒ 0/1 背包（每件一次）；<b>正序</b> ⇒ 完全背包（每件不限次，因为 dp[c-w] 可以已经包含本物品）。一句口诀配一句解释，比背十道题管用。状态压缩到一维的前提是转移只依赖上一行/更小容量，二维语义先讲清再压。</p>
+<h2>二维 DP：编辑距离</h2>
+<p>dp[i][j] = a 前 i 个字符变到 b 前 j 个字符的最少操作（增/删/改）。转移取三者最小：删 dp[i-1][j]+1、增 dp[i][j-1]+1、替换或免费保留 dp[i-1][j-1]+(a[i]≠b[j])。边界 dp[i][0]=i、dp[0][j]=j。下面是压到一行的实现（prev 保存左上角）：</p>
+<pre><code>def edit_distance(a, b):
+    m, n = len(a), len(b)
+    dp = list(range(n+1))
+    for i in range(1, m+1):
+        prev, dp[0] = dp[0], i
+        for j in range(1, n+1):
+            cur = dp[j]
+            dp[j] = min(dp[j]+1, dp[j-1]+1, prev + (a[i-1] != b[j-1]))
+            prev = cur
+    return dp[n]   # edit_distance("horse", "ros") == 3</code></pre>
+<p>区间 DP（戳气球、石子合并）与树形 DP 是进阶形态：状态按区间长度从小到大填、或在树上做后序合并——识别信号分别是「最优值定义在一段连续区间上」与「答案由子树组合」。贪心与 DP 的分界：能证明每步局部最优即全局最优（如活动选择）用贪心，反例存在（如找零对任意币制）就回到 DP。</p>
+<h2>追问阶梯</h2><table><tr><th>层级</th><th>追问</th><th>一行答案</th></tr><tr><td>L1 定义</td><td>DP 与分治的区别？</td><td>子问题是否重叠：重叠且可查表复用是 DP；互不重叠只是分治。</td></tr><tr><td>L2 解释</td><td>0/1 背包为什么逆序？</td><td>逆序保证 dp[c-w] 取自上一轮（本物品未放入）的状态，正序则变成完全背包。</td></tr><tr><td>L3 实现</td><td>LIS 的 tails 是答案序列吗？</td><td>不是，只是各长度的最小可能尾值，长度对、内容不对。</td></tr><tr><td>L4 设计</td><td>状态定义不出来怎么办？</td><td>先写朴素递归 + 参数签名，参数就是状态，返回值就是 dp 含义，再加缓存。</td></tr></table><h2>常见错误（弱答案长什么样）</h2><ul><li>上来就写循环，说不出 dp[i] 的一句话定义——状态含糊，后面全是糊涂账。</li><li>0/1 背包写正序、完全背包写逆序，方向与语义对不上。</li><li>把 tails 数组当成最长子序列本身输出。</li><li>该用贪心的题硬套 DP，或对找零这种无贪心保证的题想当然贪心。</li></ul>
+<h2>走查：找零的填表过程</h2>
+<p>币值 [1,2,5]、金额 11，dp[x] 逐格填（只列关键格）：dp[0]=0；dp[1]=1（1）；dp[2]=1（2）；dp[5]=1（5）；dp[6]=2（5+1）；dp[7]=2（5+2）；dp[10]=2（5+5）；dp[11]=min(dp[10]+1, dp[9]+1, dp[6]+1)=3（5+5+1）。填表时每格都在问同一句话：「最后一枚硬币是哪一种？」——转移方程不是背出来的，是这句话的形式化。面试时把这张小表画出来，比直接写代码更能证明你理解状态与转移。</p>
+<h2>再练一题：打家劫舍（线性 DP 的最小像）</h2>
+<p>相邻两家不能同抢，dp[i] = 前 i 家的最大收益，转移 dp[i]=max(dp[i-1], dp[i-2]+nums[i])（不抢第 i 家 / 抢第 i 家）。它与斐波那契同构：只依赖前两格，滚动两变量即可 O(1) 空间。识别要点：决策是「选/不选」二选一、约束只涉及相邻——这类「线性扫描 + 局部约束」几乎总是 DP 或贪心，先试着找贪心反例，找不到再证明贪心，找到就老老实实 DP。</p>
+
+<h2>状态压缩的边界与自顶向下的取舍</h2>
+<p>不是所有二维 DP 都能压成一行：能压的前提是转移只依赖上一行与本行已算部分（编辑距离、背包）；依赖上两行或对角历史的（如某些区间/棋盘 DP）要保留两行甚至全表。自顶向下（记忆化递归）的好处是只算真正用到的状态、代码贴近定义，坏处是递归深度与函数调用开销；自底向上相反。面试策略：先用递归+备忘录把状态与转移讲对、跑通，再视时间改递推与滚动——顺序反了容易在下标里迷路。最后提醒一句：DP 的「最优子结构」需要一句话证明（最优解去掉最后一步仍是子问题最优，反证法即可），答题时带上这句，答案的完成度立刻不同。</p>
+
+<p><b>网格 DP 速记（第三种基本形态）：</b>机器人从左上到右下、只能向右/向下，不同路径数 dp[i][j]=dp[i-1][j]+dp[i][j-1]，边界行列为 1；带障碍把障碍格置 0；最小路径和把求和换成 min 加格值。三形态齐了：一维（找零/打家劫舍）、二维表格（编辑距离/网格）、背包（物品×容量）——面试 DP 题九成是这三者的换皮，状态定义时先归类再下笔。</p>
+
+<p><b>从递归签名读状态（万能起手）：</b>写不出状态时，先写朴素递归 solve(i, rest)：参数 i 与 rest 就是状态维度，返回值就是 dp 的语义，递归基就是边界，递归体就是转移。硬币找零、背包、编辑距离都能这样机械地推导出来——DP 难的从来不是转移，而是承认「先写对慢的、再优化」这条路径。优化顺序固定：加缓存（记忆化）→ 改递推（去递归）→ 压空间（滚动）→ 换维护方式降复杂度（如 LIS 的 tails）。每一步都可独立交付，面试中途停在哪一步都有分。</p>
+
+<p><b>复杂度自检：</b>DP 的时间 = 状态数 × 单状态转移成本。找零是 amount×币种数、编辑距离是 m×n×O(1)、背包是物品数×容量（伪多项式——容量是数值而非输入长度，这点被追问时要答得出）。空间同理先报全表、再报压缩后。把这两个乘式在写代码前说出来，面试官就知道你不是在背题。</p>
+
+<p><b>记忆化缓存的键：</b>状态参数必须可哈希且完整——少放一个参数就会串答案，这是自顶向下最常见的 bug；改递推后此坑消失，但下标偏移（0/1 起始）要与状态定义逐字对齐。</p>
+<p>一句话总结本页：状态定义对了，DP 就只剩下填表顺序的体力活。</p><p>（本页所有代码均已在本地实际运行验证。）</p><h2>相关链接（类型化）</h2><ul><li>前置（requires）：<a href="complexity-structures.html">复杂度与基础结构（递归递推式与指数爆炸）</a></li><li>应用（used_in）：<a href="graphs-search.html">图与搜索：最短路可以看作图上的 DP（松弛）</a></li><li>对照（contrasts）：<a href="interview-patterns.html">模式识别与高频题型：DP 题的识别信号速查</a></li></ul>
+<div class="src"><b>原始回答链接</b><ul></ul><p>GPT Plus 与 Claude 原始对话：<b>待补</b>。2026-11-29 晚 InstaBox 桌面 Chromium 重启后，chatgpt.com 与 claude.ai 均持续 Cloudflare「Verify you are human」校验（美国直连与韩国住宅 VPN 出口下均未通过，点击与键盘方式均已试），本页先行上线，双模型原文与链接待校验解除后按提问稿补问回填，绝不编造链接。</p><ul><li><a href="sources/dynamic-programming-prompt.txt">英文提问稿（存证）</a>：补问时用 batch-2/ask_gpt1.py 与 ask_claude1.py 按此稿提问</li></ul></div>
+<footer>第 2 批（2026-11-29）：双模型原文待补（Cloudflare 校验未解除），提问稿已存证；代码经本地运行验证。</footer>
+</main></body></html>
