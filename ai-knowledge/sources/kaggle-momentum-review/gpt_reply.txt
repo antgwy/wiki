@@ -25,28 +25,28 @@ This is the first thing to correct, because an incorrectly implemented signal in
 
 The conventional 12–1 momentum signal measures performance over the previous 12 months while excluding the most recent month.
 
-At monthly observation \(t\):
-\[
+At monthly observation \\(t\\):
+\\[
 M_{i,t}=\frac{P_{i,t-1}}{P_{i,t-13}}-1
-\]
+\\]
 
 Where:
-- \(P_{i,t-1}\): adjusted closing price at the previous month-end.
-- \(P_{i,t-13}\): adjusted closing price 13 months before the current observation.
-- \(M_{i,t}\): the stock's approximately 11-month cumulative return.
+- \\(P_{i,t-1}\\): adjusted closing price at the previous month-end.
+- \\(P_{i,t-13}\\): adjusted closing price 13 months before the current observation.
+- \\(M_{i,t}\\): the stock's approximately 11-month cumulative return.
 For example, when forming a portfolio at the end of October, the signal uses approximately September's closing price relative to the previous September's closing price. October's return is excluded.
 
 The alternative formula:
-\[
+\\[
 M_{i,t}=\frac{P_{i,t}}{P_{i,t-21}}-1
-\]
+\\]
 
 measures approximately one month of returns, not 12–1 momentum.
 
 There are two practical implementation approaches:
 Implementation	Signal	Assessment
-Monthly	\(P_{t-1}/P_{t-13}-1\)	Preferred
-Daily approximation	\(P_{t-21}/P_{t-252}-1\)	Acceptable if consistently indexed
+Monthly	\\(P_{t-1}/P_{t-13}-1\\)	Preferred
+Daily approximation	\\(P_{t-21}/P_{t-252}-1\\)	Acceptable if consistently indexed
 
 The daily version uses approximately 12 months of daily observations, excluding the most recent 21 trading days. The exact observation count needs careful handling around holidays and trading calendars.
 
@@ -58,9 +58,9 @@ Annual Reviews
 
 1.2 The 20-day volatility measurement is poorly matched to the momentum horizon
 The proposed formula is:
-\[
+\\[
 Score_i=M_i-0.5\sigma_{20,i}
-\]
+\\]
 
 The problem is not that momentum and volatility cannot be combined. It is that the proposal combines:
 - Approximately 11 months of cumulative return.
@@ -72,38 +72,38 @@ A stock may have excellent 11-month momentum but experience a temporary 20-day v
 The 20-day standard deviation is also relatively noisy. A few unusual daily returns can materially change its estimate.
 
 Annualizing it does not fix this issue:
-\[
+\\[
 \sigma_{\text{annualized}}
 =
 \sigma_{\text{daily}}\sqrt{252}
-\]
+\\]
 
 Annualization changes the units, not the estimation uncertainty.
 
 My preferred correction: use volatility for position sizing, rather than directly subtracting it from momentum.
 
 For example:
-\[
+\\[
 w_i^{raw}=\frac{1}{\sigma_{63,i}}
-\]
+\\]
 
-where \(\sigma_{63,i}\) is annualized realized volatility estimated over the previous 63 trading days.
+where \\(\sigma_{63,i}\\) is annualized realized volatility estimated over the previous 63 trading days.
 
 Then normalize the position weights:
-\[
+\\[
 w_i=
 \frac{w_i^{raw}}
 {\sum_{j=1}^{N}w_j^{raw}}
-\]
+\\]
 
 This allocates less capital to higher-volatility stocks without arbitrarily changing the momentum ranking.
 
 For the first implementation, I would use 63-day volatility rather than 20-day volatility. A 126-day estimate is also worth testing as a robustness check.
 1.3 The 0.5 coefficient has no defensible interpretation
 The proposal suggests:
-\[
+\\[
 Score_i=M_i-0.5\sigma_i
-\]
+\\]
 
 and recommends testing coefficients between 0.3 and 0.7.
 
@@ -116,18 +116,18 @@ Changing it to 0.3 or 0.7 does not automatically make it valid.
 There is also an important scaling problem. Suppose the momentum signal is expressed as a decimal cumulative return and volatility as an annualized decimal standard deviation. Although the units are both dimensionless, their horizons, distributions, and cross-sectional dispersions differ. A coefficient of 0.5 has no universal meaning.
 
 A more defensible composite, if one is eventually tested, is:
-\[
+\\[
 Score_i=z(M_i)-\lambda z(\sigma_{63,i})
-\]
+\\]
 
 where:
-- \(z(M_i)\): cross-sectional standardized momentum.
-- \(z(\sigma_{63,i})\): cross-sectional standardized volatility.
-- \(\lambda\): a predetermined parameter.
+- \\(z(M_i)\\): cross-sectional standardized momentum.
+- \\(z(\sigma_{63,i})\\): cross-sectional standardized volatility.
+- \\(\lambda\\): a predetermined parameter.
 For a research experiment, test only a small grid, such as:
-\[
+\\[
 \lambda\in\{0,0.25,0.5,0.75\}
-\]
+\\]
 
 Standardize within the eligible universe at each formation date, not across the entire historical dataset. Otherwise, information from future observations can leak into the signal.
 
@@ -193,9 +193,9 @@ This is not necessarily a bad outcome: avoiding some bear-market losses may be w
 I would not claim that a three-month negative-return filter eliminates momentum crashes.
 1.6 Twenty stocks create meaningful concentration risk
 The original portfolio allocates:
-\[
+\\[
 w_i=\frac{1}{20}=5\%
-\]
+\\]
 
 This is not necessarily unreasonable, but it is more concentrated than many investors appreciate.
 
@@ -242,18 +242,18 @@ Taylor & Francis Online+1
 I recommend calculating actual turnover rather than assuming all positions turn over completely.
 
 Define:
-\[
+\\[
 TO_t=\frac12\sum_i|w_{i,t}^{target}-w_{i,t}^{pretrade}|
-\]
+\\]
 
 This is one-way monthly turnover.
 
 For example, if the portfolio has 100% one-way turnover in a month, it has effectively sold and bought approximately one portfolio's worth of assets.
 
-If trading costs are \(c_i\) per dollar of each buy or sell order, estimated transaction cost as a percentage of portfolio value is:
-\[
+If trading costs are \\(c_i\\) per dollar of each buy or sell order, estimated transaction cost as a percentage of portfolio value is:
+\\[
 TC_t=\sum_i |w_{i,t}^{target}-w_{i,t}^{pretrade}|c_i
-\]
+\\]
 
 This formulation counts both purchases and sales.
 
@@ -278,9 +278,9 @@ Investor.gov
 
 1.8 The market filter is prone to whipsaws
 The proposed filter is:
-\[
+\\[
 SPY_{3m}<0 \Rightarrow 100\%\text{ cash}
-\]
+\\]
 
 There are several problems.
 
@@ -392,32 +392,32 @@ I would approach optimization in stages, rather than introducing several additio
 2.1 Replace the momentum calculation with an explicitly defined signal
 There is a timing convention that deserves clarification beyond the formula in section 1.1.
 
-For the implementation I recommend below, let \(t\) represent the month in which the portfolio will be held. The portfolio is formed after the close of month \(t-1\).
+For the implementation I recommend below, let \\(t\\) represent the month in which the portfolio will be held. The portfolio is formed after the close of month \\(t-1\\).
 
-To exclude the most recently completed month \(t-1\), use the previous 11 monthly returns:
-\[
+To exclude the most recently completed month \\(t-1\\), use the previous 11 monthly returns:
+\\[
 \boxed{
 M_{i,t}=
 \frac{P_{i,t-2}}{P_{i,t-13}}-1
 }
-\]
+\\]
 
-This is the conventional prior (2–12) construction used in the Fama–French momentum research dataset. It captures returns from months \(t-12\) through \(t-2\), excluding month \(t-1\). 
+This is the conventional prior (2–12) construction used in the Fama–French momentum research dataset. It captures returns from months \\(t-12\\) through \\(t-2\\), excluding month \\(t-1\\). 
 
 Detail for Monthly Momentum Factor (Mom)+1
 
-For daily implementation, if \(D\) is the final trading day of the preceding month:
-\[
+For daily implementation, if \\(D\\) is the final trading day of the preceding month:
+\\[
 \boxed{
 M_{i,D}=
 \frac{AdjClose_{i,D-21}}
 {AdjClose_{i,D-252}}-1
 }
-\]
+\\]
 
 This is an approximate daily equivalent.
 
-The previous section's monthly expression \(P_{t-1}/P_{t-13}\) needs this timing qualification: it is not the appropriate expression if \(t\) denotes the upcoming portfolio holding month and the immediately preceding completed month must be skipped.
+The previous section's monthly expression \\(P_{t-1}/P_{t-13}\\) needs this timing qualification: it is not the appropriate expression if \\(t\\) denotes the upcoming portfolio holding month and the immediately preceding completed month must be skipped.
 
 There are also index-specific variations. For example, the March 2026 S&P Dow Jones Indices methodology specifies its own reference-date convention for a 12-month price change excluding the most recent month. Therefore, compare strategies using actual start and end dates, not just their marketing labels. 
 
@@ -429,9 +429,9 @@ I would test three approaches.
 Approach A: Pure momentum ranking
 
 Rank the eligible stocks by their 12–1 momentum scores.
-\[
+\\[
 Rank_i=Rank(M_{i})
-\]
+\\]
 
 Select the highest-ranked 20–30 stocks.
 
@@ -444,23 +444,23 @@ Approach B: Inverse-volatility position sizing
 Use momentum to determine which stocks to own, and volatility to determine how much to allocate.
 
 Calculate:
-\[
+\\[
 \sigma_{i,63}
 =
 Std(r_{i,d},63)\sqrt{252}
-\]
+\\]
 
 Then:
-\[
+\\[
 w_i^{raw}=\frac{1}{\sigma_{i,63}}
-\]
+\\]
 
 Normalize to 100%.
 
 Apply a maximum position weight of:
-\[
+\\[
 w_i \leq \frac{1.5}{N}
-\]
+\\]
 
 For a 30-stock portfolio, this gives a maximum of 5% per holding.
 
@@ -471,9 +471,9 @@ Approach C: Risk-adjusted momentum
 There is an important real-world reference here.
 
 The March 2026 S&P Momentum Indices methodology uses a risk-adjusted momentum calculation based on:
-\[
+\\[
 RAM_i=\frac{MomentumValue_i}{\sigma_i}
-\]
+\\]
 
 where volatility is measured over the same evaluation period as the momentum price change.
 
@@ -498,20 +498,20 @@ Residual momentum attempts to isolate a stock's firm-specific performance.
 One possible implementation is:
 
 First, estimate a rolling market-and-sector regression:
-\[
+\\[
 r_{i,d}=\alpha_i+
 \beta_{m,i}r_{m,d}+
 \beta_{s,i}r_{s,d}
 +\epsilon_{i,d}
-\]
+\\]
 
 Then calculate cumulative residual returns over the momentum measurement window:
-\[
+\\[
 RM_i=
 \prod_d(1+\epsilon_{i,d})-1
-\]
+\\]
 
-Rank stocks using \(RM_i\), instead of total stock returns.
+Rank stocks using \\(RM_i\\), instead of total stock returns.
 
 Blitz, Huij and Martens (2011), in Residual Momentum, report that residual momentum reduces conventional momentum's exposure to common risk factors and produces stronger risk-adjusted results in their historical research. That does not guarantee that the same improvement will appear in an S&P 500 long-only portfolio. 
 
@@ -522,11 +522,11 @@ This approach requires additional factor data and careful rolling-regression imp
 Another useful alternative is proximity to the 52-week high.
 
 Define:
-\[
+\\[
 H_i=
 \frac{P_{i,t-1}}
 {\max(P_{i,d},d\in[t-252,t-1])}
-\]
+\\]
 
 A value closer to 1 means the stock is trading closer to its recent high.
 
@@ -540,11 +540,11 @@ Two sensible experiments:
 Do not simply add it to the original composite with an arbitrary coefficient.
 2.5 Use one market-regime filter, not several overlapping rules
 My preferred initial risk overlay is:
-\[
+\\[
 SMA_{200,t}
 =
 Mean(SPY_{t-199},...,SPY_t)
-\]
+\\]
 
 Use adjusted SPY closing prices.
 
@@ -720,27 +720,27 @@ Trading status	Must have valid, tradable price information
 Historical performance	Must have sufficient data to calculate momentum
 
 Dollar volume is:
-\[
+\\[
 DollarVolume_{i,d}=Close_{i,d}\times Volume_{i,d}
-\]
+\\]
 
 Use the historical price and volume information available at that date.
 
 Do not calculate eligibility using today's dollar volume or current index membership.
 3.4 Momentum calculation
 At the end of each month, calculate:
-\[
+\\[
 MOM_{i,t}=
 \prod_{k=t-12}^{t-2}(1+r_{i,k})-1
-\]
+\\]
 
 Or equivalently:
-\[
+\\[
 MOM_{i,t}=
 \frac{P_{i,t-2}}{P_{i,t-13}}-1
-\]
+\\]
 
-Where \(P\) is the monthly adjusted closing price.
+Where \\(P\\) is the monthly adjusted closing price.
 
 Rank all eligible stocks by descending momentum.
 
@@ -751,9 +751,9 @@ Do not add the arbitrary volatility coefficient.
 For the baseline test, use pure momentum ranking.
 3.5 Portfolio construction
 Allocate equal weights:
-\[
+\\[
 w_i=\frac{1}{30}=3.33\%
-\]
+\\]
 
 Keep all 30 positions unless a stock becomes ineligible or leaves the top 30 at the next monthly rebalance.
 
@@ -764,9 +764,9 @@ After validating the baseline, compare a 30% sector cap as an independent experi
 Use SPY's 200-day moving average.
 
 At each month-end, record whether:
-\[
+\\[
 SPY_t<SMA_{200,t}
-\]
+\\]
 
 Maintain a persistent regime state:
 Condition	Target equity exposure	BIL
@@ -850,12 +850,12 @@ Cash exposure	Percentage of time held in BIL
 Calculate maximum drawdown using a daily portfolio NAV series, not merely monthly portfolio returns.
 
 For the annualized Sharpe ratio:
-\[
+\\[
 Sharpe=
 \frac{\overline{R_p-R_f}}
 {\sigma(R_p-R_f)}
 \sqrt{12}
-\]
+\\]
 
 Use BIL's actual monthly total returns as the cash-return proxy where appropriate, rather than assuming the risk-free rate is always zero.
 

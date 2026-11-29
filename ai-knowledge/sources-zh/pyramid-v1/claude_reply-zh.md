@@ -78,7 +78,7 @@ NVDA 示例：n1 = 375 / (9 × $6) = 6.9 股 ≈ $1,390，约为 B 的 14%。
 ### 1.3 随着各档成交，最大损失如何演变
 在止损位 S 处的损失 = Σ n_j (P_j − S)。在 P-UP 下，止损跟随在 P_last − kN 处，风险在 T2 之后被封顶在 R，然后**下降并转为负值（锁定利润）**，见 Q7 中的 NVDA 表格。在 P-DOWN 下，止损固定在区间底部，因此风险随着每一笔成交**上升**：
 
-Risk_i = Σ n_j (P_j − S)。
+\\[ Risk_i = \Sigma n_j (P_j - S) \\]。
 
 这种不对称性，是对风险厌恶型持有者而言 P-UP 优于 P-DOWN 的最有力论据。
 
@@ -167,7 +167,7 @@ n_i = min( w_i · B / P_i , n1 · ρ^(i−1) )，其中 n1 = min( w1·B/P1 , R /
 
 **止损公式：**
 
-S_t = max( S_{t−1}, P_lastfill − 3N, HighestClose_since_T1 − 3N )
+\\[ S_t = max( S_{t-1}, P_lastfill - 3N, HighestClose_since_T1 - 3N ) \\]
 
 （吊灯止损组成部分只在 T2 成交后启用。）止损是盘中挂单。成交价 = min(open, stop) − slippage，这涵盖了跳空情形。
 

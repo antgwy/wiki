@@ -100,7 +100,7 @@ ER 公式（原文公式排版）：
 
 𝐸𝑅𝑛 = ∣𝑃𝑡 − 𝑃𝑡−𝑛∣ / ∑𝑖=0𝑛−1 ∣𝑃𝑡−𝑖 − 𝑃𝑡−𝑖−1∣
 
-即 ER_n = |P_t − P_{t−n}| / ∑_{i=0}^{n−1} |P_{t−i} − P_{t−i−1}|
+即 \\(ER_n = |P_t - P_{t-n}| / \sum_{i=0}^{n-1} |P_{t-i} - P_{t-i-1}|\\)
 
 高效趋势
 
@@ -515,7 +515,7 @@ R8 Recovery
 
 𝑤𝑡 = min(𝑤max, 𝑤regime × min(1, 𝜎target / 𝜎𝑡))
 
-即 w_t = min(w_max, w_regime × min(1, σ_target / σ_t))
+即 \\(w_t = min(w_max, w_regime \times min(1, \sigma_target / \sigma_t))\\)
 
 其中：
 

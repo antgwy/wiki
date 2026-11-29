@@ -78,7 +78,7 @@ Verdict: (a) by default. (b) only for broad ETFs with no idiosyncratic decay ris
 ### 1.3 Max loss evolution as tranches are added
 Loss at stop S = Σ n_j (P_j − S). Under P-UP with the stop trailing at P_last − kN, risk is capped at R after T2 and then **falls and turns negative (locked profit)**, per the NVDA table in Q7. Under P-DOWN, the stop is fixed at the zone bottom, so risk **rises** with each fill:
 
-Risk_i = Σ n_j (P_j − S).
+\\[ Risk_i = \Sigma n_j (P_j - S). \\]
 
 This asymmetry is the strongest argument for P-UP over P-DOWN for risk-averse holders.
 
@@ -167,7 +167,7 @@ n_i = min( w_i · B / P_i , n1 · ρ^(i−1) ), with n1 = min( w1·B/P1 , R / (k
 
 **Stop formula:**
 
-S_t = max( S_{t−1}, P_lastfill − 3N, HighestClose_since_T1 − 3N )
+\\[ S_t = max( S_{t-1}, P_lastfill - 3N, HighestClose_since_T1 - 3N ) \\]
 
 (Chandelier component only after T2 fills.) Stops are intraday resting orders. Fill = min(open, stop) − slippage, which covers gaps.
 

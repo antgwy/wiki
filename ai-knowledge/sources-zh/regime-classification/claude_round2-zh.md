@@ -30,7 +30,7 @@ GPT 的趋势效率和参与维度	作为输入采纳。Kaufman ER 用于 R1 和
 所有窗口都包含第 t 天，且仅使用 ≤ t 的数据。
 
 名称	公式
-r1	ln(C_t / C_{t-1})
+r1	ln(\\(C_t / C_{t-1}\\))
 SMA_n	mean(C_{t-n+1..t}); n ∈ {20, 50, 200}
 STD20	C 在 20 天内的样本标准差（ddof=1）
 Z20	(C − SMA20) / STD20
@@ -41,8 +41,8 @@ ATR14	Wilder：ATR_t = (13·ATR_{t-1} + TR_t) / 14，用前 14 个 TR 的均值�
 ATRp	ATR14 / C
 RV20	std(r1 over 20 days, ddof=1) · √252
 RVrank	(count of j ∈ [t−503, t] with RV20_j ≤ RV20_t) / 504
-ER_n	|C_t − C_{t-n}| / Σ_{i=t-n+1..t} |C_i − C_{i-1}|, n = 20（分母为 0 时为 0）
-Ret_n	C_t / C_{t-n} − 1; n ∈ {1, 10, 20, 60}
+ER_n	|\\(C_t - C_{t-n}\\)| / Σ_{i=t-n+1..t} |\\(C_i - C_{i-1}\\)|, n = 20（分母为 0 时为 0）
+Ret_n	\\(C_t / C_{t-n} - 1\\); n ∈ {1, 10, 20, 60}
 DD60, DD126, DD252	C_t / max(C over the last 60/126/252 days) − 1
 Trough40	min(C_{t-39..t})
 Rebound40	C_t / Trough40 − 1

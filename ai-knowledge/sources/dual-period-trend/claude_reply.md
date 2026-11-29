@@ -249,7 +249,7 @@ This is a trade-off, not a free lunch. A tighter multiple cuts give-back but rai
 **Answering his hindsight objection.** His hand argument is correct about labelling. A trend label is unknowable ex ante, and my own state would also be "late-labelled". But it does not prove that conditional probabilities cannot differ. A rule using only data up to t and conditioning on a state variable (such as volatility or efficiency ratio) is not hindsight. It is a bet that the next-period trend probability varies with that variable. That is an empirical question, not something settled by hand-covering. His six months of failures show his discretionary tools failed, not that no state variable has predictive content. Conversely, a trend system never needs labels. It needs only that returns are, in aggregate, positively autocorrelated.
 
 **Testing an optional filter without hindsight.** Add an ER (efficiency ratio) gate as a pre-registered add-on:
-- ER = |P_t − P_{t−n}| / Σ|ΔP| on weekly closes, n = 10.
+- ER = |\\(P_t - P_{t-n}\\)| / Σ|ΔP| on weekly closes, n = 10.
 - Allow entries only when ER ≥ 0.35 (a mere 1/√n = 0.32 would be noise level for n = 10, so the threshold barely exceeds noise).
 - Frozen parameters, evaluated walk-forward.
 - **Real-time cost:** ER needs about 10 weeks of directional movement, so every trend loses its first few weeks.

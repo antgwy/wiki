@@ -30,7 +30,7 @@ Inputs per day t: O, H, L, C, adjusted close, VIX close (use the same VIX for QQ
 All windows are inclusive of day t and use only data ≤ t.
 
 Name	Formula
-r1	ln(C_t / C_{t-1})
+r1	ln(\\(C_t / C_{t-1}\\))
 SMA_n	mean(C_{t-n+1..t}); n ∈ {20, 50, 200}
 STD20	sample std (ddof=1) of C over 20 days
 Z20	(C − SMA20) / STD20
@@ -41,8 +41,8 @@ ATR14	Wilder: ATR_t = (13·ATR_{t-1} + TR_t) / 14, seeded with the mean of the f
 ATRp	ATR14 / C
 RV20	std(r1 over 20 days, ddof=1) · √252
 RVrank	(count of j ∈ [t−503, t] with RV20_j ≤ RV20_t) / 504
-ER_n	|C_t − C_{t-n}| / Σ_{i=t-n+1..t} |C_i − C_{i-1}|, n = 20 (0 if denominator is 0)
-Ret_n	C_t / C_{t-n} − 1; n ∈ {1, 10, 20, 60}
+ER_n	|\\(C_t - C_{t-n}\\)| / Σ_{i=t-n+1..t} |\\(C_i - C_{i-1}\\)|, n = 20 (0 if denominator is 0)
+Ret_n	\\(C_t / C_{t-n} - 1\\); n ∈ {1, 10, 20, 60}
 DD60, DD126, DD252	C_t / max(C over the last 60/126/252 days) − 1
 Trough40	min(C_{t-39..t})
 Rebound40	C_t / Trough40 − 1
@@ -193,8 +193,8 @@ Stops are close-based. They are evaluated at close t and executed at open t+1. A
 P&L accounting for day t+1:
 
 
-ret_{t+1} = w_{t-1}·(O_{t+1}/C_t − 1) + w_t·(C_{t+1}/O_{t+1} − 1)
-            + (1 − w_t)·cash_rate − cost·|w_t − w_{t-1}|
+\\[ ret_{t+1} = w_{t-1}\cdot(O_{t+1}/C_t - 1) + w_t\cdot(C_{t+1}/O_{t+1} - 1) \\]
+            + (1 − w_t)·cash_rate − cost·|\\(w_t - w_{t-1}\\)|
 
 Use total-return-adjusted prices. cash_rate is the daily 3-month T-bill rate.
 
