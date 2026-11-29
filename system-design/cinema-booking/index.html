@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>如何构建一个电影院购票系统（Optiver 一面） · 系统设计面试 · wtyang's wiki</title><style>
+:root{--bg:#fff;--fg:#1f2328;--mut:#57606a;--card:#f6f8fa;--bd:#d0d7de;--acc:#4051b5;--acc2:#eef1fb}
+@media (prefers-color-scheme: dark){:root{--bg:#0d1117;--fg:#e6edf3;--mut:#9aa4af;--card:#161b22;--bd:#30363d;--acc:#8ea0ff;--acc2:#1a2140}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,'Segoe UI','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif;line-height:1.75}
+header{background:#4051b5;color:#fff;padding:14px 20px}header a{color:#fff;text-decoration:none;font-weight:600}
+main{max-width:920px;margin:0 auto;padding:24px 18px 60px}
+h1{font-size:1.7rem;line-height:1.35}h2{font-size:1.25rem;border-bottom:2px solid var(--acc2);padding-bottom:4px;margin-top:1.8em}h3{font-size:1.08rem;margin-top:1.4em}
+.meta{color:var(--mut);font-size:.92rem}.note{background:var(--acc2);border-left:4px solid var(--acc);padding:10px 14px;border-radius:4px;margin:14px 0}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:.94rem}th,td{border:1px solid var(--bd);padding:6px 10px;text-align:left;vertical-align:top}th{background:var(--card)}
+figure{margin:16px 0}figcaption{color:var(--mut);font-size:.9rem;margin-top:6px}
+pre{background:var(--card);border:1px solid var(--bd);border-radius:6px;padding:12px 14px;overflow-x:auto;font-size:.86rem;line-height:1.55}
+code{font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;font-size:.9em}
+p code,li code{background:var(--card);padding:1px 5px;border-radius:4px}
+.card{display:block;background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:14px 16px;margin:10px 0;text-decoration:none;color:var(--fg)}.card:hover{border-color:var(--acc)}.card b{font-size:1.05rem}.card p{margin:4px 0 0;color:var(--mut);font-size:.93rem}
+.src{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:12px 16px;margin-top:28px}.src a{color:var(--acc)}
+a{color:var(--acc)}footer{color:var(--mut);font-size:.85rem;margin-top:40px;border-top:1px solid var(--bd);padding-top:12px}
+.tag{display:inline-block;background:var(--acc2);border:1px solid var(--bd);border-radius:20px;padding:1px 10px;margin:2px 3px 2px 0;font-size:.85rem;text-decoration:none;color:var(--fg)}
+svg text{font-family:inherit}
+</style><meta name="description" content="系统设计面试题：如何构建一个电影院购票系统（Optiver 一面）。需求澄清、容量估算、架构图、锁座防超卖、支付一致性、数据库设计与追问提纲，GPT Plus 与 Claude 双模型问答综合整理。"><link rel="canonical" href="https://antgwy.top/wiki/system-design/cinema-booking/"><meta property="og:title" content="如何构建一个电影院购票系统（Optiver 一面） · wtyang's wiki"><meta property="og:description" content="系统设计面试：锁座防超卖、支付一致性与热门场次削峰，附架构图与数据库设计。"><meta property="og:type" content="article"><meta property="og:url" content="https://antgwy.top/wiki/system-design/cinema-booking/"></head>
+<body><header><a href="../../">wtyang's wiki</a> · <a href="../../sections/system-design.html">系统设计面试</a></header>
+<main><h1>如何构建一个电影院购票系统（Optiver 一面）</h1>
+<p class="meta">系统设计面试题 · 来源：Optiver 一面原题。本页由 GPT Plus 与 Claude 双模型问答综合整理（2026-11-29），两边分歧与各自独到的点均有标注，原始对话链接见页脚「来源」。</p>
+<div class="note"><b>先立三条不变量（Claude 的开场框架，建议面试时先说出口）</b>：<br>
+<b>I1</b>：一个场次的一个座位，至多属于一张有效票——绝不超卖。<br>
+<b>I2</b>：收了钱，就必须给票或退款——绝不允许「扣款成功、无票无退款」。<br>
+<b>I3</b>：每次状态迁移都幂等、且由 CAS（比较并交换）守卫——重试、重复回调、进程崩溃都是常态，不是异常。</div>
+
+<h2>1. 需求澄清</h2>
+<p>系统设计题的第一分不是画图，是提问。下面是两边共同认可的澄清清单；面试官不答时，要自己声明默认假设再往下走。</p>
+<table><tr><th style="width:26%">澄清问题</th><th style="width:37%">为什么重要</th><th>默认假设（自声明）</th></tr>
+<tr><td>单连锁自营还是多商家平台？规模多大？</td><td>决定分片与对接方式</td><td>全国性连锁自营，约 2,000 家影院（GPT 的规模假设）</td></tr>
+<tr><td>选座购票还是通座（general admission）？</td><td>整个锁座问题只在选座制下存在</td><td>选座制</td></tr>
+<tr><td>影院柜台、第三方渠道是否也卖同一批座位？谁是库存的唯一事实源？</td><td>多渠道卖同一库存是超卖的经典来源</td><td>本平台持有库存，柜台走同一套 API</td></tr>
+<tr><td>锁座时长？每单最多几座？</td><td>决定 TTL 与防囤票上限</td><td>锁定 8 分钟（Claude），每单 ≤6 座</td></tr>
+<tr><td>支付走第三方 PSP 还是自营 PCI？回调是异步的吗？</td><td>决定支付一致性设计</td><td>第三方支付网关（PSP），异步回调 + 主动查询</td></tr>
+<tr><td>退改签政策？开场前多久可退？</td><td>决定订单状态机与座位回滚</td><td>开场前 30 分钟可退；改签 = 退款 + 重买</td></tr>
+<tr><td>预售窗口多长？热门片是否有固定开票时刻？</td><td>决定热点数据量与削峰设计</td><td>提前 14 天；热门片定点开票</td></tr>
+<tr><td>选座规则：是否禁止留单座（orphan seat）？无障碍座如何处理？</td><td>锁座接口要做校验</td><td>禁止留单座，锁座时校验</td></tr>
+<tr><td>一致性与可用性冲突时保哪个？</td><td>决定 CP/AP 的切分</td><td>座位与支付保一致（CP），浏览保可用（AP）</td></tr>
+</table>
+<h3>功能需求</h3>
+<ul>
+<li><b>查</b>：按城市 → 影院 → 影片 → 场次浏览筛选（日期、影厅格式、语言版本）；</li>
+<li><b>选座</b>：场次座位图，实时显示可选/已锁/已售与分座类价格；</li>
+<li><b>锁座</b>：选中座位后限时锁定（全有或全无，不允许只锁住一部分）；</li>
+<li><b>下单</b>：服务端计价（绝不信客户端价格），可用优惠券；</li>
+<li><b>支付</b>：调起 PSP 支付，异步确认结果；</li>
+<li><b>出票</b>：生成带签名的二维码票码，经推送/短信/邮件送达，入场扫码核销（只能核销一次）；</li>
+<li><b>退改签</b>：截止时间前可退，座位回滚为可选；订单历史可查。</li>
+</ul>
+<p class="meta">范围外（除非面试官追问）：小食预订、推荐系统、影评、会员积分。</p>
+<h3>非功能需求</h3>
+<table><tr><th style="width:26%">指标</th><th>目标</th></tr>
+<tr><td>超卖</td><td>零容忍（不变量 I1），靠约束兜底而不是靠「代码小心」</td></tr>
+<tr><td>可用性</td><td>浏览 99.95%；锁座/下单 99.9%；<b>支付回调端点 99.99%</b>——回调挂了最贵，因为钱的状态悬空（Claude）</td></tr>
+<tr><td>延迟（服务端 p99）</td><td>座位图 &lt;100ms；锁座 &lt;150ms；下单 &lt;300ms</td></tr>
+<tr><td>持久性</td><td>订单与支付 RPO=0（同城第二可用区同步复制），RTO &lt;2 分钟自动切换</td></tr>
+<tr><td>公平与防滥用</td><td>防黄牛机器人、防囤锁（锁了不买、占着茅坑）</td></tr>
+</table>
+<p>两边都强调按操作切分一致性：影片/影院信息最终一致即可；座位图展示允许秒级陈旧；<b>真正的锁座决策必须强一致</b>；支付与订单是「本地不变量严格 + 跨服务最终收敛」。</p>
+
+<h2>2. 容量估算</h2>
+<h3>日常量（GPT 的假设与算法）</h3>
+<table><tr><th>参数</th><th>取值</th></tr>
+<tr><td>影院 × 每院影厅 × 每厅座位</td><td>2,000 × 8 × 150</td></tr>
+<tr><td>每厅每天场次</td><td>5 场 → <b>80,000 场次/天</b></td></tr>
+<tr><td>座位库存</td><td>80,000 × 150 = <b>1,200 万座/天</b></td></tr>
+<tr><td>平均上座率 40% → 售票</td><td><b>480 万张/天</b></td></tr>
+<tr><td>每单 2.4 座 → 订单</td><td><b>200 万单/天</b> ≈ 平均 23 单/秒，晚高峰（10×）≈ 230 单/秒</td></tr>
+<tr><td>读流量</td><td>500 万 DAU × 人均 30 次动态请求 ÷ 86,400 ≈ <b>1,700 QPS 平均、约 1.7 万 QPS 峰值</b>，其中 80–90% 应被 CDN 与缓存吸收</td></tr>
+<tr><td>存储</td><td>订单相关（订单+订单座位+支付+outbox，含索引约 3KB/单）≈ 6 GB/天、约 2 TB/年；场次座位行按场次日期分区，过期分区归档/删除</td></tr>
+</table>
+<p>结论先行（Claude 的判断）：<b>日常量其实不大</b>，一台调好的关系型数据库主库就能扛几千简单 TPS。这道题真正的难点是<b>开票瞬间的脉冲</b>和<b>正确性</b>，不是平均吞吐——面试时把这句话说出来是加分项。</p>
+<h3>热门影片开票峰值（单独算）</h3>
+<table><tr><th>量</th><th>测算（GPT）</th></tr>
+<tr><td>涌入</td><td>100 万用户在开票后 60 秒内到达，首映场次共 30 万座</td></tr>
+<tr><td>动态读</td><td>100 万 × 人均 5 次 ÷ 60 ≈ <b>83,000 QPS</b></td></tr>
+<tr><td>锁座尝试</td><td>100 万 × 人均 3 次 ÷ 60 ≈ <b>50,000 次/秒</b>；按每单 2 座计，尝试座位数 100,000/秒</td></tr>
+<tr><td>注定成功</td><td>30 万座 ÷ 2 ≈ 15 万单——<b>尝试 : 成功 ≈ 20 : 1</b>，绝大多数请求必须快速失败，绝不能都打到库存数据库</td></tr>
+</table>
+<div class="note"><b>真瓶颈在支付，不在数据库（Claude 的关键测算）</b>：假设 PSP 给商户的配额只有约 300 TPS。若候场用户约 40% 完成支付，候场室放行速率应 ≈ 300 ÷ 0.4 ≈ <b>750 人/秒</b>，100 万人要约 22 分钟才能放完——所以候场室的放行速率要按 PSP 能力定价，而不是按自己服务器能力。再用 Little 定律算锁的代价：并发锁座数 = 放行率 × 平均持有时长，热门场次把 TTL 从 8 分钟缩到 5 分钟，本质是在买库存周转率。</div>
+
+<h2>3. 系统架构</h2>
+<figure>
+<svg viewBox="0 0 960 660" width="100%" role="img" aria-label="电影院购票系统架构图" style="background:var(--card);border:1px solid var(--bd);border-radius:8px">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--acc)"/></marker></defs>
+<!-- client -->
+<rect x="380" y="14" width="200" height="42" rx="8" style="fill:var(--acc2);stroke:var(--acc)"/>
+<text x="480" y="41" text-anchor="middle" font-size="15" style="fill:var(--fg)">客户端（App / Web）</text>
+<!-- cdn -->
+<rect x="330" y="86" width="300" height="46" rx="8" style="fill:var(--bg);stroke:var(--acc)"/>
+<text x="480" y="106" text-anchor="middle" font-size="14" style="fill:var(--fg)">CDN / 边缘</text>
+<text x="480" y="124" text-anchor="middle" font-size="11" style="fill:var(--mut)">静态资源 · 影讯 JSON · 候场页 · WAF 防刷</text>
+<!-- lb + gw -->
+<rect x="120" y="162" width="300" height="46" rx="8" style="fill:var(--bg);stroke:var(--acc)"/>
+<text x="270" y="182" text-anchor="middle" font-size="14" style="fill:var(--fg)">负载均衡（L7）</text>
+<text x="270" y="200" text-anchor="middle" font-size="11" style="fill:var(--mut)">TLS 终止 · 健康检查</text>
+<rect x="540" y="162" width="300" height="46" rx="8" style="fill:var(--bg);stroke:var(--acc)"/>
+<text x="690" y="182" text-anchor="middle" font-size="14" style="fill:var(--fg)">API 网关</text>
+<text x="690" y="200" text-anchor="middle" font-size="11" style="fill:var(--mut)">鉴权 · 限流 · 入场令牌校验 · 路由</text>
+<!-- services -->
+<rect x="16" y="252" width="168" height="58" rx="8" style="fill:var(--bg);stroke:var(--acc)"/>
+<text x="100" y="278" text-anchor="middle" font-size="14" style="fill:var(--fg)">影讯 / 场次服务</text>
+<text x="100" y="297" text-anchor="middle" font-size="11" style="fill:var(--mut)">影院·影片·排片（读多写少）</text>
+<rect x="204" y="252" width="168" height="58" rx="8" style="fill:var(--acc2);stroke:var(--acc)"/>
+<text x="288" y="278" text-anchor="middle" font-size="14" style="fill:var(--fg)">座位库存服务</text>
+<text x="288" y="297" text-anchor="middle" font-size="11" style="fill:var(--mut)">座位状态机 · 锁座（热点路径）</text>
+<rect x="392" y="252" width="168" height="58" rx="8" style="fill:var(--bg);stroke:var(--acc)"/>
+<text x="476" y="278" text-anchor="middle" font-size="14" style="fill:var(--fg)">订单服务</text>
+<text x="476" y="297" text-anchor="middle" font-size="11" style="fill:var(--mut)">订单状态机 · 计价 · 优惠券</text>
+<rect x="580" y="252" width="168" height="58" rx="8" style="fill:var(--bg);stroke:var(--acc)"/>
+<text x="664" y="278" text-anchor="middle" font-size="14" style="fill:var(--fg)">支付服务</text>
+<text x="664" y="297" text-anchor="middle" font-size="11" style="fill:var(--mut)">回调验签 · 退款 · 对账（独立部署）</text>
+<rect x="768" y="252" width="176" height="58" rx="8" style="fill:var(--bg);stroke:var(--acc)"/>
+<text x="856" y="278" text-anchor="middle" font-size="14" style="fill:var(--fg)">票务 / 通知服务</text>
+<text x="856" y="297" text-anchor="middle" font-size="11" style="fill:var(--mut)">签名二维码 · 推送/短信/邮件</text>
+<!-- data row -->
+<rect x="120" y="392" width="300" height="58" rx="8" style="fill:var(--bg);stroke:var(--acc)"/>
+<text x="270" y="418" text-anchor="middle" font-size="14" style="fill:var(--fg)">Redis</text>
+<text x="270" y="437" text-anchor="middle" font-size="11" style="fill:var(--mut)">座位图 · 锁座前置门 · 计数器 · 候场队列 · 限流</text>
+<rect x="470" y="392" width="330" height="58" rx="8" style="fill:var(--acc2);stroke:var(--acc)"/>
+<text x="635" y="418" text-anchor="middle" font-size="14" style="fill:var(--fg)">关系型数据库（事实源）</text>
+<text x="635" y="437" text-anchor="middle" font-size="11" style="fill:var(--mut)">按 showtime_id 分片 · 同城同步备库 · 唯一约束兜底</text>
+<rect x="120" y="500" width="300" height="52" rx="8" style="fill:var(--bg);stroke:var(--acc)"/>
+<text x="270" y="524" text-anchor="middle" font-size="14" style="fill:var(--fg)">消息队列（Kafka）</text>
+<text x="270" y="542" text-anchor="middle" font-size="11" style="fill:var(--mut)">Outbox 投递 · 通知/缓存更新/对账/统计</text>
+<rect x="470" y="500" width="330" height="52" rx="8" style="fill:var(--bg);stroke:var(--acc)"/>
+<text x="635" y="524" text-anchor="middle" font-size="14" style="fill:var(--fg)">支付网关 PSP（外部）</text>
+<text x="635" y="542" text-anchor="middle" font-size="11" style="fill:var(--mut)">下单支付 · 异步回调 · 主动查询 · 退款 · 日对账文件</text>
+<rect x="120" y="592" width="680" height="44" rx="8" style="fill:var(--bg);stroke:var(--mut)"/>
+<text x="460" y="611" text-anchor="middle" font-size="12" style="fill:var(--fg)">后台任务：锁超时清扫 · 待支付轮询查单 · 冲突退款补偿 · 票码修复 · T+1 对账</text>
+<text x="460" y="628" text-anchor="middle" font-size="11" style="fill:var(--mut)">全部经同一条幂等路径回写状态，不另开后门</text>
+<!-- arrows -->
+<line x1="480" y1="56" x2="480" y2="82" style="stroke:var(--acc)" marker-end="url(#ar)"/>
+<line x1="430" y1="132" x2="300" y2="158" style="stroke:var(--acc)" marker-end="url(#ar)"/>
+<line x1="530" y1="132" x2="660" y2="158" style="stroke:var(--acc)" marker-end="url(#ar)"/>
+<line x1="420" y1="185" x2="436" y2="185" style="stroke:var(--acc)" marker-end="url(#ar)"/>
+<text x="428" y="176" text-anchor="middle" font-size="10" style="fill:var(--mut)">转发</text>
+<line x1="690" y1="208" x2="690" y2="228" style="stroke:var(--acc)"/>
+<line x1="100" y1="228" x2="856" y2="228" style="stroke:var(--acc)"/>
+<line x1="100" y1="228" x2="100" y2="248" style="stroke:var(--acc)" marker-end="url(#ar)"/>
+<line x1="288" y1="228" x2="288" y2="248" style="stroke:var(--acc)" marker-end="url(#ar)"/>
+<line x1="476" y1="228" x2="476" y2="248" style="stroke:var(--acc)" marker-end="url(#ar)"/>
+<line x1="664" y1="228" x2="664" y2="248" style="stroke:var(--acc)" marker-end="url(#ar)"/>
+<line x1="856" y1="228" x2="856" y2="248" style="stroke:var(--acc)" marker-end="url(#ar)"/>
+<line x1="288" y1="310" x2="280" y2="388" style="stroke:var(--acc)" marker-end="url(#ar)"/>
+<text x="262" y="352" text-anchor="middle" font-size="10" style="fill:var(--mut)">Lua 锁座</text>
+<line x1="330" y1="310" x2="560" y2="388" style="stroke:var(--acc)" marker-end="url(#ar)"/>
+<text x="470" y="345" text-anchor="middle" font-size="10" style="fill:var(--mut)">条件 UPDATE（权威）</text>
+<line x1="476" y1="310" x2="600" y2="388" style="stroke:var(--acc)" marker-end="url(#ar)"/>
+<line x1="664" y1="310" x2="660" y2="388" style="stroke:var(--acc)" marker-end="url(#ar)"/>
+<line x1="100" y1="310" x2="200" y2="388" style="stroke:var(--acc)" marker-end="url(#ar)"/>
+<text x="118" y="352" text-anchor="middle" font-size="10" style="fill:var(--mut)">读缓存/只读副本</text>
+<line x1="664" y1="450" x2="664" y2="496" style="stroke:var(--acc)" marker-end="url(#ar)"/>
+<text x="700" y="476" text-anchor="middle" font-size="10" style="fill:var(--mut)">支付 / 回调 / 查询</text>
+<line x1="560" y1="450" x2="330" y2="496" style="stroke:var(--acc)" marker-end="url(#ar)"/>
+<text x="420" y="476" text-anchor="middle" font-size="10" style="fill:var(--mut)">Outbox → 事件</text>
+<line x1="420" y1="526" x2="800" y2="300" style="stroke:var(--acc);stroke-dasharray:5 4" marker-end="url(#ar)"/>
+<text x="800" y="420" text-anchor="middle" font-size="10" style="fill:var(--mut)">消费事件出票/通知</text>
+<line x1="460" y1="592" x2="600" y2="454" style="stroke:var(--mut);stroke-dasharray:5 4" marker-end="url(#ar)"/>
+</svg>
+<figcaption>主购票链路：浏览走 CDN/缓存 → 座位图读 Redis → 锁座先过 Redis 前置门、再落数据库条件更新 → 下单与支付确认在同一分片内一个本地事务完成 → 副作用（出票、通知、对账）全部经 Outbox + 消息队列异步化。</figcaption>
+</figure>
+<table><tr><th style="width:20%">组件</th><th>职责与关键取舍</th></tr>
+<tr><td>CDN</td><td>静态资源、影讯/场次 JSON（TTL 30–60 秒）、候场页。开票峰值 90% 以上的请求应止步于此。</td></tr>
+<tr><td>负载均衡 / API 网关</td><td>TLS 终止、鉴权、按用户/IP 令牌桶限流；热门场次校验签名入场令牌（无状态验签，不查库）；过载时按优先级卸载。</td></tr>
+<tr><td>影讯/场次服务</td><td>读多写少：只读副本 + 缓存 + 搜索索引；排片变更主动失效缓存。</td></tr>
+<tr><td>座位库存服务</td><td>座位状态与锁座的唯一入口。热路径：Redis 前置门 → 数据库条件更新（见第 4 节）。</td></tr>
+<tr><td>订单服务</td><td>订单状态机、服务端计价、优惠券、超时关单。</td></tr>
+<tr><td>支付服务</td><td>PSP 适配、回调端点、支付尝试与退款、对账。独立部署——回调可用性最重要，不陪其他服务一起发版重启。</td></tr>
+<tr><td>票务/通知服务</td><td>消费 Outbox 事件生成签名二维码并推送/短信/邮件；永远不在支付确认的关键路径上。</td></tr>
+<tr><td>关系型数据库</td><td><b>唯一事实源</b>。按 <code>showtime_id</code> 哈希分片：一个座位、它的订单行与确认动作落在同一分片，一个本地 ACID 事务搞定（Claude 的关键设计，见 4.3）；同城同步备库保 RPO=0。</td></tr>
+<tr><td>Redis</td><td>锁座前置门、座位图、余座计数、限流、候场队列。<b>永远不是事实源</b>——它丢数据时系统变慢，但不能变错。</td></tr>
+<tr><td>消息队列</td><td>解耦副作用：至少一次投递 + 消费端幂等。</td></tr>
+</table>
+<p class="meta">「我的订单」按 user 查与按 showtime 分片冲突怎么办（Claude）：异步维护一张 <code>user_order_index(user_id, created_at, order_id, shard)</code> 投影表即可，不要为了查询把订单改按 user 分片——那会让支付确认变成跨分片分布式事务。</p>
+
+<h2>4. 核心难点深挖</h2>
+<h3>4.1 选座锁座防超卖</h3>
+<p><b>先讲清竞态（GPT 的 TOCTOU 例子）</b>：Alice 与 Bob 同时看中 A12 座。若实现是「先查状态、可选就更新」——两人都在对方更新前读到「可选」，于是都下单成功，同一座卖出两次。读得再快也没用，<b>检查与修改必须是一个原子动作</b>。</p>
+<p><b>座位状态机</b>（每个场次的每个座位一行）：</p>
+<pre>可选 AVAILABLE ──锁座──► 已锁定 LOCKED（持有者, 到期时间） ──支付确认──► 已售 SOLD
+      ▲                          │                                        │
+      └──── 释放 / 超时 / 取消 ◄──┘              截止前退款 ──────────────┘
+另有 BLOCKED（维修/留座，管理员专用）</pre>
+<p><b>四种机制的取舍（Claude 的对比表）</b>：</p>
+<table><tr><th>机制</th><th>性能</th><th>持久？</th><th>失效模式</th><th>正确定位</th></tr>
+<tr><td>悲观锁 SELECT … FOR UPDATE</td><td>毫秒级，串行化竞争者</td><td>是</td><td>不能横跨用户思考时间（持锁等支付=灾难）；多座易死锁</td><td>只用于短事务内部，如「自动分配最佳连座」配合 SKIP LOCKED</td></tr>
+<tr><td>乐观锁 / CAS 条件更新 UPDATE … WHERE status='可选'</td><td>1–5ms，分片内约 5–10K/s</td><td>是</td><td>冲突即失败，高竞争下无效重试多，需要前置门分流</td><td><b>权威锁座</b></td></tr>
+<tr><td>数据库唯一约束（INSERT 冲突）</td><td>同上</td><td>是</td><td>过期行会占住键位直到清理；用异常做流程控制</td><td><b>售出时刻的最终兜底</b></td></tr>
+<tr><td>Redis SET NX / Lua</td><td>约 0.1ms，单节点 10 万+/s</td><td><b>否</b></td><td>异步复制 + 故障切换可丢已确认的锁、没有 fencing token，两人可能短暂「同锁一座」</td><td>前置门 / 挡板，只负责快速拒绝</td></tr>
+</table>
+<p><b>权威锁座就一条 SQL</b>（多座全有或全无，同一事务；到期时间用数据库时钟，不用应用时钟）：</p>
+<pre>BEGIN;
+UPDATE showtime_seat
+   SET status = 1,                       -- LOCKED
+       lock_owner = :order_id,
+       lock_expires_at = now() + interval '8 minutes',
+       version = version + 1
+ WHERE showtime_id = :sid
+   AND seat_id = ANY(:seat_ids_sorted)   -- 座位 ID 先排序，防死锁
+   AND ( status = 0                      -- 可选
+         OR (status = 1 AND lock_expires_at &lt; now()) );  -- 已过期锁可被「懒接管」
+-- 影响行数 ≠ 请求座位数 → ROLLBACK（有座位被抢）；相等 → COMMIT</pre>
+<p>要点：<b>懒接管</b>让正确性不依赖清扫任务准时运行；Redis 前置门用一段 Lua 原子地「查全部座位无锁 → 全部上锁」（集群下用 hash tag 让同场次的键落同一槽），释放时必须验持有者再删，绝不能无脑 DEL 别人的锁。双写不一致的处理原则：Redis 成功、DB 失败 → 释放 Redis 锁（释放失败也有 TTL 自愈）；DB 成功、Redis 丢了 → DB 是对的，只是少了快速拒绝；Redis 说空、DB 说已占 → <b>以 DB 为准</b>，用户看到「座位刚被抢走」。</p>
+<p><b>最终防线</b>：<code>order_seat</code> 上对「已出票/已核销」状态的部分唯一索引 <code>UNIQUE(showtime_id, seat_id) WHERE status IN ('ISSUED','USED')</code>。哪怕锁座逻辑有 bug、发版发错、有人跑了管理脚本，两张有效票也不可能同时存在于一个座位——不变量 I1 由约束保证，而不是由代码自觉保证。MySQL 没有部分索引，可用生成列 <code>active_slot = IF(status IN ('ISSUED','USED'),1,NULL)</code> + 唯一键实现（NULL 不冲突）。</p>
+
+<h3>4.2 锁座超时释放与「支付瞬间锁刚好过期」</h3>
+<ul>
+<li><b>过期机制</b>：DB 的 <code>lock_expires_at</code> 是权威，Redis TTL 只比它略长（+约 15 秒宽限）作优化；<b>绝不能依赖 Redis 键过期通知</b>（它是尽力而为、会丢的）。清扫任务每约 15 秒批量处理过期锁（SKIP LOCKED 多 worker），只负责整理座位图与计数——正确性已经由懒接管保证。TTL 加 ±10–20 秒抖动，防止同一秒锁的座位同一秒过期形成羊群。</li>
+<li><b>关单顺序</b>：订单过期前先调 PSP 关单接口；关单失败若是因为用户其实已付款，就按已支付处理——绝不能把已付款订单的座位放掉。</li>
+<li><b>竞态处理（Claude 的分层防御）</b>：原则一句话——<b>钱是事实，座位是主张；主张还在就认账，被人接管了就退款</b>。①预防：PSP 支付会话到期时间设为锁到期前 30 秒，用户点「支付」时允许一次性延长锁 +2 分钟（只许一次，防滥用）；②确认时只验持有者、不验时间：仍是本人锁定的座位哪怕刚过 TTL，只要没被别人接管，照常确认售出；③真冲突：订单进 PAID_SEAT_CONFLICT 状态，补偿任务自动幂等退款（refund_no 唯一）+ 致歉券，该状态比例超阈值要报警——说明 TTL 配置有问题。</li>
+</ul>
+
+<h3>4.3 支付回调与订单状态机</h3>
+<pre>待支付 PENDING_PAYMENT ─► 已支付 PAID ─► 已确认 CONFIRMED（已出票） ─► 退款中 REFUNDING ─► 已退款 REFUNDED
+      │                        └─► 已付款座位冲突 PAID_SEAT_CONFLICT ─► REFUNDING
+      ├─► 已过期 EXPIRED / 已取消 CANCELLED
+退款失败 REFUND_FAILED → 人工队列</pre>
+<ul>
+<li>每次状态迁移都是 CAS：<code>UPDATE orders SET status=:new WHERE id=:id AND status=:expected</code>，影响行数 0 就是有人先走了一步。</li>
+<li><b>回调处理</b>：先验签、核对金额与币种（<b>绝不能信浏览器跳转回跳作为支付凭证</b>）；用 <code>payment_event(psp_event_id)</code> 唯一键去重，重复回调直接回 200（PSP 收到 2xx 才停止重试）；然后<b>一个数据库事务</b>内完成：支付置成功（<code>UNIQUE(channel, channel_txn_id)</code>）、订单转 PAID→CONFIRMED、座位转 SOLD、订单座位置 ISSUED（正好撞上 4.1 的最终唯一约束）、写 Outbox 行。提交后快速 ACK，二维码与通知异步走 Outbox。</li>
+<li><b>Outbox 模式</b>：事件与状态变更同事务落库，再由 relay/CDC 投递 Kafka——没有「库改了、消息没发」的双写裂缝；消费端按 event_id 幂等。</li>
+<li><b>重复支付</b>：每次支付尝试独立 payment_no；发起新尝试前先关掉旧会话；已确认订单又收到一笔成功支付 → 自动退多收的那笔。</li>
+<li><b>绝不在数据库事务里调 PSP 接口</b>——跨网络调用会把行锁持有时间拉到不可控。</li>
+</ul>
+<table><tr><th style="width:22%">对账/补偿任务</th><th style="width:16%">频率</th><th>动作</th></tr>
+<tr><td>待支付轮询</td><td>每 30–60 秒</td><td>PENDING 超 2 分钟的支付主动查 PSP，结果走同一条幂等确认路径；指数退避</td></tr>
+<tr><td>订单过期</td><td>每 15 秒</td><td>先关 PSP 交易 → CAS 转 EXPIRED → 释放座位与计数</td></tr>
+<tr><td>冲突/退款 worker</td><td>常驻</td><td>处理 REFUNDING，refund_no 幂等、失败退避重试，最终进 REFUND_FAILED 人工队列</td></tr>
+<tr><td>票码修复</td><td>每分钟</td><td>座位 SOLD 但无有效票 → 补发</td></tr>
+<tr><td>日终对账</td><td>T+1</td><td>PSP 结算文件 vs 本地 payment 逐笔比对：对方成功我方待支付 → 补确认或退款；我方成功对方无 → 立即人工介入；金额不符 → 报警</td></tr>
+</table>
+
+<h3>4.4 热门场次：限流、排队与卸载</h3>
+<ul>
+<li><b>边缘与用户级限流</b>：WAF + 机器人评分；预售要求登录 + 手机验证，首次锁座前可加验证码/工作量证明。Redis 令牌桶参考值：单 IP ≤20 请求/秒、单用户 ≤5 次锁座/分钟、<b>同时活跃锁 ≤2 个</b>、每单 ≤6 座——囤锁（黄牛把好座全锁死耗库存）靠活跃锁上限 + 热门场次短 TTL + 实名账号三件套压制。</li>
+<li><b>虚拟候场室</b>：开票最初约 60 秒用<b>随机排位（抽签）</b>而非到达顺序——严格先到先得奖励的是机器人和低延迟连接（Claude 的公平性观点）；之后 FIFO。队列用 Redis ZSET；放行控制器用 AIMD 自适应（PSP 成功率、DB p99、锁座成功率健康就加速，恶化就减半），起始速率按第 2 节的 PSP 测算定（约 750 人/秒）。放行发签名入场令牌（JWT/HMAC，10–15 分钟），网关无状态验签。候场页是 CDN 静态页，抖动间隔轮询；场次售罄立刻在候场室公示，别让队尾白等。</li>
+<li><b>负载卸载优先级</b>（从高到低保）：支付回调与进行中结账 ＞ 已放行用户的锁座与座位图 ＞ 非热门场次浏览 ＞ 推荐/影评等附加功能（先卸）。卸载回 503 + Retry-After；配合熔断、舱壁（热门场次专用 Redis 与连接池）、座位图重建 single-flight 合并；客户端指数退避 + 抖动，防重试风暴。</li>
+<li><b>另一种串行化思路（Claude）</b>：按 showtime_id 分区的单写者队列——写请求进 Kafka 同分区、单消费者顺序执行，天然无锁竞争、顺序确定；代价是结果变异步（轮询/推送）、故障切换要小心。可作为「10× 后怎么办」的进阶答案。</li>
+</ul>
+
+<h3>4.5 缓存一致性（场次余座）</h3>
+<p>原则：<b>缓存永远不参与购票决策</b>。缓存错几秒钟没关系，锁座决策错一次就是超卖。</p>
+<ul>
+<li>列表页只给区间桶（充足 / &lt;50 / &lt;10 / 售罄），允许 5–10 秒陈旧；精确余座只出现在座位图。</li>
+<li>座位图存 Redis hash + 计数器，带 <code>seat_version</code>；更新走「DB 提交后 Outbox/CDC 发座位变更事件 → 缓存更新器用版本号守卫的 Lua 应用（只接受更新的版本）」，避开两个经典坑：乱序更新覆盖新状态、删缓存竞态（读者用旧读回填）。</li>
+<li>反熵兜底：活跃热门场次每 30–60 秒从 DB 重建；计数器带 TTL，漂移有界。</li>
+<li>热点 key：一把 Redis 钥匙被 1 万+ QPS 打会打满单分片 CPU/网卡——加 200–500ms 进程内缓存 + 只读副本 + CDN 1 秒 TTL 快照（边缘合并请求把 1 万/秒压成约 1/秒）。座位图本身很小：150 座用 2 bit/座的位图只要约 40 字节。</li>
+<li>推送 vs 轮询：热门场次客户端带 ETag 每 2–3 秒轮询，或 SSE/WebSocket 推增量；百万级连接的推送成本要在面试里主动提。</li>
+</ul>
+
+<h2>5. 数据库设计</h2>
+<table><tr><th style="width:18%">表</th><th style="width:44%">关键字段</th><th>关键索引 / 约束</th></tr>
+<tr><td>cinema 影院</td><td>id, name, city_id, address, timezone, status</td><td>PK(id)</td></tr>
+<tr><td>hall 影厅</td><td>id, cinema_id, name, format（IMAX/普通）, seat_count</td><td>FK(cinema_id)</td></tr>
+<tr><td>seat 座位（静态）</td><td>id, hall_id, row_label, seat_no, x, y, seat_type（普通/情侣/无障碍）</td><td>UNIQUE(hall_id, row_label, seat_no)</td></tr>
+<tr><td>movie 影片</td><td>id, title, duration_min, rating, release_date, status</td><td>PK(id)</td></tr>
+<tr><td>showtime 场次</td><td>id, hall_id, cinema_id, movie_id, start_at, end_at, language, base_price_cents, sale_open_at, status</td><td>INDEX(cinema_id, start_at)、INDEX(movie_id, start_at)；按 start_at 分区</td></tr>
+<tr><td>showtime_seat 场次座位（库存本体）</td><td>showtime_id, seat_id, status（0 可选/1 锁定/2 已售/3 封座）, lock_owner, lock_expires_at, order_id, price_cents, version</td><td><b>PK(showtime_id, seat_id)</b>；部分索引 (lock_expires_at) WHERE status=1 供清扫</td></tr>
+<tr><td>orders 订单</td><td>id（雪花含分片位）, user_id, showtime_id, status, total_cents, currency, coupon_id, idempotency_key, expires_at, paid_at</td><td>UNIQUE(user_id, idempotency_key)；INDEX(status, expires_at) 供过期任务</td></tr>
+<tr><td>order_seat 订单座位</td><td>id, order_id, showtime_id, seat_id, price_cents, status（HELD/ISSUED/USED/REFUNDED/RELEASED）, qr_nonce, issued_at</td><td><b>UNIQUE(showtime_id, seat_id) WHERE status IN ('ISSUED','USED')——防超卖最终防线</b>；INDEX(order_id)</td></tr>
+<tr><td>payment 支付</td><td>id, order_id, payment_no, channel, channel_txn_id, amount_cents, currency, status, expires_at</td><td>UNIQUE(payment_no)；UNIQUE(channel, channel_txn_id)</td></tr>
+<tr><td>payment_event 回调去重</td><td>psp_event_id, payment_no, payload, received_at</td><td>PK(psp_event_id)</td></tr>
+<tr><td>refund 退款</td><td>id, order_id, payment_id, refund_no, amount_cents, status, reason</td><td>UNIQUE(refund_no)</td></tr>
+<tr><td>outbox 事件</td><td>id, aggregate_id, event_type, payload, created_at, published_at</td><td>与业务同事务写入</td></tr>
+<tr><td>user_order_index 订单投影</td><td>user_id, created_at, order_id, shard</td><td>异步维护，支撑「我的订单」</td></tr>
+</table>
+<ul>
+<li>金额一律整数最小单位（分）+ 币种，绝不用浮点。</li>
+<li><code>showtime_seat</code> 在场次创建时物化（每场 150 行，成本可忽略），CAS 谓词因此简单稳定。</li>
+<li>分片键 = <code>showtime_id</code>：座位、订单行、支付确认同分片同事务；按 user 分片是常见错误答案（GPT 与 Claude 一致点名）。</li>
+</ul>
+
+<h2>6. 购票主流程时序</h2>
+<figure>
+<svg viewBox="0 0 960 92" width="100%" role="img" aria-label="购票主流程" style="background:var(--card);border:1px solid var(--bd);border-radius:8px">
+<defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--acc)"/></marker></defs>
+<rect x="6" y="24" width="118" height="44" rx="8" style="fill:var(--bg);stroke:var(--acc)"/><text x="65" y="51" text-anchor="middle" font-size="13" style="fill:var(--fg)">1 查场次</text>
+<rect x="146" y="24" width="118" height="44" rx="8" style="fill:var(--bg);stroke:var(--acc)"/><text x="205" y="51" text-anchor="middle" font-size="13" style="fill:var(--fg)">2 看座位图</text>
+<rect x="286" y="24" width="118" height="44" rx="8" style="fill:var(--acc2);stroke:var(--acc)"/><text x="345" y="51" text-anchor="middle" font-size="13" style="fill:var(--fg)">3 锁座</text>
+<rect x="426" y="24" width="118" height="44" rx="8" style="fill:var(--bg);stroke:var(--acc)"/><text x="485" y="51" text-anchor="middle" font-size="13" style="fill:var(--fg)">4 创建订单</text>
+<rect x="566" y="24" width="118" height="44" rx="8" style="fill:var(--bg);stroke:var(--acc)"/><text x="625" y="51" text-anchor="middle" font-size="13" style="fill:var(--fg)">5 支付</text>
+<rect x="706" y="24" width="118" height="44" rx="8" style="fill:var(--acc2);stroke:var(--acc)"/><text x="765" y="51" text-anchor="middle" font-size="13" style="fill:var(--fg)">6 回调确认</text>
+<rect x="846" y="24" width="108" height="44" rx="8" style="fill:var(--bg);stroke:var(--acc)"/><text x="900" y="51" text-anchor="middle" font-size="13" style="fill:var(--fg)">7 出票</text>
+<line x1="124" y1="46" x2="142" y2="46" style="stroke:var(--acc)" marker-end="url(#ar2)"/>
+<line x1="264" y1="46" x2="282" y2="46" style="stroke:var(--acc)" marker-end="url(#ar2)"/>
+<line x1="404" y1="46" x2="422" y2="46" style="stroke:var(--acc)" marker-end="url(#ar2)"/>
+<line x1="544" y1="46" x2="562" y2="46" style="stroke:var(--acc)" marker-end="url(#ar2)"/>
+<line x1="684" y1="46" x2="702" y2="46" style="stroke:var(--acc)" marker-end="url(#ar2)"/>
+<line x1="824" y1="46" x2="842" y2="46" style="stroke:var(--acc)" marker-end="url(#ar2)"/>
+</svg>
+</figure>
+<ol>
+<li><b>查场次</b>：<code>GET /cinemas?city=&amp;movie=&amp;date=</code> 走 CDN/Redis（TTL 约 60 秒，排片变更失效），返回余座区间桶。</li>
+<li><b>看座位图</b>：<code>GET /showtimes/{id}/seats</code> 从 Redis 返回座位状态 + seat_version；热门场次先过网关入场令牌校验，客户端带 ETag 每 2–3 秒轮询。</li>
+<li><b>锁座</b>：<code>POST /showtimes/{id}/locks {seat_ids, idempotency_key}</code>：校验 ≤6 座、禁留单座、用户活跃锁上限与限流 → Redis Lua 全有或全无（冲突立即 409 并推荐相邻座）→ DB 条件 UPDATE（行数不足则回滚并释放 Redis 锁）→ 返回 lock_id 与到期时间。同 idempotency_key 重试返回同一把锁。</li>
+<li><b>创建订单</b>：校验锁归属，服务端按 showtime_seat.price_cents 计价，订单落 PENDING_PAYMENT（到期 = 锁到期），order_seat 落 HELD。第 3、4 步可合并为一个事务一次调用，省一个往返。</li>
+<li><b>支付</b>：支付服务写 payment 行（PENDING、payment_no 唯一）并调 PSP，会话到期 = 锁到期前 30 秒；用户在 PSP 侧完成支付，座位保持 LOCKED。</li>
+<li><b>回调确认</b>：PSP webhook 验签 + 事件去重 → 一个事务内支付成功、订单 CONFIRMED、座位 SOLD、order_seat ISSUED（撞最终唯一约束）、写 Outbox。回调没来由轮询查单兜底。</li>
+<li><b>出票</b>：票务服务消费 Outbox 事件，生成签名二维码载荷（ticket_id | showtime_id | seat_id | exp | HMAC/Ed25519 签名，只存 nonce/哈希不存图），推送/短信/邮件送达。入场时扫码先离线验签，再在线核销：<code>UPDATE order_seat SET status='USED' WHERE id=? AND status='ISSUED'</code>，第二次扫影响行数 0、拒绝入场。</li>
+</ol>
+<p class="meta">失败路径：放弃/超时 → 订单 EXPIRED、座位释放；付款后座位冲突 → 自动退款；截止前退票 → REFUNDING、票作废、座位回可选、发缓存变更事件。</p>
+
+<h2>7. 面试追问、扣分点与 90 秒口述</h2>
+<h3>Optiver 风格追问（交易公司视角）</h3>
+<ul>
+<li><b>一致性 vs 延迟怎么切？</b>按「错了要赔多少钱」切：座位/订单/支付是 CP（单主分片 + 同城同步复制，+1–3ms 换 RPO=0）；浏览、计数、座位图展示是 AP（副本与缓存，有界陈旧）。绝不做跨区同步写。锁座路径 p99 预算：边缘到网关约 20ms + Redis Lua 约 1ms + DB 条件更新含同步提交约 5ms + 应用约 10ms，远低于 100ms。盯 p99/p99.9 而不是均值；写请求不做对冲，幂等读可以。</li>
+<li><b>峰值削峰？</b>候场室按 PSP 能力定价放行、热门场次短 TTL、开票前预热缓存/连接池；进阶是按场次单写者串行化（Claude）。</li>
+<li><b>故障降级阶梯？</b>先关推荐/影评/促销 → 座位图允许 5 秒陈旧 → 余座只给区间桶、关实时推送 → 关自动选座与复杂优惠券 → 收紧候场、暂停非热门场次售票。<b>永不降级</b>：支付回调、确认事务、退款。单点故障演练：Redis 挂 → 降为纯 DB 锁座 + 降低放行（变慢不变错）；PSP 挂 → 熔断停止放行进结账 + 一次性延锁；Kafka 挂 → Outbox 堆积，出票延迟但票已在库里确认。</li>
+<li><b>10 倍规模先坏什么？</b>（Claude 的顺序）①热点缓存 key/边缘扇出；②PSP 配额（外部上限才是真天花板，应对是多 PSP 路由 + 更紧的放行）；③DB 连接风暴与 fsync 速率（连接池 PgBouncer、加分片）；④TTL 同步过期与重试风暴（抖动 + 退避）；⑤Outbox/通知积压（消费扩容 + 出票优先通道）；⑥单个热门场次的热分片（已标记的热门场次给专用分片）。</li>
+<li><b>还能怎么压延迟？</b>一次操作一个往返（一把 Lua 锁全部座位、一条 UPDATE 改全部座位，不逐座循环）；库存服务与 Redis 同可用区；连接长连与流水线、HTTP/2/3、紧凑编码（位图/protobuf）；热路径不同步打日志、关注 GC 停顿与尾延迟。极端版（Claude）：LMAX 式内存单线程座位分配器 + 复制日志（事件溯源），微秒级决策、无锁竞争——代价是故障切换与状态恢复复杂，只在被问「比数据库还能更低吗」时提。</li>
+</ul>
+<h3>常见扣分点（两边合并）</h3>
+<ul>
+<li>不澄清、不估算，上来就画框图；</li>
+<li>把 Redis 当事实源，或把 Redlock 当成解决故障切换丢锁的银弹；</li>
+<li>用 FOR UPDATE 锁着行等用户选座/支付；逐座加锁（部分成功、死锁）；</li>
+<li>锁没有 TTL，或指望客户端/Redis 过期通知释放；忽略「支付瞬间锁过期」竞态，关单前不先关 PSP 交易；</li>
+<li>信浏览器回跳当支付凭证；回调不幂等；<b>在数据库事务里调 PSP</b>；跨服务上 2PC；</li>
+<li>让缓存参与购票决策；删缓存竞态不设防；</li>
+<li>按 user_id 分片导致确认跨分片；只会说「加机器水平扩展」，没有热点 key/热行/PSP 配额分析；把 DB 写 QPS 高估 100 倍也很减分；</li>
+<li>完全不提退款、对账、黄牛与囤锁；过度设计（同步锁座路径里塞 Kafka、每张表一个微服务）；全程不说取舍。</li>
+</ul>
+<h3>90 秒口述提纲</h3>
+<div class="note">「先澄清：选座制、锁 8 分钟、每单 ≤6 座、第三方支付。不可谈判的是两条：绝不超卖、收钱必给票或退款。量级上日常不大——约 200 万单/天、峰值两百多单/秒；但热门片开票是 100 万人一分钟涌入，尝试与成功约 20:1，真瓶颈是支付渠道约 300 TPS 的配额和热点 key，不是数据库。<br>
+架构：CDN + 网关在前，影讯服务管缓存读，座位库存、订单、支付三个服务在中，关系型数据库按场次分片做事实源，Redis 做锁座前置门和座位图，Outbox + Kafka 管通知与对账。<br>
+核心是座位状态机：可选 → 锁定（带 TTL）→ 已售。防御分三层：Redis Lua 原子锁全部座位、微秒级拒绝大多数失败者；权威在数据库一条条件更新——状态可选或锁已过期才可改，并校验影响行数；最终防线是已出票座位的部分唯一索引，bug 也卖不出两张票。<br>
+支付：PSP 会话比锁先过期 30 秒；回调验签、按事件 ID 去重，一个事务里同时置支付成功、座位已售、出票并写 Outbox；付款后座位真被抢走就自动退款；轮询查单 + T+1 对账兜底。<br>
+热门场次：虚拟候场室按支付能力放行（约 750 人/秒），活跃锁上限防囤票，负载按优先级卸载。10 倍规模先坏的是热点缓存 key 和 PSP 配额，分别用 CDN 快照 + 进程内缓存、多 PSP 路由解决。」</div>
+
+<div class="src"><b>来源（AI 生成内容，附原始链接以便核对）</b>
+<p>本页正文基于 2026-11-29 在 InstaBox 机内向两个模型就同一道题（英文提问）的问答综合整理，架构图与时序图为本站根据两边回答绘制：</p>
+<ul>
+<li>GPT Plus 原始对话（实际模型：<b>GPT-6.2</b>，机内界面选定）：<a href="https://chatgpt.com/c/6b0c05cd-c3b4-83e9-820e-2aef9c47b353" target="_blank" rel="noopener">chatgpt.com/c/6b0c05cd-c3b4-83e9-820e-2aef9c47b353</a>——日常量估算、开票峰值 20:1、TOCTOU 竞态例子主要出自此答。</li>
+<li>Claude 原始对话（实际模型：<b>Claude Sonnet 5.5 High</b>，Free 账号）：<a href="https://claude.ai/chat/05f7d45f-6a5d-42ea-bbad-93d2d2b7f6c4" target="_blank" rel="noopener">claude.ai/chat/05f7d45f-6a5d-42ea-bbad-93d2d2b7f6c4</a>——三条不变量、四机制对比表、PSP 瓶颈测算、支付竞态分层防御、对账任务表、10× 先坏清单主要出自此答。</li>
+</ul>
+<p>两边规模假设不同（GPT 按 2,000 家影院、Claude 按 1,000 家）：本页日常量采用 GPT 的假设，峰值瓶颈分析采用 Claude 的 PSP 测算，均已在正文注明出处。文中以（GPT）/（Claude）标注的为单边独到观点，其余为两边共识的合并表述。</p>
+</div>
+<p><span class="tag">系统设计</span><span class="tag">面试</span><span class="tag">高并发</span><span class="tag">分布式一致性</span></p>
+<footer>系统设计面试 · 电影院购票系统（Optiver 一面）。返回 <a href="../../sections/system-design.html">系统设计面试</a> · <a href="../../sections/">分类总览</a>。本站页面路径保持稳定，本页为新增内容。</footer>
+</main></body></html>
