@@ -133,7 +133,7 @@ The synthesis claim (range-trade win rate plus trend payoff) is partly illusory.
 **Primary v1 definition (frozen).** All values are computed on completed weekly bars (last trading day of each week).
 - S = SMA(weekly close, 20)
 - A = ATR(10) on weekly bars
-- **Episode start (UP):** weekly close \(> S + 0.5\cdot A\) **and** \(S_t > S_{t-4}\) (4-week slope positive).
+- **Episode start (UP):** weekly close \\(> S + 0.5\cdot A\\) **and** \\(S_t > S_{t-4}\\) (4-week slope positive).
 - **Episode end:** weekly close < S − 0.5·A. No slope condition is needed to end.
 - **Hysteresis:** the entry band is +0.5A and the exit band is −0.5A, so a 1.0A dead zone exists around the SMA. The thresholds are volatility-scaled (the buffer is in ATR units); the lookbacks are fixed.
 - **Effectiveness:** signal at Friday close, actionable from the next trading day's open. Daily bars may use only the **last completed weekly bar**.

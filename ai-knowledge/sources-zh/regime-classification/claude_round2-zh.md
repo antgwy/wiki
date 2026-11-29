@@ -31,22 +31,22 @@ GPT 的趋势效率和参与维度	作为输入采纳。Kaufman ER 用于 R1 和
 
 名称	公式
 r1	ln(\\(C_t / C_{t-1}\\))
-SMA_n	\(\operatorname{mean}(C_{t-n+1\ldots t})\); \(n \in \{20, 50, 200\}\)
+SMA_n	\\(\operatorname{mean}(C_{t-n+1\ldots t})\\); \\(n \in \{20, 50, 200\}\\)
 STD20	C 在 20 天内的样本标准差（ddof=1）
 Z20	(C − SMA20) / STD20
 Dist200	C / SMA200 − 1
 Slope50	SMA50_t / SMA50_{t-20} − 1
-TR	\(\max(H-L, |H-C_{t-1}|, |L-C_{t-1}|)\)
-ATR14	Wilder：\(ATR_t = (13\cdot ATR_{t-1} + TR_t) / 14\)，用前 14 个 TR 的均值播种
+TR	\\(\max(H-L, |H-C_{t-1}|, |L-C_{t-1}|)\\)
+ATR14	Wilder：\\(ATR_t = (13\cdot ATR_{t-1} + TR_t) / 14\\)，用前 14 个 TR 的均值播种
 ATRp	ATR14 / C
 RV20	std(r1 over 20 days, ddof=1) · √252
 RVrank	(count of j ∈ [t−503, t] with RV20_j ≤ RV20_t) / 504
 ER_n	|\\(C_t - C_{t-n}\\)| / Σ_{i=t-n+1..t} |\\(C_i - C_{i-1}\\)|, n = 20（分母为 0 时为 0）
 Ret_n	\\(C_t / C_{t-n} - 1\\); n ∈ {1, 10, 20, 60}
 DD60, DD126, DD252	C_t / max(C over the last 60/126/252 days) − 1
-Trough40	\(\min(C_{t-39\ldots t})\)
+Trough40	\\(\min(C_{t-39\ldots t})\\)
 Rebound40	C_t / Trough40 − 1
-VIX5	\(VIX_{t-5}\)
+VIX5	\\(VIX_{t-5}\\)
 B50, B200（可选）	成分股（截至 t 的成员）中 close_t > 自身 SMA50 / SMA200 的份额。历史太短的名称从分母中排除。
 NARROW（可选）	B200 < 0.50 AND DD252 > −3%（广度不可用时为 False）
 breadth_ok	B50 ≥ 0.60。如果广度不可用，使用 RSP/SPY 20 日相对收益 ≥ −1%。在 Run A 中始终为 True。
@@ -79,7 +79,7 @@ R4 带 |Ret60| <	3%	4%	4% / 5%
 R4_H 标志：VIX ≥ OR RVrank ≥（设置）	20 / 0.70	相同	当 VIX < 18 AND RVrank < 0.60 时清除，双向各 3 天
 2.2 优先级顺序
 
-每天从上到下评估，第一个匹配获胜。函数是 \(\operatorname{raw\_candidate}(t, \mathrm{state}_{t-1})\)。
+每天从上到下评估，第一个匹配获胜。函数是 \\(\operatorname{raw\_candidate}(t, \mathrm{state}_{t-1})\\)。
 
 P1 — R7 Capitulation Crash（投降式崩盘）
 
@@ -179,7 +179,7 @@ R4_H 标志使用其自己的 3 天设置和清除计数器。
 ~16:15 ET	t 的 VIX 收盘
 收盘后	t 的广度，从 t 的成分股收盘计算
 t 日 ≥16:30 ET	计算 t 的状态和目标敞口。下单在 t+1 开盘。
-t+1 开盘	以 \(O_{t+1}\) 成交，加上滑点
+t+1 开盘	以 \\(O_{t+1}\\) 成交，加上滑点
 
 规则：
 
