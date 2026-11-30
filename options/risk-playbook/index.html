@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>仓位、退出与滚动实务 · Options 期权 · wtyang's wiki</title><style>
+:root{--bg:#fff;--fg:#1f2328;--mut:#57606a;--card:#f6f8fa;--bd:#d0d7de;--acc:#4051b5;--acc2:#eef1fb}
+@media (prefers-color-scheme: dark){:root{--bg:#0d1117;--fg:#e6edf3;--mut:#9aa4af;--card:#161b22;--bd:#30363d;--acc:#8ea0ff;--acc2:#1a2140}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,'Segoe UI','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif;line-height:1.75}
+header{background:#4051b5;color:#fff;padding:14px 20px}header a{color:#fff;text-decoration:none;font-weight:600}
+main{max-width:920px;margin:0 auto;padding:24px 18px 60px}
+h1{font-size:1.7rem;line-height:1.35}h2{font-size:1.25rem;border-bottom:2px solid var(--acc2);padding-bottom:4px;margin-top:1.8em}h3{font-size:1.08rem;margin-top:1.4em}
+.meta{color:var(--mut);font-size:.92rem}.note{background:var(--acc2);border-left:4px solid var(--acc);padding:10px 14px;border-radius:4px;margin:14px 0}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:.94rem}th,td{border:1px solid var(--bd);padding:6px 10px;text-align:left;vertical-align:top}th{background:var(--card)}
+figure{margin:16px 0}figcaption{color:var(--mut);font-size:.9rem;margin-top:6px}
+pre{background:var(--card);border:1px solid var(--bd);border-radius:6px;padding:12px 14px;overflow-x:auto;font-size:.86rem;line-height:1.55}
+code{font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;font-size:.9em}
+p code,li code{background:var(--card);padding:1px 5px;border-radius:4px}
+.card{display:block;background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:14px 16px;margin:10px 0;text-decoration:none;color:var(--fg)}.card:hover{border-color:var(--acc)}.card b{font-size:1.05rem}.card p{margin:4px 0 0;color:var(--mut);font-size:.93rem}
+.src{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:12px 16px;margin-top:28px}.src a{color:var(--acc)}
+a{color:var(--acc)}footer{color:var(--mut);font-size:.85rem;margin-top:40px;border-top:1px solid var(--bd);padding-top:12px}
+.tag{display:inline-block;background:var(--acc2);border:1px solid var(--bd);border-radius:20px;padding:1px 10px;margin:2px 3px 2px 0;font-size:.85rem;text-decoration:none;color:var(--fg)}
+svg text{font-family:inherit}
+</style>
+<meta name="description" content="仓位、退出与滚动实务 · Options 期权教学系列">
+<link rel="canonical" href="https://antgwy.top/wiki/options/risk-playbook/">
+</head><body>
+<header><a href="/wiki/options/">返回期权栏目首页</a></header>
+<main><h1>仓位、退出与滚动实务</h1>
+<p>把策略翻译成开仓前可审核、持仓中可执行、到期后可复盘的规则。先给损失预算，再检验交割和组合承受力。</p>
+<h2>开仓前：三本账</h2>
+<table><tr><th>账目</th><th>审核方法</th></tr><tr><td>理论盈亏</td><td>同到期有限风险结构用净权利金和翼宽核算。每组报价乘实际乘数，计入费用与预计滑点</td></tr><tr><td>现金与交割</td><td>现金担保 Put 预留按 K 接股所需现金；看跌至零损失约为 <code>(K−净权利金)×乘数</code>。确认短腿先被指派、保护腿仍开着时的现金与保证金</td></tr><tr><td>组合压力</td><td>按共同驱动因子汇总损失，如半导体周期或融资环境；按标的汇总 Delta 等价股数，并看 Gamma、Vega 与到期集中情况</td></tr></table>
+<p>可承受组数为 <code>floor(剩余风险预算 / 每组压力调整后的风险)</code>，同时受现金、集中度和实际可成交规模约束。教学虚构：净资产 50,000，单笔预算假设 1% 得 500，每组含费用风险 260，只能容纳 1 组。如果同一风险簇只余 200，组数降为 0。示例比例未经样本外验证。</p>
+<h2>持仓中：四种退出触发</h2>
+<table><tr><th>触发</th><th>处理</th></tr><tr><td>投资假设失效</td><td>结构破位或基本面论据失效时重新评估；先按可执行报价降低不合适的风险</td></tr><tr><td>盈利目标</td><td>对比剩余潜在净收益和剩余尾险、保证金及滑点；目标需写进策略记录</td></tr><tr><td>亏损上限</td><td>按组合预算和情景触发；跳空或缺报价会使成交价跨过计划阈值</td></tr><tr><td>时间与事件</td><td>短腿接近到期、标的靠近执行价、重要事件或除息临近时审查。检查日只是复核触发器</td></tr></table>
+<h2>滚动：旧仓和新仓分别记账</h2>
+<p>先按旧仓可执行报价核算已实现盈亏，再用当前价格、IV、事件和预算给拟开新仓估值。教学虚构：初收 1.50，回购花 3.00，旧仓每股亏 1.50；新仓可收 3.40，现金合计净入 0.40，但新仓留下独立负债。若今天空仓时不会开新仓，选择平仓即可。拒绝靠扩翼、加倍数量或延长跨事件风险换取表面净收入。</p>
+<h2>到期、指派与组合压力测试</h2>
+<p>开仓时记录短腿行权方式、除息日、券商截止时间和最坏交割股数。持仓复核对标的跳空、IV 上下移、期限结构反转、买卖价差扩大和相关性上升重估各腿，并单列短腿提前指派情景。价差理想的到期损失上限依赖各腿按模型结算；残余股票仓位需要独立管理。</p>
+<p>复盘保存预期与实际的开平仓报价、滑点、事件结果、风险预算占用和退出原因。用完整样本检验期望盈亏与尾部，而不是只统计胜率。相邻阅读 <a href="/wiki/options/screener-tools/">选约工具</a> 与 <a href="/wiki/options/trend-framework/">趋势框架</a>。</p>
+<section class="src" aria-label="来源"><h2>来源</h2>
+<p>GPT 原始对话 <a href="https://chatgpt.com/c/6b0db602-bb3c-83ea-89a6-d4d780f54fd4">A：策略体系</a>。</p>
+<p>Claude 待补：Free 额度耗尽，A 已发未完成（https://claude.ai/chat/9daa19c4-59b3-45b4-8dd5-c486e7133300 ）、B/C 未发，额度恢复后补。</p>
+</section>
+<footer>Options 期权 · wtyang's wiki</footer>
+</main></body></html>

@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>单腿策略 · Options 期权 · wtyang's wiki</title><style>
+:root{--bg:#fff;--fg:#1f2328;--mut:#57606a;--card:#f6f8fa;--bd:#d0d7de;--acc:#4051b5;--acc2:#eef1fb}
+@media (prefers-color-scheme: dark){:root{--bg:#0d1117;--fg:#e6edf3;--mut:#9aa4af;--card:#161b22;--bd:#30363d;--acc:#8ea0ff;--acc2:#1a2140}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,'Segoe UI','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif;line-height:1.75}
+header{background:#4051b5;color:#fff;padding:14px 20px}header a{color:#fff;text-decoration:none;font-weight:600}
+main{max-width:920px;margin:0 auto;padding:24px 18px 60px}
+h1{font-size:1.7rem;line-height:1.35}h2{font-size:1.25rem;border-bottom:2px solid var(--acc2);padding-bottom:4px;margin-top:1.8em}h3{font-size:1.08rem;margin-top:1.4em}
+.meta{color:var(--mut);font-size:.92rem}.note{background:var(--acc2);border-left:4px solid var(--acc);padding:10px 14px;border-radius:4px;margin:14px 0}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:.94rem}th,td{border:1px solid var(--bd);padding:6px 10px;text-align:left;vertical-align:top}th{background:var(--card)}
+figure{margin:16px 0}figcaption{color:var(--mut);font-size:.9rem;margin-top:6px}
+pre{background:var(--card);border:1px solid var(--bd);border-radius:6px;padding:12px 14px;overflow-x:auto;font-size:.86rem;line-height:1.55}
+code{font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;font-size:.9em}
+p code,li code{background:var(--card);padding:1px 5px;border-radius:4px}
+.card{display:block;background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:14px 16px;margin:10px 0;text-decoration:none;color:var(--fg)}.card:hover{border-color:var(--acc)}.card b{font-size:1.05rem}.card p{margin:4px 0 0;color:var(--mut);font-size:.93rem}
+.src{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:12px 16px;margin-top:28px}.src a{color:var(--acc)}
+a{color:var(--acc)}footer{color:var(--mut);font-size:.85rem;margin-top:40px;border-top:1px solid var(--bd);padding-top:12px}
+.tag{display:inline-block;background:var(--acc2);border:1px solid var(--bd);border-radius:20px;padding:1px 10px;margin:2px 3px 2px 0;font-size:.85rem;text-decoration:none;color:var(--fg)}
+svg text{font-family:inherit}
+</style>
+<meta name="description" content="单腿策略 · Options 期权教学系列">
+<link rel="canonical" href="https://antgwy.top/wiki/options/single-leg/">
+</head><body>
+<header><a href="/wiki/options/">返回期权栏目首页</a></header>
+<main><h1>单腿策略</h1>
+<p>先区分权利仓与义务仓。现金担保改变资金约束，价内长期看涨改变时间和风险敏感度。</p>
+<p>同到期例统一使用每股报价，乘数为 100，忽略费用、股息和融资。所有数字为教学虚构。Sₜ 是到期价，S₀ 是开仓股价，K 是执行价，W 是相应翼宽，d/c 分别是净支出/收入，p 是单腿权利金。到期总盈亏为各腿数量乘其（内在价值−权利金）之和，股票腿用 Sₜ−S₀。最大亏损以下列正数金额表示。Greeks 以开仓附近的典型暴露为例，临近执行价应重算。开仓参数均为教学参考、未经样本外验证。</p>
+<h2>买入看涨（Long Call）</h2>
+<h3>1. 一句话定义</h3>
+<p>为期限内上行购买权利。</p>
+<h3>2. 策略结构</h3>
+<table><tr><th>腿</th><th>持仓方向</th><th>数量</th><th>执行价或股票成本</th><th>每股权利金</th></tr><tr><td>Call</td><td>买</td><td>1</td><td>100</td><td>5</td></tr></table>
+<h3>3. 盈亏逻辑与到期盈亏图</h3>
+<table><tr><th>到期股价 Sₜ</th><th>到期每股盈亏</th></tr><tr><td>0</td><td>-5</td></tr><tr><td>80</td><td>-5</td></tr><tr><td>100</td><td>-5</td></tr><tr><td>120</td><td>+15</td></tr><tr><td>140</td><td>+35</td></tr></table>
+<p>执行价是斜率变化点；相邻关键点之间按直线连接。跨过最高执行价后，延续最后一段的斜率。</p>
+<h3>4. 数学公式</h3>
+<table><tr><th>最大盈利</th><th>最大亏损</th><th>盈亏平衡</th></tr><tr><td>无限</td><td>p</td><td>K+p</td></tr></table>
+<h3>5. 数值计算示例</h3>
+<p>教学虚构：每股净支出 5。Sₜ=100 时，逐腿内在价值扣权利金后的合计为 -5，按乘数 100 结算为 -500。表中股价归零一行可复核下行尾部。</p>
+<h3>6. Greeks 风险暴露</h3>
+<table><tr><th>敏感度</th><th>典型符号</th><th>复核</th></tr><tr><td>Delta</td><td>+</td><td>看标的方向</td></tr><tr><td>Gamma</td><td>+</td><td>变动后重估 Delta</td></tr><tr><td>Theta</td><td>−</td><td>时间经过</td></tr><tr><td>Vega</td><td>+</td><td>IV 变化</td></tr><tr><td>Rho</td><td>+</td><td>利率变化</td></tr></table>
+<h3>7. 适用市场环境</h3>
+<p>明确偏多且预期上涨足以覆盖净权利金。</p>
+<h3>8. 开仓参数</h3>
+<p>方向腿可研究 90–180 DTE、|Delta| 0.60–0.80，须匹配兑现期。</p>
+<h3>9. 退出与滚动</h3>
+<p>趋势失效或剩余时间不足时重估；上涨后检视尚余多少外在价值。 滚动分别核算旧仓损益及新仓风险。</p>
+<h3>10. 常见错误与风险</h3>
+<p>把预期上涨与能在到期前覆盖权利金混为一谈。</p>
+<h3>11. 相似策略对比</h3>
+<p>牛市看涨价差用上行封顶换较低成本。</p>
+<h3>12. 知识自测</h3>
+<p>若到期股价为 120，一组盈亏多少？按腿表和乘数计算为 +1500，可与关键点表交叉核对。</p>
+<h2>买入看跌（Long Put）</h2>
+<h3>1. 一句话定义</h3>
+<p>为期限内下行购买权利。</p>
+<h3>2. 策略结构</h3>
+<table><tr><th>腿</th><th>持仓方向</th><th>数量</th><th>执行价或股票成本</th><th>每股权利金</th></tr><tr><td>Put</td><td>买</td><td>1</td><td>100</td><td>5</td></tr></table>
+<h3>3. 盈亏逻辑与到期盈亏图</h3>
+<table><tr><th>到期股价 Sₜ</th><th>到期每股盈亏</th></tr><tr><td>0</td><td>+95</td></tr><tr><td>80</td><td>+15</td></tr><tr><td>100</td><td>-5</td></tr><tr><td>120</td><td>-5</td></tr><tr><td>140</td><td>-5</td></tr></table>
+<p>执行价是斜率变化点；相邻关键点之间按直线连接。跨过最高执行价后，延续最后一段的斜率。</p>
+<h3>4. 数学公式</h3>
+<table><tr><th>最大盈利</th><th>最大亏损</th><th>盈亏平衡</th></tr><tr><td>K−p</td><td>p</td><td>K−p</td></tr></table>
+<h3>5. 数值计算示例</h3>
+<p>教学虚构：每股净支出 5。Sₜ=100 时，逐腿内在价值扣权利金后的合计为 -5，按乘数 100 结算为 -500。表中股价归零一行可复核下行尾部。</p>
+<h3>6. Greeks 风险暴露</h3>
+<table><tr><th>敏感度</th><th>典型符号</th><th>复核</th></tr><tr><td>Delta</td><td>−</td><td>看标的方向</td></tr><tr><td>Gamma</td><td>+</td><td>变动后重估 Delta</td></tr><tr><td>Theta</td><td>−</td><td>时间经过</td></tr><tr><td>Vega</td><td>+</td><td>IV 变化</td></tr><tr><td>Rho</td><td>−</td><td>利率变化</td></tr></table>
+<h3>7. 适用市场环境</h3>
+<p>预期显著下跌或对冲下行。</p>
+<h3>8. 开仓参数</h3>
+<p>方向腿可研究 90–180 DTE、|Delta| 0.60–0.80；保护期限覆盖事件。</p>
+<h3>9. 退出与滚动</h3>
+<p>下跌后比较继续持有与锁定收益；假设失效时核对退出报价。 滚动分别核算旧仓损益及新仓风险。</p>
+<h3>10. 常见错误与风险</h3>
+<p>股价归零时收益有限；高 IV 可能吞掉看对方向的收益。</p>
+<h3>11. 相似策略对比</h3>
+<p>熊市看跌价差降成本并封顶利润。</p>
+<h3>12. 知识自测</h3>
+<p>若到期股价为 120，一组盈亏多少？按腿表和乘数计算为 -500，可与关键点表交叉核对。</p>
+<h2>裸卖看涨（Naked Call）</h2>
+<h3>1. 一句话定义</h3>
+<p>收权利金并承担无备兑的交付义务，仅用于认识风险。</p>
+<h3>2. 策略结构</h3>
+<table><tr><th>腿</th><th>持仓方向</th><th>数量</th><th>执行价或股票成本</th><th>每股权利金</th></tr><tr><td>Call</td><td>卖</td><td>1</td><td>100</td><td>5</td></tr></table>
+<h3>3. 盈亏逻辑与到期盈亏图</h3>
+<table><tr><th>到期股价 Sₜ</th><th>到期每股盈亏</th></tr><tr><td>0</td><td>+5</td></tr><tr><td>80</td><td>+5</td></tr><tr><td>100</td><td>+5</td></tr><tr><td>120</td><td>-15</td></tr><tr><td>140</td><td>-35</td></tr></table>
+<p>执行价是斜率变化点；相邻关键点之间按直线连接。跨过最高执行价后，延续最后一段的斜率。</p>
+<h3>4. 数学公式</h3>
+<table><tr><th>最大盈利</th><th>最大亏损</th><th>盈亏平衡</th></tr><tr><td>p</td><td>无限</td><td>K+p</td></tr></table>
+<h3>5. 数值计算示例</h3>
+<p>教学虚构：每股净收入 5。Sₜ=100 时，逐腿内在价值扣权利金后的合计为 +5，按乘数 100 结算为 +500。表中股价归零一行可复核下行尾部。</p>
+<h3>6. Greeks 风险暴露</h3>
+<table><tr><th>敏感度</th><th>典型符号</th><th>复核</th></tr><tr><td>Delta</td><td>−</td><td>看标的方向</td></tr><tr><td>Gamma</td><td>−</td><td>变动后重估 Delta</td></tr><tr><td>Theta</td><td>+</td><td>时间经过</td></tr><tr><td>Vega</td><td>−</td><td>IV 变化</td></tr><tr><td>Rho</td><td>−</td><td>利率变化</td></tr></table>
+<h3>7. 适用市场环境</h3>
+<p>即使观点是横盘或偏空，上行尾部仍不可封顶。</p>
+<h3>8. 开仓参数</h3>
+<p>风险框架排除开仓，无适用 DTE 或 Delta 默认值。</p>
+<h3>9. 退出与滚动</h3>
+<p>已有暴露时评估回购或加保护腿的可执行成本及保证金变化。 滚动分别核算旧仓损益及新仓风险。</p>
+<h3>10. 常见错误与风险</h3>
+<p>上涨与 IV 上升可能同时放大亏损，止损单无法保证成交。</p>
+<h3>11. 相似策略对比</h3>
+<p>熊市看涨价差的高执行价长腿限制上行损失。</p>
+<h3>12. 知识自测</h3>
+<p>若到期股价为 120，一组盈亏多少？按腿表和乘数计算为 -1500，可与关键点表交叉核对。</p>
+<h2>裸卖看跌（Naked Put）</h2>
+<h3>1. 一句话定义</h3>
+<p>收权利金并承担无足额现金担保的接股义务，仅用于认识风险。</p>
+<h3>2. 策略结构</h3>
+<table><tr><th>腿</th><th>持仓方向</th><th>数量</th><th>执行价或股票成本</th><th>每股权利金</th></tr><tr><td>Put</td><td>卖</td><td>1</td><td>100</td><td>5</td></tr></table>
+<h3>3. 盈亏逻辑与到期盈亏图</h3>
+<table><tr><th>到期股价 Sₜ</th><th>到期每股盈亏</th></tr><tr><td>0</td><td>-95</td></tr><tr><td>80</td><td>-15</td></tr><tr><td>100</td><td>+5</td></tr><tr><td>120</td><td>+5</td></tr><tr><td>140</td><td>+5</td></tr></table>
+<p>执行价是斜率变化点；相邻关键点之间按直线连接。跨过最高执行价后，延续最后一段的斜率。</p>
+<h3>4. 数学公式</h3>
+<table><tr><th>最大盈利</th><th>最大亏损</th><th>盈亏平衡</th></tr><tr><td>p</td><td>K−p</td><td>K−p</td></tr></table>
+<h3>5. 数值计算示例</h3>
+<p>教学虚构：每股净收入 5。Sₜ=100 时，逐腿内在价值扣权利金后的合计为 +5，按乘数 100 结算为 +500。表中股价归零一行可复核下行尾部。</p>
+<h3>6. Greeks 风险暴露</h3>
+<table><tr><th>敏感度</th><th>典型符号</th><th>复核</th></tr><tr><td>Delta</td><td>+</td><td>看标的方向</td></tr><tr><td>Gamma</td><td>−</td><td>变动后重估 Delta</td></tr><tr><td>Theta</td><td>+</td><td>时间经过</td></tr><tr><td>Vega</td><td>−</td><td>IV 变化</td></tr><tr><td>Rho</td><td>+</td><td>利率变化</td></tr></table>
+<h3>7. 适用市场环境</h3>
+<p>即使观点偏多，也必须认识下跌与保证金变化的叠加风险。</p>
+<h3>8. 开仓参数</h3>
+<p>风险框架排除开仓，无适用 DTE 或 Delta 默认值。</p>
+<h3>9. 退出与滚动</h3>
+<p>已有暴露时确认担保、回购报价及指派后可用现金。 滚动分别核算旧仓损益及新仓风险。</p>
+<h3>10. 常见错误与风险</h3>
+<p>券商保证金小于潜在损失，暴跌时可能被迫减仓。</p>
+<h3>11. 相似策略对比</h3>
+<p>CSP 的到期盈亏相同，资金约束不同。</p>
+<h3>12. 知识自测</h3>
+<p>若到期股价为 120，一组盈亏多少？按腿表和乘数计算为 +500，可与关键点表交叉核对。</p>
+<h2>现金担保看跌（CSP）</h2>
+<h3>1. 一句话定义</h3>
+<p>预留现金卖 Put，用承担接股风险换权利金。</p>
+<h3>2. 策略结构</h3>
+<table><tr><th>腿</th><th>持仓方向</th><th>数量</th><th>执行价或股票成本</th><th>每股权利金</th></tr><tr><td>Put</td><td>卖</td><td>1</td><td>90</td><td>1.5</td></tr></table>
+<h3>3. 盈亏逻辑与到期盈亏图</h3>
+<table><tr><th>到期股价 Sₜ</th><th>到期每股盈亏</th></tr><tr><td>0</td><td>-88.5</td></tr><tr><td>80</td><td>-8.5</td></tr><tr><td>90</td><td>+1.5</td></tr><tr><td>100</td><td>+1.5</td></tr><tr><td>120</td><td>+1.5</td></tr><tr><td>140</td><td>+1.5</td></tr></table>
+<p>执行价是斜率变化点；相邻关键点之间按直线连接。跨过最高执行价后，延续最后一段的斜率。</p>
+<h3>4. 数学公式</h3>
+<table><tr><th>最大盈利</th><th>最大亏损</th><th>盈亏平衡</th></tr><tr><td>p</td><td>K−p</td><td>K−p</td></tr></table>
+<h3>5. 数值计算示例</h3>
+<p>教学虚构：每股净收入 1.5。Sₜ=90 时，逐腿内在价值扣权利金后的合计为 +1.5，按乘数 100 结算为 +150。表中股价归零一行可复核下行尾部。</p>
+<h3>6. Greeks 风险暴露</h3>
+<table><tr><th>敏感度</th><th>典型符号</th><th>复核</th></tr><tr><td>Delta</td><td>+</td><td>看标的方向</td></tr><tr><td>Gamma</td><td>−</td><td>变动后重估 Delta</td></tr><tr><td>Theta</td><td>+</td><td>时间经过</td></tr><tr><td>Vega</td><td>−</td><td>IV 变化</td></tr><tr><td>Rho</td><td>+</td><td>利率变化</td></tr></table>
+<h3>7. 适用市场环境</h3>
+<p>温和偏多，基本面审查后愿按有效成本持股。</p>
+<h3>8. 开仓参数</h3>
+<p>研究 30–45 DTE、|Delta| 0.15–0.30，确认事件和现金。</p>
+<h3>9. 退出与滚动</h3>
+<p>触及退出条件时回购；愿接股也要确认指派后集中度。 滚动分别核算旧仓损益及新仓风险。</p>
+<h3>10. 常见错误与风险</h3>
+<p>把现金担保或较高年化理解成低风险。</p>
+<h3>11. 相似策略对比</h3>
+<p>牛市看跌价差用保护腿限制下跌损失，接股目的不同。</p>
+<h3>12. 知识自测</h3>
+<p>若到期股价为 120，一组盈亏多少？按腿表和乘数计算为 +150，可与关键点表交叉核对。</p>
+<h2>长期看涨期权（LEAPS Call）</h2>
+<h3>1. 一句话定义</h3>
+<p>用长期 Call 表达长期上行观点。</p>
+<h3>2. 策略结构</h3>
+<table><tr><th>腿</th><th>持仓方向</th><th>数量</th><th>执行价或股票成本</th><th>每股权利金</th></tr><tr><td>Call</td><td>买</td><td>1</td><td>90</td><td>15</td></tr></table>
+<h3>3. 盈亏逻辑与到期盈亏图</h3>
+<table><tr><th>到期股价 Sₜ</th><th>到期每股盈亏</th></tr><tr><td>0</td><td>-15</td></tr><tr><td>80</td><td>-15</td></tr><tr><td>90</td><td>-15</td></tr><tr><td>100</td><td>-5</td></tr><tr><td>120</td><td>+15</td></tr><tr><td>140</td><td>+35</td></tr></table>
+<p>执行价是斜率变化点；相邻关键点之间按直线连接。跨过最高执行价后，延续最后一段的斜率。</p>
+<h3>4. 数学公式</h3>
+<table><tr><th>最大盈利</th><th>最大亏损</th><th>盈亏平衡</th></tr><tr><td>无限</td><td>p</td><td>K+p</td></tr></table>
+<h3>5. 数值计算示例</h3>
+<p>教学虚构：每股净支出 15。Sₜ=90 时，逐腿内在价值扣权利金后的合计为 -15，按乘数 100 结算为 -1500。表中股价归零一行可复核下行尾部。</p>
+<h3>6. Greeks 风险暴露</h3>
+<table><tr><th>敏感度</th><th>典型符号</th><th>复核</th></tr><tr><td>Delta</td><td>+</td><td>看标的方向</td></tr><tr><td>Gamma</td><td>+</td><td>变动后重估 Delta</td></tr><tr><td>Theta</td><td>通常−</td><td>时间经过</td></tr><tr><td>Vega</td><td>+</td><td>IV 变化</td></tr><tr><td>Rho</td><td>+</td><td>利率变化</td></tr></table>
+<h3>7. 适用市场环境</h3>
+<p>上行论据较强且需要较长兑现时间。</p>
+<h3>8. 开仓参数</h3>
+<p>可研究 365–730 DTE 与 |Delta| 0.80–0.95，留意长期 IV 和宽价差。</p>
+<h3>9. 退出与滚动</h3>
+<p>定期复核长期论据、Delta 和远月流动性；到期前按新的期限独立判断。 滚动分别核算旧仓损益及新仓风险。</p>
+<h3>10. 常见错误与风险</h3>
+<p>误当持股而忽略无股息、有限期限、IV 与利率暴露。</p>
+<h3>11. 相似策略对比</h3>
+<p>PMCC 增加前端短腿，降低部分成本并限制近端上涨收益。</p>
+<h3>12. 知识自测</h3>
+<p>若到期股价为 120，一组盈亏多少？按腿表和乘数计算为 +1500，可与关键点表交叉核对。</p>
+<h2>小结</h2>
+<p>落到实际合约前，逐腿验证交割和压力损失，再读 <a href="/wiki/options/risk-playbook/">仓位、退出与滚动实务</a>。</p>
+<section class="src" aria-label="来源"><h2>来源</h2>
+<p>GPT 原始对话 <a href="https://chatgpt.com/c/6b0db602-bb3c-83ea-89a6-d4d780f54fd4">A：策略体系</a>。</p>
+<p>Claude 待补：Free 额度耗尽，A 已发未完成（https://claude.ai/chat/9daa19c4-59b3-45b4-8dd5-c486e7133300 ）、B/C 未发，额度恢复后补。</p>
+</section>
+<footer>Options 期权 · wtyang's wiki</footer>
+</main></body></html>
