@@ -1,0 +1,3345 @@
+
+<!doctype html>
+<html lang="zh" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="LLM 基础概念页：logits、temperature、top-k/top-p、五种解码策略对比与失效场景、停止 token 与停止序列。">
+      
+      
+        <meta name="author" content="antgwy">
+      
+      
+        <link rel="canonical" href="https://antgwy.top/wiki/ai-engineering/llm-fundamentals/decoding-and-sampling/">
+      
+      
+        <link rel="prev" href="../long-context-and-efficient-attention/">
+      
+      
+        <link rel="next" href="../kv-cache-and-prefill/">
+      
+      
+      <link rel="icon" href="../../../img/favicon.ico">
+      <meta name="generator" content="mkdocs-1.6.0, mkdocs-material-9.5.30">
+    
+    
+      
+        <title>解码与采样 - wtyang's wiki</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.3cba04c6.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../assets/stylesheets/palette.06af60db.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Ubuntu:300,300i,400,400i,700,700i%7CUbuntu+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Ubuntu";--md-code-font:"Ubuntu Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="/agw/nav.css?v=20261204c">
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+    
+  
+  
+  <meta property="og:title" content="解码与采样 - wtyang's wiki">
+  <meta property="og:description" content="LLM 基础概念页：logits、temperature、top-k/top-p、五种解码策略对比与失效场景、停止 token 与停止序列。">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://antgwy.top/wiki/ai-engineering/llm-fundamentals/decoding-and-sampling/">
+  
+
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#_1" class="md-skip">
+          跳转至
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="页眉">
+    <a href="../../.." title="wtyang&#39;s wiki" class="md-header__button md-logo" aria-label="wtyang's wiki" data-md-component="logo">
+      
+  <img src="../../../img/favicon.ico" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3V6m0 5h18v2H3v-2m0 5h18v2H3v-2Z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            wtyang's wiki
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              解码与采样
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12 20 8.69Z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12c0-2.42-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12 20 8.69Z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var media,input,key,value,palette=__md_get("__palette");if(palette&&palette.color){"(prefers-color-scheme)"===palette.color.media&&(media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']"),palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent"));for([key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      <label class="md-header__button md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.516 6.516 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5Z"/></svg>
+      </label>
+      <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="搜索" placeholder="搜索" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.516 6.516 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5Z"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11h12Z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="查找">
+        
+          <a href="javascript:void(0)" class="md-search__icon md-icon" title="分享" aria-label="分享" data-clipboard data-clipboard-text="" data-md-component="search-share" tabindex="-1">
+            
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7 0-.24-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9a3 3 0 0 0-3 3 3 3 0 0 0 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.15c-.05.21-.08.43-.08.66 0 1.61 1.31 2.91 2.92 2.91 1.61 0 2.92-1.3 2.92-2.91A2.92 2.92 0 0 0 18 16.08Z"/></svg>
+          </a>
+        
+        <button type="reset" class="md-search__icon md-icon" title="清空当前内容" aria-label="清空当前内容" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12 19 6.41Z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            正在初始化搜索引擎
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/antgwy/wiki" title="前往仓库" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M439.55 236.05 244 40.45a28.87 28.87 0 0 0-40.81 0l-40.66 40.63 51.52 51.52c27.06-9.14 52.68 16.77 43.39 43.68l49.66 49.66c34.23-11.8 61.18 31 35.47 56.69-26.49 26.49-70.21-2.87-56-37.34L240.22 199v121.85c25.3 12.54 22.26 41.85 9.08 55a34.34 34.34 0 0 1-48.55 0c-17.57-17.6-11.07-46.91 11.25-56v-123c-20.8-8.51-24.6-30.74-18.64-45L142.57 101 8.45 235.14a28.86 28.86 0 0 0 0 40.81l195.61 195.6a28.86 28.86 0 0 0 40.8 0l194.69-194.69a28.86 28.86 0 0 0 0-40.81z"/></svg>
+  </div>
+  <div class="md-source__repository">
+    antgwy/wiki
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="标签" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../.." class="md-tabs__link">
+        
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../cs-basics/" class="md-tabs__link">
+          
+  
+  CS Basics
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../cpp/" class="md-tabs__link">
+          
+  
+  Coding language
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../diffusion/paper/guide/" class="md-tabs__link">
+          
+  
+  Diffusion
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../database/" class="md-tabs__link">
+          
+  
+  数据库与存储
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../algorithms/" class="md-tabs__link">
+          
+  
+  数据结构与算法
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../system-design/cinema-booking/" class="md-tabs__link">
+          
+  
+  系统设计
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../../" class="md-tabs__link">
+          
+  
+  AI 工程面试题
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../options/" class="md-tabs__link">
+          
+  
+  Options 期权
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../tools/mkdocs/" class="md-tabs__link">
+          
+  
+  Tools
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../misc/anime/" class="md-tabs__link">
+          
+  
+  Misc
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="导航栏" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../.." title="wtyang&#39;s wiki" class="md-nav__button md-logo" aria-label="wtyang's wiki" data-md-component="logo">
+      
+  <img src="../../../img/favicon.ico" alt="logo">
+
+    </a>
+    wtyang's wiki
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/antgwy/wiki" title="前往仓库" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M439.55 236.05 244 40.45a28.87 28.87 0 0 0-40.81 0l-40.66 40.63 51.52 51.52c27.06-9.14 52.68 16.77 43.39 43.68l49.66 49.66c34.23-11.8 61.18 31 35.47 56.69-26.49 26.49-70.21-2.87-56-37.34L240.22 199v121.85c25.3 12.54 22.26 41.85 9.08 55a34.34 34.34 0 0 1-48.55 0c-17.57-17.6-11.07-46.91 11.25-56v-123c-20.8-8.51-24.6-30.74-18.64-45L142.57 101 8.45 235.14a28.86 28.86 0 0 0 0 40.81l195.61 195.6a28.86 28.86 0 0 0 40.8 0l194.69-194.69a28.86 28.86 0 0 0 0-40.81z"/></svg>
+  </div>
+  <div class="md-source__repository">
+    antgwy/wiki
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../.." class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Home
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  <span class="md-ellipsis">
+    CS Basics
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            CS Basics
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../cs-basics/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    CS Basics
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_2" id="__nav_2_2_label" tabindex="0">
+            
+  
+  <span class="md-ellipsis">
+    OS
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_2">
+            <span class="md-nav__icon md-icon"></span>
+            OS
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../cs-basics/os/process-thread/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    进程与线程
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../cs-basics/os/interview/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    面试题
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_3" id="__nav_2_3_label" tabindex="0">
+            
+  
+  <span class="md-ellipsis">
+    Network
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_3">
+            <span class="md-nav__icon md-icon"></span>
+            Network
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../cs-basics/network/basic/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    基础知识
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../cs-basics/network/interview/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    面试题
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_4" id="__nav_2_4_label" tabindex="0">
+            
+  
+  <span class="md-ellipsis">
+    ML
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_4">
+            <span class="md-nav__icon md-icon"></span>
+            ML
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../cs-basics/ML/interview/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    面试题
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  <span class="md-ellipsis">
+    Coding language
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            Coding language
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../cpp/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    C++
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../java/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Java
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  <span class="md-ellipsis">
+    Diffusion
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            Diffusion
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../diffusion/paper/guide/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    guide
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../diffusion/code/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Code
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  <span class="md-ellipsis">
+    数据库与存储
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            数据库与存储
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../database/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    数据库与存储
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../database/sql-basics/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    关系模型与 SQL 基础
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../database/index-btree/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    索引与 B+ 树
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../database/transactions-mvcc/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    事务、隔离级别与 MVCC
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../database/locks-concurrency/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    锁与并发控制
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../database/wal-recovery/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    WAL 与崩溃恢复
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../database/redis-cache/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Redis 与缓存一致性
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../database/interview/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    数据库面试题速查
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  <span class="md-ellipsis">
+    数据结构与算法
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            数据结构与算法
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../algorithms/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    数据结构与算法（分类首页）
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../algorithms/complexity-structures/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    复杂度与基础结构（哈希表主干）
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../algorithms/trees-heaps/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    树与堆
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../algorithms/sorting/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    排序与选择
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../algorithms/dynamic-programming/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    动态规划
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../algorithms/graphs-search/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    图与搜索
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../algorithms/interview-patterns/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    模式识别与高频题型（旗舰 · 速查）
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  <span class="md-ellipsis">
+    系统设计
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            系统设计
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../system-design/cinema-booking/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    如何构建一个电影院购票系统（Optiver 一面）
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="">
+            
+  
+  <span class="md-ellipsis">
+    AI 工程面试题
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            AI 工程面试题
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    概览
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_8_2" id="__nav_8_2_label" tabindex="">
+            
+  
+  <span class="md-ellipsis">
+    Must Know
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_8_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8_2">
+            <span class="md-nav__icon md-icon"></span>
+            Must Know
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../must-know/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    索引
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../must-know/llm/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    LLM 大语言模型
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../must-know/rag/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    RAG 检索增强生成
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../must-know/agent/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Agent 智能体
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../must-know/mcp/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    MCP 模型上下文协议
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../must-know/fine-tuning/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Fine-tuning 微调
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../must-know/quantization/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Quantization 量化
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_8_3" id="__nav_8_3_label" tabindex="">
+            
+  
+  <span class="md-ellipsis">
+    LLM 基础
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_8_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_8_3">
+            <span class="md-nav__icon md-icon"></span>
+            LLM 基础
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    索引
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../overview-and-taxonomy/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    概览与分类
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tokenization-and-embeddings/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    分词与嵌入
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../attention/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    注意力机制
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../transformer-block/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Transformer 模块
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../long-context-and-efficient-attention/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    长上下文与高效注意力
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  <span class="md-ellipsis">
+    解码与采样
+  </span>
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  <span class="md-ellipsis">
+    解码与采样
+  </span>
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="目录">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#lf-27" class="md-nav__link">
+    <span class="md-ellipsis">
+      LF-27 什么是 Logits？它们如何用于文本生成？
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#lf-23" class="md-nav__link">
+    <span class="md-ellipsis">
+      LF-23 什么是 Temperature？它如何影响 LLM 输出？
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#lf-25" class="md-nav__link">
+    <span class="md-ellipsis">
+      LF-25 什么是 Top-k 与 Top-p 采样？两者有何区别？
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../kv-cache-and-prefill/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    KV 缓存与预填充
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../scaling-moe-and-model-families/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    缩放、MoE 与模型家族
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../training-and-alignment-algorithms/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    训练与对齐算法
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../frontier-models-and-topics/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    前沿模型与话题
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8_3_12" >
+        
+          
+          <label class="md-nav__link" for="__nav_8_3_12" id="__nav_8_3_12_label" tabindex="0">
+            
+  
+  <span class="md-ellipsis">
+    场景排障
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_8_3_12_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8_3_12">
+            <span class="md-nav__icon md-icon"></span>
+            场景排障
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../scenarios/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    索引
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../scenarios/output-control-and-limits/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    输出控制与限制
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../scenarios/reliability-state-and-training/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    可靠性、状态与训练
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9" >
+        
+          
+          <label class="md-nav__link" for="__nav_9" id="__nav_9_label" tabindex="0">
+            
+  
+  <span class="md-ellipsis">
+    Options 期权
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_9">
+            <span class="md-nav__icon md-icon"></span>
+            Options 期权
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../options/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    期权栏目首页
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../options/basics/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    期权基础
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../options/greeks/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    希腊字母与波动率
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../options/single-leg/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    单腿策略
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../options/spreads/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    价差策略
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../options/butterfly-condor/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    蝶式与铁鹰
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../options/multi-leg/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    多腿与组合策略
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../options/screener-tools/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    选约工具与筛选器
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../options/trend-framework/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    长期趋势判断与期权策略
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../options/risk-playbook/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    仓位、退出与滚动实务
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_10" >
+        
+          
+          <label class="md-nav__link" for="__nav_10" id="__nav_10_label" tabindex="0">
+            
+  
+  <span class="md-ellipsis">
+    Tools
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_10_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_10">
+            <span class="md-nav__icon md-icon"></span>
+            Tools
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../tools/mkdocs/" class="md-nav__link">
+        
+  
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 2A10 10 0 0 0 2 12a10 10 0 0 0 10 10 10 10 0 0 0 10-10A10 10 0 0 0 12 2M7 9.5C7 8.7 7.7 8 8.5 8s1.5.7 1.5 1.5S9.3 11 8.5 11 7 10.3 7 9.5m5 7.73c-1.75 0-3.29-.73-4.19-1.81L9.23 14c.45.72 1.52 1.23 2.77 1.23s2.32-.51 2.77-1.23l1.42 1.42c-.9 1.08-2.44 1.81-4.19 1.81M15.5 11c-.8 0-1.5-.7-1.5-1.5S14.7 8 15.5 8s1.5.7 1.5 1.5-.7 1.5-1.5 1.5Z"/></svg>
+  
+  <span class="md-ellipsis">
+    Mkdocs 使用
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_11" >
+        
+          
+          <label class="md-nav__link" for="__nav_11" id="__nav_11_label" tabindex="0">
+            
+  
+  <span class="md-ellipsis">
+    Misc
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_11_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_11">
+            <span class="md-nav__icon md-icon"></span>
+            Misc
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../misc/anime/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Anime
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../misc/game/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Game
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../misc/interview/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Interview
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../misc/music/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Music
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="目录">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#lf-27" class="md-nav__link">
+    <span class="md-ellipsis">
+      LF-27 什么是 Logits？它们如何用于文本生成？
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#lf-23" class="md-nav__link">
+    <span class="md-ellipsis">
+      LF-23 什么是 Temperature？它如何影响 LLM 输出？
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#lf-25" class="md-nav__link">
+    <span class="md-ellipsis">
+      LF-25 什么是 Top-k 与 Top-p 采样？两者有何区别？
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+  
+  
+
+
+<p><a href="../">↑ 返回 LLM 基础</a></p>
+<h1 id="_1">解码与采样</h1>
+<blockquote>
+<p>P6 · 6 条合并为 5 块（LF-28/29 合并） · 难度 L1–L2</p>
+</blockquote>
+<h2 id="lf-27">LF-27 什么是 Logits？它们如何用于文本生成？</h2>
+<div class="admonition tip">
+<p class="admonition-title">30 秒答法</p>
+<p>Logits 是模型输出的未归一化预测分数，每个分数对应词表中的一个候选 token。通过 Softmax 将 Logits 转换为概率分布，再结合解码策略选择下一个 token。Logits 是连接模型内部表示与实际文本生成的关键接口。</p>
+</div>
+<p><strong>深入</strong></p>
+<p>Decoder-only Transformer 的最终隐藏状态经过 LM Head，映射至词表空间。</p>
+<p>设隐藏维度为 <span class="arithmatex">\(d\)</span>，词表大小为 <span class="arithmatex">\(V\)</span>，则：</p>
+<p><span class="arithmatex">\(z=hW_+b\)</span>。</p>
+<p>其中 <span class="arithmatex">\(h\)</span> 是当前隐藏向量，<span class="arithmatex">\(W_\)</span> 的形状为 <span class="arithmatex">\(d\times V\)</span>，输出 <span class="arithmatex">\(z\)</span> 包含 <span class="arithmatex">\(V\)</span> 个 Logits，偏置 <span class="arithmatex">\(b\)</span> 为可选项。</p>
+<p>Softmax 将 Logits 转换为概率：</p>
+<p><span class="arithmatex">\(p_i=\exp(z_i)/\sum_^\exp(z_j)\)</span>。</p>
+<p>为避免指数运算溢出，实际计算通常先减去最大 Logit：</p>
+<p><span class="arithmatex">\(p_i=\exp(z_i-m)/\sum_j\exp(z_j-m)\)</span>，其中 <span class="arithmatex">\(m=max(z)\)</span>。</p>
+<p>例如，三个候选 token 的 Logits 分别为 2、1、0：</p>
+<p>Logits 经过 Softmax 转换为概率</p>
+<p>Token A</p>
+<p>Logit = 2</p>
+<p>66.52%</p>
+<p>Token B</p>
+<p>Logit = 1</p>
+<p>24.47%</p>
+<p>Token C</p>
+<p>Logit = 0</p>
+<p>9.00%</p>
+<p>典型生成流程：</p>
+<p>Plain text
+隐藏状态 → LM Head → Logits
+    → Logits Processor
+    → Temperature / Top-k / Top-p
+    → 选择下一个 Token
+    → 加入序列并继续生成</p>
+<p>Logits Processor 可以实现重复惩罚、词表屏蔽和结构化输出约束等功能。</p>
+<p>Greedy Decoding 可以直接选择最大 Logit 对应的 token，无须显式计算 Softmax；随机采样则需要构造相应的概率分布。</p>
+<p>失效场景： Logits 反映模型对候选 token 的相对偏好，而非答案真实正确的程度。高概率输出仍可能包含幻觉。</p>
+<details class="question">
+<summary>追问</summary>
+<p>Logits 可以为负数吗？ 可以，它是未归一化的实数分数。</p>
+<p>为什么 Softmax 前减去最大值？ 提高数值稳定性，同时保持概率分布不变。</p>
+<p>Logits 与 Log Probability 有什么区别？ 后者是归一化概率的对数。</p>
+<p>训练时为什么使用 CrossEntropyLoss？ 它通常集成 LogSoftmax 与负对数似然计算，提高数值稳定性。</p>
+<p>Logits 最大的 token 一定会被选中吗？ 不一定，随机采样可能选择其他候选 token。</p>
+</details>
+<div class="admonition warning">
+<p class="admonition-title">易错点</p>
+<p>将 Logits 当作已经归一化的概率。</p>
+<p>认为 Logits 必须位于 0 到 1 之间。</p>
+<p>将 token 生成概率等同于答案的事实置信度。</p>
+</div>
+<h2 id="lf-23">LF-23 什么是 Temperature？它如何影响 LLM 输出？</h2>
+<div class="admonition tip">
+<p class="admonition-title">30 秒答法</p>
+<p>Temperature（温度）是控制 token 采样分布锐度的超参数。它通过在 Softmax 前缩放 Logits，改变高概率与低概率候选之间的差距。低温度使输出更集中，高温度增加随机性与多样性。</p>
+</div>
+<p><strong>深入</strong></p>
+<p>设温度参数为 <span class="arithmatex">\(T\)</span>，且 <span class="arithmatex">\(T&gt;0\)</span>，则：</p>
+<p><span class="arithmatex">\(p_i(T)=\exp(z_i/T)/\sum_j\exp(z_j/T)\)</span>。</p>
+<p>温度不会改变 Logits 的排序，但会改变概率差距。</p>
+<p>两个候选 token 的概率比为：</p>
+<p><span class="arithmatex">\(p_i(T)/p_j(T)=\exp((z_i-z_j)/T)\)</span>。</p>
+<p>因此，温度越低，原有分数差距对概率分布的影响越大。</p>
+<p>Temperature 对采样分布的影响
+固定 Logits 为 [3, 2, 1, 0]，调整温度观察概率变化。</p>
+<p>Temperature</p>
+<p>1.0</p>
+<p>Token A</p>
+<p>64.39%</p>
+<p>Token B</p>
+<p>23.69%</p>
+<p>Token C</p>
+<p>8.71%</p>
+<p>Token D</p>
+<p>3.21%</p>
+<p>低温度
+默认分布
+高温度</p>
+<p>温度范围</p>
+<p>分布特征</p>
+<p>典型用途</p>
+<p>接近 0</p>
+<p>高度集中</p>
+<p>确定性任务</p>
+<p>0.1–0.5</p>
+<p>相对集中</p>
+<p>信息抽取、代码生成</p>
+<p>0.5–1.0</p>
+<p>兼顾集中与多样性</p>
+<p>通用问答</p>
+<p>大于 1.0</p>
+<p>更加平坦</p>
+<p>创意探索</p>
+<p>上述范围仅为经验参考，具体效果取决于模型及其他采样参数。</p>
+<p>当 <span class="arithmatex">\(T\)</span> 趋近于 0 且最大 Logit 唯一时，采样趋近于 Greedy Decoding；当 <span class="arithmatex">\(T\)</span> 趋近于无穷大时，未被屏蔽的有限 Logits 对应的概率趋近于均匀分布。</p>
+<p>工程实现通常将 temperature=0 特殊处理为贪心解码，而不是直接除以零。</p>
+<p>失效场景： 温度过低可能造成重复、模式单一；温度过高可能导致逻辑不连贯和低质量输出。降低温度也无法保证消除幻觉。</p>
+<details class="question">
+<summary>追问</summary>
+<p>Temperature 会改变候选 token 的排序吗？ 不会，正温度缩放保持排序。</p>
+<p>Temperature 会改变模型权重吗？ 不会，它属于推理解码参数。</p>
+<p>为什么 Temperature 为 1 时分布不变？ 因为 Logits 没有发生缩放。</p>
+<p>Temperature 为 0 一定可以完全复现输出吗？ 不一定，并行计算、浮点误差和服务端变化仍可能影响结果。</p>
+<p>Temperature 能与 Top-p 结合吗？ 可以，通常先调整温度，再执行候选集合筛选。</p>
+</details>
+<div class="admonition warning">
+<p class="admonition-title">易错点</p>
+<p>将 Temperature 理解为模型的事实准确率控制器。</p>
+<p>直接在 Softmax 概率上除以温度，而不重新构造正确分布。</p>
+<p>认为低温度一定更聪明，高温度一定更有创造力。</p>
+</div>
+<h2 id="lf-25">LF-25 什么是 Top-k 与 Top-p 采样？两者有何区别？</h2>
+<div class="admonition tip">
+<p class="admonition-title">30 秒答法</p>
+<p>Top-k 保留概率最高的固定数量候选 token，Top-p 则保留累计概率达到指定阈值的最小候选集合。两者都通过过滤低概率候选并重新归一化进行采样，在生成质量与多样性之间取得平衡。</p>
+</div>
+<p><strong>深入</strong></p>
+<ol>
+<li>Top-k Sampling</li>
+</ol>
+<p>将候选 token 按概率从高到低排序，仅保留前 <span class="arithmatex">\(k\)</span> 个，其余候选的概率设为零。</p>
+<p>对保留集合中的候选重新归一化：</p>
+<p>$p'_i=p_i/\sum_LF-26 Compare greedy decoding, beam search, top-k, top-p, and temperature sampling. When does each fail?</p>
+<div class="admonition tip">
+<p class="admonition-title">30 秒答法</p>
+<p>解码策略决定 LLM 如何根据下一 token 的概率分布生成文本。Greedy 选择最高概率项，Beam Search 保留多个候选路径，Top-k 和 Top-p 限制采样范围，Temperature 调节分布尖锐程度。不同策略在确定性、多样性、生成质量和计算成本之间存在权衡。</p>
+</div>
+<p><strong>深入</strong></p>
+<ol>
+<li>Greedy Decoding（贪心解码）</li>
+</ol>
+<p>每一步直接选择当前概率最高的 token，即 
+𝑥
+𝑡
+=
+arg
+⁡
+max
+⁡
+𝑣
+𝑃
+(
+𝑣
+∣
+𝑥
+&lt;
+𝑡
+)
+x
+t
+    ​</p>
+<p>=argmax
+v
+    ​</p>
+<p>P(v∣x
+&lt;t
+    ​</p>
+<p>)。</p>
+<p>优点：实现简单、计算开销低、生成结果通常具有较高的可复现性。</p>
+<p>缺点：只考虑当前步骤的局部最优，不考虑后续生成路径。</p>
+<p>适用场景：分类、信息抽取、格式转换等答案相对确定的任务。</p>
+<p>失效场景：开放式生成中容易产生重复、单调文本，早期错误选择难以纠正。</p>
+<p>例如，第一步选择概率为 0.6 的 token，第二步最高条件概率为 0.3，路径联合概率为 0.18；另一条路径第一步概率为 0.4，第二步概率为 0.9，联合概率为 0.36。贪心解码可能错过后者。</p>
+<ol>
+<li>Beam Search（束搜索）</li>
+</ol>
+<p>每一步保留累计得分最高的 
+𝐵
+B 条候选序列，并在下一步继续扩展、筛选。</p>
+<p>序列得分通常基于累计对数概率：
+𝑆
+(
+𝑦
+)
+=
+∑
+𝑡
+=
+1
+𝑇
+log
+⁡
+𝑃
+(
+𝑦
+𝑡
+∣
+𝑦
+&lt;
+𝑡
+)
+S(y)=∑
+t=1
+T
+    ​</p>
+<p>logP(y
+t
+    ​</p>
+<p>∣y
+&lt;t
+    ​</p>
+<p>)。</p>
+<p>由于累计对数概率通常随序列长度增加而降低，实践中常引入长度归一化或长度惩罚。</p>
+<p>优点：比贪心解码探索更多候选路径，有机会找到整体概率更高的序列。</p>
+<p>缺点：增加计算量和 KV Cache 开销，有限束宽仍无法保证全局最优。</p>
+<p>适用场景：机器翻译、语音识别等目标较明确的条件生成任务。</p>
+<p>失效场景：开放式生成中可能偏向安全、通用、重复的表达；长度惩罚设置不当可能导致过早结束。</p>
+<p>当束宽 
+𝐵
+=
+1
+B=1 且不存在额外评分或约束时，Beam Search 退化为贪心解码。</p>
+<ol>
+<li>Top-k Sampling</li>
+</ol>
+<p>每一步仅保留概率最高的 
+𝑘
+k 个 token，将其他 token 的概率置零，对保留项重新归一化后随机采样。</p>
+<h1 id="k">𝑘</h1>
+<p>1
+k=1：退化为贪心选择。</p>
+<p>𝑘
+k 较小：输出更加集中，但多样性受限。</p>
+<p>𝑘
+k 较大：探索范围扩大，但可能引入低质量 token。</p>
+<p>主要缺陷是候选数量固定，无法根据模型当前的不确定性动态调整。</p>
+<p>例如，模型已经对某个 token 非常确定时，较大的 
+𝑘
+k 仍然保留其他低概率候选；当概率分布十分平坦时，较小的 
+𝑘
+k 又可能排除大量合理选择。</p>
+<ol>
+<li>Top-p Sampling（Nucleus Sampling，核采样）</li>
+</ol>
+<p>将 token 按概率降序排列，选择累计概率达到或超过阈值 
+𝑝
+p 的最小候选集合，再重新归一化并采样。</p>
+<p>例如，候选 token 的概率依次为 0.50、0.25、0.15、0.07、0.03：</p>
+<p>Top-k = 2：保留前两个 token。</p>
+<p>Top-p = 0.90：保留前三个 token。</p>
+<p>Top-p = 0.95：保留前四个 token。</p>
+<p>相比 Top-k，Top-p 可以根据概率分布动态改变候选集合大小：分布集中时减少候选，分布平坦时扩大候选。</p>
+<p>失效场景：
+𝑝
+p 太低容易损失多样性，太高容易保留低质量候选；如果模型本身对错误答案高度自信，Top-p 也无法纠正错误。</p>
+<ol>
+<li>Temperature Sampling（温度采样）</li>
+</ol>
+<p>Temperature 通过缩放 logits 调节概率分布：
+𝑃
+𝑖
+=
+exp
+⁡
+(
+𝑧
+𝑖
+/
+𝑇
+)
+/
+∑
+𝑗
+exp
+⁡
+(
+𝑧
+𝑗
+/
+𝑇
+)
+P
+i
+    ​</p>
+<p>=exp(z
+i
+    ​</p>
+<p>/T)/∑
+j
+    ​</p>
+<p>exp(z
+j
+    ​</p>
+<p>/T)。</p>
+<p>其中 
+𝑧
+𝑖
+z
+i
+    ​</p>
+<p>为第 
+𝑖
+i 个 token 的 logit，
+𝑇
+T 为温度参数。</p>
+<p>0
+&lt;
+𝑇
+&lt;
+1
+0&lt;T&lt;1：概率分布更加尖锐，高概率 token 更容易被选中。</p>
+<h1 id="t">𝑇</h1>
+<p>1
+T=1：保持原始概率分布。</p>
+<p>𝑇</p>
+<blockquote>
+<p>1
+T&gt;1：概率分布更加平坦，增加随机性。</p>
+</blockquote>
+<p>𝑇
+→
+0
++
+T→0
++
+：在唯一最大 logit 的情况下趋近于贪心选择。</p>
+<p>Temperature 本身不截断候选集合，通常与 Top-k 或 Top-p 联合使用。</p>
+<p>温度过高容易产生不连贯文本、事实错误或格式错误；温度过低可能造成表达单一、重复，并放大模型已有的错误偏好。</p>
+<ol>
+<li>策略对比与工程选型</li>
+</ol>
+<p>策略</p>
+<p>核心机制</p>
+<p>多样性</p>
+<p>相对开销</p>
+<p>典型失效</p>
+<p>Greedy</p>
+<p>逐步选择最大概率项</p>
+<p>低</p>
+<p>低</p>
+<p>局部最优、重复</p>
+<p>Beam Search</p>
+<p>保留多条高分路径</p>
+<p>低至中</p>
+<p>高</p>
+<p>通用化表达、长度偏差</p>
+<p>Top-k</p>
+<p>固定候选数量</p>
+<p>可调</p>
+<p>较低</p>
+<p>无法适应分布变化</p>
+<p>Top-p</p>
+<p>动态累计概率截断</p>
+<p>可调</p>
+<p>较低</p>
+<p>阈值不当导致过度截断或噪声</p>
+<p>Temperature</p>
+<p>调整概率分布尖锐程度</p>
+<p>可调</p>
+<p>低</p>
+<p>高温失控、低温僵化</p>
+<p>工程实践中的参数起点可以参考：</p>
+<p>任务</p>
+<p>建议策略</p>
+<p>分类、信息抽取</p>
+<p>Greedy 或低温采样</p>
+<p>机器翻译</p>
+<p>Beam Search，或根据验证集选择其他策略</p>
+<p>代码生成</p>
+<p>低温采样 + Top-p</p>
+<p>通用对话</p>
+<p>中低温采样 + Top-p</p>
+<p>创意写作</p>
+<p>较高温度 + Top-p</p>
+<p>多候选推理</p>
+<p>随机采样 + 外部验证或重排序</p>
+<p>严格 JSON 输出</p>
+<p>约束解码，而非仅降低温度</p>
+<p>这些策略只能改变模型输出分布的使用方式，不能直接提升模型掌握的知识或保证事实正确。具体参数应通过任务评测确定，而不是使用统一的最优配置。</p>
+<details class="question">
+<summary>追问</summary>
+<p>Top-k 和 Top-p 能同时使用吗？——可以，联合限制候选集合，但过滤顺序可能影响最终采样分布。</p>
+<p>Temperature=0 是否保证完全确定性？——通常表示使用贪心解码，但浮点误差、并行计算和服务端实现仍可能造成结果差异。</p>
+<p>Beam Search 为什么不适合多数开放式对话？——高概率序列不一定具有更好的信息量、创造性和用户偏好匹配度。</p>
+<p>降低 Temperature 能消除幻觉吗？——不能，只会改变采样分布，模型高置信度的错误仍然存在。</p>
+<p>如何保证输出符合 JSON Schema？——使用基于语法或 Schema 的约束解码，限制每一步允许生成的 token。</p>
+</details>
+<div class="admonition warning">
+<p class="admonition-title">易错点</p>
+<p>误认为逐步选择最高概率 token 就能获得全局概率最高的序列；局部最优不等于全局最优。</p>
+<p>误认为 Top-k 和 Top-p 直接选择最高概率候选；两者通常是在过滤、重新归一化后进行随机采样。</p>
+<p>误认为 Temperature 越低模型越聪明；温度只调整解码分布，不改变模型参数、知识储备和推理能力。</p>
+</div>
+<h2 id="lf-28">LF-28/29 停止 token 与停止序列：模型如何知道何时停？</h2>
+<div class="admonition tip">
+<p class="admonition-title">30 秒答法</p>
+<p>Stop Token 是触发生成终止的特定 token，Stop Sequence 是推理系统检测的指定文本或 token 序列。模型通过训练学习何时预测 EOS 等结束标记，推理引擎则负责检测停止条件并结束解码。合理的停止机制能够控制输出边界、生成成本和多轮对话流程。</p>
+</div>
+<p><strong>深入</strong></p>
+<ol>
+<li>LLM 如何知道什么时候停止？</li>
+</ol>
+<p>自回归语言模型本质上执行下一 token 预测，并不会独立判断一个任务是否已经完成。</p>
+<p>训练数据通常包含特殊结束标记，例如：</p>
+<p>EOS（End of Sequence）：表示一个序列结束。</p>
+<p>EOT（End of Turn）：表示当前对话轮次结束。</p>
+<p>其他由模型或聊天模板定义的结束标记。</p>
+<p>在训练过程中，这些结束标记与普通 token 一样参与下一 token 预测。</p>
+<p>训练目标可以写为 
+𝐿
+=
+−
+∑
+𝑡
+=
+1
+𝑇
+log
+⁡
+𝑃
+(
+𝑥
+𝑡
+∣
+𝑥
+&lt;
+𝑡
+)
+L=−∑
+t=1
+T
+    ​</p>
+<p>logP(x
+t
+    ​</p>
+<p>∣x
+&lt;t
+    ​</p>
+<p>)，其中目标序列可以包含 EOS 或 EOT。</p>
+<p>当模型学习到某类回答通常在特定上下文后结束时，相应结束 token 的预测概率便可能升高。</p>
+<p>推理过程中，一旦解码策略选中了配置为停止条件的 token，推理引擎就终止生成。</p>
+<p>因此，停止机制可以分为两个层次：</p>
+<p>模型层： 学习在什么上下文中预测结束标记。</p>
+<p>系统层： 判断是否满足停止条件，并真正终止推理循环。</p>
+<ol>
+<li>Stop Token 与 Stop Sequence 的区别</li>
+</ol>
+<p>对比项</p>
+<p>Stop Token</p>
+<p>Stop Sequence</p>
+<p>定义</p>
+<p>触发停止的特定 token ID</p>
+<p>触发停止的指定字符串或 token 序列</p>
+<p>匹配对象</p>
+<p>单个 token ID</p>
+<p>一个或多个 token，或解码后的文本</p>
+<p>典型示例</p>
+<p>EOS、EOT</p>
+<p>"\nUser:"、"END_OF_REPORT"</p>
+<p>配置方式</p>
+<p>模型配置或推理参数</p>
+<p>应用层或推理参数</p>
+<p>检测方式</p>
+<p>检查新生成的 token ID</p>
+<p>检查生成内容是否匹配指定序列</p>
+<p>是否需要模型专门学习</p>
+<p>特殊结束标记通常需要</p>
+<p>自定义停止字符串不一定需要</p>
+<p>Stop Token 并不一定是 EOS，也可以是系统指定的其他 token ID。Stop Sequence 同样不要求对应多个 token，它也可能恰好被 tokenizer 编码为单个 token。</p>
+<p>两者的核心区别是匹配机制，而不是单纯的 token 数量。</p>
+<p>例如，一个应用设置 "\nUser:" 为 Stop Sequence。当模型生成该字符串时，推理系统立即停止，避免模型继续模拟下一轮用户发言。</p>
+<ol>
+<li>推理引擎的停止流程</li>
+</ol>
+<p>典型的自回归生成循环如下：</p>
+<p>根据当前上下文执行模型前向计算，获得下一 token 的 logits。</p>
+<p>根据解码策略选择下一个 token。</p>
+<p>将 token 加入生成序列，并更新 KV Cache 等推理状态。</p>
+<p>检查是否命中 Stop Token、Stop Sequence 或其他终止条件。</p>
+<p>满足停止条件则结束，否则继续下一轮生成。</p>
+<p>常见终止条件包括：</p>
+<p>停止条件</p>
+<p>触发机制</p>
+<p>EOS / EOT</p>
+<p>生成指定结束 token</p>
+<p>Stop Token</p>
+<p>生成配置中的任意停止 token ID</p>
+<p>Stop Sequence</p>
+<p>生成内容匹配指定字符串或 token 序列</p>
+<p>Max New Tokens</p>
+<p>达到最大新增 token 数量</p>
+<p>Context Limit</p>
+<p>触及模型或服务允许的上下文长度上限</p>
+<p>Timeout / Cancellation</p>
+<p>超时或外部请求取消</p>
+<p>Custom Stopping Criteria</p>
+<p>满足应用自定义终止规则</p>
+<p>不同服务对停止原因的分类并不完全一致。例如，finish_reason="stop" 可能同时涵盖自然结束和自定义停止序列，而 finish_reason="length" 通常表示达到长度限制。</p>
+<ol>
+<li>Stop Sequence 的工程实现难点</li>
+</ol>
+<p>文本字符串与 token 并非一一对应，同一个停止字符串可能因前后文不同而具有不同的 token 切分方式。</p>
+<p>因此，仅将停止字符串单独 tokenize 后匹配固定 token ID 序列，可能遗漏某些实际生成情况。基于增量解码文本进行匹配通常更加直接，但也需要处理字符边界和缓冲区。</p>
+<p>流式输出中还存在停止字符串泄漏问题。例如停止序列为 "END"，如果系统已经将 "E" 和 "N" 发送给客户端，那么检测到 "D" 后便无法撤回之前输出的字符。</p>
+<p>常见处理方式包括：</p>
+<p>保留可能匹配停止字符串前缀的尾部缓冲区。</p>
+<p>只有确认内容不属于停止序列后才向客户端发送。</p>
+<p>使用前缀匹配算法处理多个可能重叠的停止字符串。</p>
+<p>明确配置停止标记是否包含在最终返回文本中。</p>
+<p>缓冲机制可以减少停止字符串泄漏，但可能带来少量流式输出延迟。</p>
+<ol>
+<li>变体与工程权衡</li>
+</ol>
+<p>在普通聊天场景中，应优先使用与模型训练格式和聊天模板一致的 EOS/EOT 配置，并设置合理的最大生成长度作为兜底。</p>
+<p>在特定应用中，可以增加自定义停止序列。例如对话轮次分隔符、代码生成结束符或特定业务协议的边界标记。</p>
+<p>对于结构化输出，应区分停止检测与约束解码：前者决定何时结束，后者限制模型能够生成什么。需要严格保证 JSON、SQL 或工具调用结构合法时，仅设置停止字符串通常不够。</p>
+<ol>
+<li>局限与失效场景</li>
+</ol>
+<p>提前停止： 正文中自然出现停止字符串，导致回答被意外截断。</p>
+<p>无法停止： 模型迟迟不生成 EOS，陷入重复输出或持续续写。</p>
+<p>模板不匹配： 推理系统配置的结束 token 与模型训练时使用的结束标记不同。</p>
+<p>长度截断： 达到最大生成长度时，回答、代码或 JSON 对象尚未完成。</p>
+<p>流式泄漏： 停止序列的部分字符在匹配完成前已发送至客户端。</p>
+<p>语义未完成： 模型生成结束标记并不意味着任务已经正确完成，复杂任务仍需要外部验证。</p>
+<details class="question">
+<summary>追问</summary>
+<p>EOS 和 PAD Token 有什么区别？——EOS 表示序列结束，PAD 用于对齐批次中的序列长度，两者语义不同，部分模型会复用同一个 token ID。</p>
+<p>EOS 和 EOT 有什么区别？——EOS 通常表示序列结束，EOT 通常表示当前对话轮次结束，具体行为取决于模型模板。</p>
+<p>模型生成 EOS 后为什么不继续预测？——是推理引擎检测到 EOS 并终止循环，而不是模型失去了继续预测的能力。</p>
+<p>Stop Sequence 会改变下一 token 的概率分布吗？——普通停止检测不会，它只检查已生成内容；若提前屏蔽相关 token，则属于 logits 处理或约束解码。</p>
+<p>如何防止模型无限生成？——配置正确的结束 token、最大生成长度、超时机制，并按需增加重复检测等自定义停止条件。</p>
+</details>
+<div class="admonition warning">
+<p class="admonition-title">易错点</p>
+<p>误认为 LLM 能像程序执行完毕一样自动感知任务完成；模型主要依靠学习到的结束标记，实际终止由推理系统控制。</p>
+<p>误认为 Stop Token 必然是单字符、Stop Sequence 必然包含多个 token；字符、字符串和 token 之间不存在固定的一一对应关系。</p>
+<p>误认为正常停止意味着答案完整且正确；停止条件只描述生成过程为何结束，不保证语义完整性、事实正确性或结构合法性。</p>
+</div>
+<h2 id="_2">来源</h2>
+<ul>
+<li>本页答案由 GPT Plus（GPT-6 Medium，机内 ChatGPT）原创撰写后整理：<a href="https://chatgpt.com/c/6b14930f-2958-83ea-8ae8-c2502bb39826">GPT 对话</a>；LF-26、LF-28/29 两块为补问：<a href="https://chatgpt.com/c/6b14a596-3614-83ea-9ae0-d9504599b222">补问对话</a></li>
+<li>本页 Claude 答题（Claude Sonnet 5.5 High，机内 Claude Free，2026-12-07 额度重置后补问）：<a href="https://claude.ai/chat/f3047861-800e-4ee3-b86b-4dcda59bfad8">Claude 对话</a>。结构评审阶段的 Claude 意见见 <a href="https://claude.ai/chat/a17989ce-e062-4a10-96f9-9272ea6cb084">结构评审对话</a>。</li>
+<li>题目来源：GitHub 仓库 amitshekhariitbhu/ai-engineering-interview-questions（Apache-2.0，commit a989897），经重组与合并；答案为原创。</li>
+</ul>
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12Z"/></svg>
+  回到页面顶部
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+        <div class="md-social">
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://github.com/antgwy" target="_blank" rel="noopener" title="github.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    <script id="__config" type="application/json">{"base": "../../..", "features": ["navigation.tabs", "navigation.sections", "navigation.top", "search.highlight", "search.share", "content.code.copy"], "search": "../../../assets/javascripts/workers/search.b8dbb3d2.min.js", "translations": {"clipboard.copied": "\u5df2\u590d\u5236", "clipboard.copy": "\u590d\u5236", "search.result.more.one": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.more.other": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 # \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.none": "\u6ca1\u6709\u627e\u5230\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.one": "\u627e\u5230 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.other": "# \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.placeholder": "\u952e\u5165\u4ee5\u5f00\u59cb\u641c\u7d22", "search.result.term.missing": "\u7f3a\u5c11", "select.version": "\u9009\u62e9\u5f53\u524d\u7248\u672c"}}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.fe8b6f2b.min.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+      
+    
+  </body>
+</html>
