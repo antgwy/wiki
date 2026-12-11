@@ -1,34 +1,156 @@
+
 <!DOCTYPE html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>如何构建一个电影院购票系统（Optiver 一面） · System Design · wtyang's wiki</title><style>
-:root{--bg:#fff;--fg:#1f2328;--mut:#57606a;--card:#f6f8fa;--bd:#d0d7de;--acc:#4051b5;--acc2:#eef1fb}
-@media (prefers-color-scheme: dark){:root{--bg:#0d1117;--fg:#e6edf3;--mut:#9aa4af;--card:#161b22;--bd:#30363d;--acc:#8ea0ff;--acc2:#1a2140}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,'Segoe UI','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif;line-height:1.75}
-header{background:#4051b5;color:#fff;padding:14px 20px}header a{color:#fff;text-decoration:none;font-weight:600}
-main{max-width:920px;margin:0 auto;padding:24px 18px 60px}
-h1{font-size:1.7rem;line-height:1.35}h2{font-size:1.25rem;border-bottom:2px solid var(--acc2);padding-bottom:4px;margin-top:1.8em}h3{font-size:1.08rem;margin-top:1.4em}
-.meta{color:var(--mut);font-size:.92rem}.note{background:var(--acc2);border-left:4px solid var(--acc);padding:10px 14px;border-radius:4px;margin:14px 0}
-table{border-collapse:collapse;width:100%;margin:12px 0;font-size:.94rem}th,td{border:1px solid var(--bd);padding:6px 10px;text-align:left;vertical-align:top}th{background:var(--card)}
-figure{margin:16px 0}figcaption{color:var(--mut);font-size:.9rem;margin-top:6px}
-pre{background:var(--card);border:1px solid var(--bd);border-radius:6px;padding:12px 14px;overflow-x:auto;font-size:.86rem;line-height:1.55}
-code{font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;font-size:.9em}
-p code,li code{background:var(--card);padding:1px 5px;border-radius:4px}
-.card{display:block;background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:14px 16px;margin:10px 0;text-decoration:none;color:var(--fg)}.card:hover{border-color:var(--acc)}.card b{font-size:1.05rem}.card p{margin:4px 0 0;color:var(--mut);font-size:.93rem}
-.src{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:12px 16px;margin-top:28px}.src a{color:var(--acc)}
-a{color:var(--acc)}footer{color:var(--mut);font-size:.85rem;margin-top:40px;border-top:1px solid var(--bd);padding-top:12px}
-.tag{display:inline-block;background:var(--acc2);border:1px solid var(--bd);border-radius:20px;padding:1px 10px;margin:2px 3px 2px 0;font-size:.85rem;text-decoration:none;color:var(--fg)}
-svg text{font-family:inherit}
-</style><meta name="description" content="System Design · 面试题：如何构建一个电影院购票系统（Optiver 一面）。需求澄清、容量估算、架构图、锁座防超卖、支付一致性、数据库设计与追问提纲，GPT Plus 与 Claude 双模型问答综合整理。"><link rel="canonical" href="https://antgwy.top/wiki/system-design/cinema-booking/"><meta property="og:title" content="如何构建一个电影院购票系统（Optiver 一面） · wtyang's wiki"><meta property="og:description" content="System Design：锁座防超卖、支付一致性与热门场次削峰，附架构图与数据库设计。"><meta property="og:type" content="article"><meta property="og:url" content="https://antgwy.top/wiki/system-design/cinema-booking/"><!--agw:css--><link rel="stylesheet" href="/agw/nav.css?v=20261204c"><!--/agw:css--></head>
-<body><!--agw:top--><nav class="agw" aria-label="全站导航"><a class="agw-brand" href="/">antgwy.top</a><a href="/">主页</a><a href="/blog/">博客</a><a href="/note/">笔记</a><a href="/wiki/" aria-current="true">知识库</a></nav><!--agw:up--><nav class="agw-up" aria-label="返回上一级"><a href="/wiki/cs-basics/">← CS Basics</a></nav><!--/agw:up--><!--/agw:top--><header><a class="md-logo" href="../../" aria-label="wtyang's wiki"><img src="../../img/favicon.ico" alt="" width="24" height="24" style="width:24px;height:24px;max-width:2.4rem;max-height:2.4rem;object-fit:contain"></a><a href="/wiki/cs-basics/">CS Basics</a> · <a href="/wiki/system-design/">分类首页</a></header>
-<style data-wiki-standalone>
-.wiki-standalone-tabs{padding:.5rem 20px;background:var(--card);color:var(--fg)}
-.wiki-standalone-tabs ul{display:flex;flex-wrap:wrap;gap:.35rem 1rem;margin:0;padding:0;list-style:none}
-.wiki-standalone-tabs a{color:var(--fg)}
-.wiki-standalone-tabs [aria-current]{font-weight:700;text-decoration:underline}
-header .md-logo{display:inline-flex;vertical-align:middle;margin-right:.65rem}
-</style><nav aria-label="分类" class="md-tabs wiki-standalone-tabs" data-md-component="tabs"><ul class="md-tabs__list">
+
+<html class="no-js" lang="zh">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width,initial-scale=1" name="viewport"/>
+<meta content="wtyang" name="author"/>
+
+
+
+<link href="../../img/favicon.ico" rel="icon"/>
+<meta content="mkdocs-1.6.0, mkdocs-material-9.5.30" name="generator"/>
+<title>如何构建一个电影院购票系统（Optiver 一面） - wtyang's wiki</title>
+<link href="../../assets/stylesheets/main.3cba04c6.min.css" rel="stylesheet"/>
+<link href="../../assets/stylesheets/palette.06af60db.min.css" rel="stylesheet"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css?family=Ubuntu:300,300i,400,400i,700,700i%7CUbuntu+Mono:400,400i,700,700i&amp;display=fallback" rel="stylesheet"/>
+<style>:root{--md-text-font:"Ubuntu";--md-code-font:"Ubuntu Mono"}</style>
+<script>__md_scope=new URL("/wiki/",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+<!--agw:css--><link href="/agw/nav.css?v=20261204c" rel="stylesheet"/><!--/agw:css--><meta content="System Design · 面试题：如何构建一个电影院购票系统（Optiver 一面）。需求澄清、容量估算、架构图、锁座防超卖、支付一致性、数据库设计与追问提纲，GPT Plus 与 Claude 双模型问答综合整理。" name="description"/><link href="https://antgwy.top/wiki/system-design/cinema-booking/" rel="canonical"/><meta content="如何构建一个电影院购票系统（Optiver 一面） · wtyang's wiki" property="og:title"/><meta content="System Design：锁座防超卖、支付一致性与热门场次削峰，附架构图与数据库设计。" property="og:description"/><meta content="article" property="og:type"/><meta content="https://antgwy.top/wiki/system-design/cinema-booking/" property="og:url"/><link href="/wiki/system-design/" rel="prev"/><link href="/wiki/cs-basics/llm/" rel="next"/><style>.md-typeset.shell-content {
+  --bg: var(--md-default-bg-color);
+  --fg: var(--md-default-fg-color);
+  --mut: var(--md-default-fg-color--light);
+  --card: var(--md-code-bg-color);
+  --bd: var(--md-default-fg-color--lightest);
+  --acc: var(--md-typeset-a-color);
+  --acc2: var(--md-admonition-bg-color);
+  overflow-wrap: anywhere;
+}
+.shell-content .note,
+.shell-content .card,
+.shell-content .src {
+  display: block;
+  border: 1px solid var(--bd);
+  border-radius: .25rem;
+  padding: .6rem .8rem;
+  margin: .8rem 0;
+  background: var(--card);
+}
+.shell-content .note { border-inline-start: .2rem solid var(--acc); }
+.shell-content a.card:hover { border-color: var(--acc); }
+.shell-content .card p { margin: .2rem 0 0; }
+.shell-content .src > h2 { margin-top: 0; font-size: 1em; font-weight: 700; }
+.shell-content .meta,
+.shell-content > footer { color: var(--mut); font-size: .9em; }
+.shell-content > footer { border-top: 1px solid var(--bd); padding-top: .6rem; }
+.shell-content .tag {
+  display: inline-block;
+  border-radius: 1rem;
+  background: var(--card);
+  padding: .1rem .5rem;
+  margin: .1rem;
+  font-size: .85em;
+}
+.shell-content .shell-table-scroll { max-width: 100%; overflow-x: auto; margin: 1em 0; }
+.md-typeset.shell-content .shell-table-scroll > table {
+  display: table;
+  width: 100%;
+  overflow-wrap: normal;
+  margin: 0;
+}
+.shell-content .shell-table-scroll th { background: var(--card); }
+.shell-content figure { max-width: 100%; }
+.shell-content svg { max-width: 100%; height: auto; }
+.shell-content pre { max-width: 100%; overflow-x: auto; overflow-wrap: normal; }
+</style></head>
+<body data-md-color-accent="Indigo" data-md-color-primary="Orange" data-md-color-scheme="default" dir="ltr"><!--agw:top--><nav aria-label="全站导航" class="agw"><a class="agw-brand" href="/">antgwy.top</a><a href="/">主页</a><a href="/blog/">博客</a><a href="/note/">笔记</a><a aria-current="true" href="/wiki/">知识库</a></nav><!--agw:up--><nav aria-label="返回上一级" class="agw-up"><a href="/wiki/system-design/">← System Design</a></nav><!--/agw:up--><!--/agw:top-->
+<input autocomplete="off" class="md-toggle" data-md-toggle="drawer" id="__drawer" type="checkbox"/>
+<input autocomplete="off" class="md-toggle" data-md-toggle="search" id="__search" type="checkbox"/>
+<label class="md-overlay" for="__drawer"></label>
+<div data-md-component="skip">
+<a class="md-skip" href="#page-title">
+          跳转至
+        </a>
+</div>
+<div data-md-component="announce">
+</div>
+<header class="md-header" data-md-component="header">
+<nav aria-label="页眉" class="md-header__inner md-grid">
+<a aria-label="wtyang's wiki" class="md-header__button md-logo" data-md-component="logo" href="/wiki/" title="wtyang's wiki"><img alt="" height="24" src="../../img/favicon.ico" style="width:24px;height:24px;max-width:2.4rem;max-height:2.4rem;object-fit:contain" width="24"/></a>
+<label class="md-header__button md-icon" for="__drawer">
+<svg viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M3 6h18v2H3V6m0 5h18v2H3v-2m0 5h18v2H3v-2Z"></path></svg>
+</label>
+<div class="md-header__title" data-md-component="header-title">
+<div class="md-header__ellipsis">
+<div class="md-header__topic">
+<span class="md-ellipsis">
+            wtyang's wiki
+          </span>
+</div>
+<div class="md-header__topic" data-md-component="header-topic">
+<span class="md-ellipsis">如何构建一个电影院购票系统（Optiver 一面）</span>
+</div>
+</div>
+</div>
+<form class="md-header__option" data-md-component="palette">
+<input aria-label="Switch to dark mode" class="md-option" data-md-color-accent="Indigo" data-md-color-media="(prefers-color-scheme: light)" data-md-color-primary="Orange" data-md-color-scheme="default" id="__palette_0" name="__palette" type="radio"/>
+<label class="md-header__button md-icon" for="__palette_1" hidden="" title="Switch to dark mode">
+<svg viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5c-.84 0-1.65.15-2.39.42L12 2M3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29L3.34 7m.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14L3.36 17M20.65 7l-1.77 3.79a7.023 7.023 0 0 0-2.38-4.15l4.15.36m-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29L20.64 17M12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44L12 22Z"></path></svg>
+</label>
+<input aria-label="Switch to light mode" class="md-option" data-md-color-accent="Indigo" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-primary="Orange" data-md-color-scheme="slate" id="__palette_1" name="__palette" type="radio"/>
+<label class="md-header__button md-icon" for="__palette_0" hidden="" title="Switch to light mode">
+<svg viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3 3.19.09m3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95 2.06.05m-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31Z"></path></svg>
+</label>
+</form>
+<script>var media,input,key,value,palette=__md_get("__palette");if(palette&&palette.color){"(prefers-color-scheme)"===palette.color.media&&(media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']"),palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent"));for([key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+<label class="md-header__button md-icon" for="__search">
+<svg viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.516 6.516 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5Z"></path></svg>
+</label>
+<div class="md-search" data-md-component="search" role="dialog">
+<label class="md-search__overlay" for="__search"></label>
+<div class="md-search__inner" role="search">
+<form class="md-search__form" name="search">
+<input aria-label="搜索" autocapitalize="off" autocomplete="off" autocorrect="off" class="md-search__input" data-md-component="search-query" name="query" placeholder="搜索" required="" spellcheck="false" type="text"/>
+<label class="md-search__icon md-icon" for="__search">
+<svg viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.516 6.516 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5Z"></path></svg>
+<svg viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11h12Z"></path></svg>
+</label>
+<nav aria-label="查找" class="md-search__options">
+<button aria-label="清空当前内容" class="md-search__icon md-icon" tabindex="-1" title="清空当前内容" type="reset">
+<svg viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12 19 6.41Z"></path></svg>
+</button>
+</nav>
+</form>
+<div class="md-search__output">
+<div class="md-search__scrollwrap" data-md-scrollfix="" tabindex="0">
+<div class="md-search-result" data-md-component="search-result">
+<div class="md-search-result__meta">
+            正在初始化搜索引擎
+          </div>
+<ol class="md-search-result__list" role="presentation"></ol>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="md-header__source">
+<a class="md-source" data-md-component="source" href="https://github.com/antgwy/wiki/" title="前往仓库">
+<div class="md-source__icon md-icon">
+<svg viewbox="0 0 448 512" xmlns="http://www.w3.org/2000/svg"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M439.55 236.05 244 40.45a28.87 28.87 0 0 0-40.81 0l-40.66 40.63 51.52 51.52c27.06-9.14 52.68 16.77 43.39 43.68l49.66 49.66c34.23-11.8 61.18 31 35.47 56.69-26.49 26.49-70.21-2.87-56-37.34L240.22 199v121.85c25.3 12.54 22.26 41.85 9.08 55a34.34 34.34 0 0 1-48.55 0c-17.57-17.6-11.07-46.91 11.25-56v-123c-20.8-8.51-24.6-30.74-18.64-45L142.57 101 8.45 235.14a28.86 28.86 0 0 0 0 40.81l195.61 195.6a28.86 28.86 0 0 0 40.8 0l194.69-194.69a28.86 28.86 0 0 0 0-40.81z"></path></svg>
+</div>
+<div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+</div>
+</nav>
+</header>
+<div class="md-container" data-md-component="container">
+<nav aria-label="分类" class="md-tabs" data-md-component="tabs"><ul class="md-tabs__list">
 <li class="md-tabs__item"><a class="md-tabs__link" href="/wiki/">Home</a></li>
-<li class="md-tabs__item md-tabs__item--active"><a class="md-tabs__link" href="/wiki/cs-basics/" aria-current="true">CS Basics</a></li>
+<li class="md-tabs__item md-tabs__item--active"><a aria-current="true" class="md-tabs__link" href="/wiki/cs-basics/">CS Basics</a></li>
 <li class="md-tabs__item"><a class="md-tabs__link" href="/wiki/cpp/">Coding Languages</a></li>
 <li class="md-tabs__item"><a class="md-tabs__link" href="/wiki/diffusion/paper/guide/">Diffusion</a></li>
 <li class="md-tabs__item"><a class="md-tabs__link" href="/wiki/ai-engineering/">AI Engineering</a></li>
@@ -37,17 +159,1280 @@ header .md-logo{display:inline-flex;vertical-align:middle;margin-right:.65rem}
 <li class="md-tabs__item"><a class="md-tabs__link" href="/wiki/tools/mkdocs/">Tools</a></li>
 <li class="md-tabs__item"><a class="md-tabs__link" href="/wiki/misc/anime/">Misc</a></li>
 </ul></nav>
-<!-- sidebar2-20261130 --><style>/* sidebar2-20261130 */.sb2{max-width:920px;margin:0 auto;padding:12px 18px 0;font-size:.93rem}.sb2 .sb2-t{font-weight:700;margin-top:2px}.sb2 details{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:8px 14px;margin-top:8px}.sb2 summary{cursor:pointer;font-weight:600}.sb2 ul{margin:4px 0 6px;padding-left:20px}.sb2 a{color:var(--acc);text-decoration:none}.sb2 a:hover{text-decoration:underline}</style><nav class="sb2" aria-label="分类目录"><div class="sb2-t"><a href="/wiki/cs-basics/">分类目录 · CS Basics</a></div><details><summary>Operating System</summary><ul><li><a href="/wiki/cs-basics/os/">分类首页</a></li><li><a href="/wiki/cs-basics/os/process-thread/">进程与线程</a></li><li><a href="/wiki/cs-basics/os/virtual-memory/">虚拟内存、分页与地址转换</a></li><li><a href="/wiki/cs-basics/os/concurrency/">并发同步、条件等待与死锁</a></li><li><a href="/wiki/cs-basics/os/interview/">面试题</a></li></ul></details><details><summary>Computer Network</summary><ul><li><a href="/wiki/cs-basics/network/">分类首页</a></li><li><a href="/wiki/cs-basics/network/basic/">基础知识</a></li><li><a href="/wiki/cs-basics/network/tcp-reliability/">TCP 可靠传输、窗口与拥塞控制</a></li><li><a href="/wiki/cs-basics/network/http-tls/">HTTP 语义、缓存与 TLS 安全连接</a></li><li><a href="/wiki/cs-basics/network/interview/">面试题</a></li></ul></details><details><summary>Machine Learning</summary><ul><li><a href="/wiki/cs-basics/ML/">分类首页</a></li><li><a href="/wiki/cs-basics/ML/learning-framework/">机器学习的问题、损失与优化</a></li><li><a href="/wiki/cs-basics/ML/generalization-evaluation/">过拟合、数据切分与模型评估</a></li><li><a href="/wiki/cs-basics/ML/interview/">面试题</a></li></ul></details><details><summary>Database &amp; Storage</summary><ul><li><a href="/wiki/database/">分类首页</a></li><li><a href="/wiki/database/sql-basics.html">关系模型与 SQL 基础</a></li><li><a href="/wiki/database/index-btree.html">索引与 B+ 树</a></li><li><a href="/wiki/database/transactions-mvcc.html">事务、隔离级别与 MVCC</a></li><li><a href="/wiki/database/locks-concurrency.html">锁与并发控制</a></li><li><a href="/wiki/database/wal-recovery.html">WAL 与崩溃恢复</a></li><li><a href="/wiki/database/redis-cache.html">Redis 与缓存一致性</a></li><li><a href="/wiki/database/interview.html">数据库面试题速查</a></li></ul></details><details><summary>Data Structures &amp; Algorithms</summary><ul><li><a href="/wiki/algorithms/">分类首页</a></li><li><a href="/wiki/algorithms/complexity-structures.html">复杂度与基础结构（哈希表主干）</a></li><li><a href="/wiki/algorithms/trees-heaps.html">树与堆</a></li><li><a href="/wiki/algorithms/sorting.html">排序与选择</a></li><li><a href="/wiki/algorithms/dynamic-programming.html">动态规划</a></li><li><a href="/wiki/algorithms/graphs-search.html">图与搜索</a></li><li><a href="/wiki/algorithms/interview-patterns.html">模式识别与高频题型（旗舰 · 速查）</a></li></ul></details><details open><summary>System Design</summary><ul><li><a href="/wiki/system-design/">分类首页</a></li><li><a href="/wiki/system-design/cinema-booking/" aria-current="page" style="font-weight:bold">如何构建一个电影院购票系统（Optiver 一面）</a></li></ul></details><details><summary>LLM Systems &amp; Frontiers</summary><ul><li><a href="/wiki/cs-basics/llm/">分类首页</a></li><li><a href="/wiki/cs-basics/llm/prefix-caching/">Prefix Caching 前缀缓存</a></li><li><a href="/wiki/cs-basics/llm/decode-infra/">Decode Infra 解码基础设施</a></li><li><a href="/wiki/cs-basics/llm/kv-cache-infra/">KV Cache Infra</a></li><li><a href="/wiki/cs-basics/llm/speculative-decoding/">推测解码</a></li><li><a href="/wiki/cs-basics/llm/distributed-inference-parallelism/">分布式推理并行</a></li><li><a href="/wiki/cs-basics/llm/rl-infra/">RL Infra 强化学习基础设施</a></li><li><a href="/wiki/cs-basics/llm/harness-infra/">Harness Infra</a></li><li><a href="/wiki/cs-basics/llm/dspark/">DSpark</a></li><li><a href="/wiki/cs-basics/llm/rsi/">RSI 递归自我改进</a></li><li><a href="/wiki/cs-basics/llm/jev-system-one/">Jev 与 System One</a></li><li><a href="/wiki/cs-basics/llm/lrm/">大型推理模型 LRM</a></li><li><a href="/wiki/cs-basics/llm/rlm/">递归语言模型 RLM</a></li><li><a href="/wiki/cs-basics/llm/dlm/">扩散语言模型 DLM</a></li><li><a href="/wiki/cs-basics/llm/llm-watermarking/">LLM 水印</a></li></ul></details></nav>
-<main><h1>如何构建一个电影院购票系统（Optiver 一面）</h1>
-<p class="meta">System Design · 面试题 · 来源：Optiver 一面原题。本页由 GPT Plus 与 Claude 双模型问答综合整理（2026-11-29），两边分歧与各自独到的点均有标注，原始对话链接见页脚「来源」。</p>
-<div class="note"><b>先立三条不变量（Claude 的开场框架，建议面试时先说出口）</b>：<br>
-<b>I1</b>：一个场次的一个座位，至多属于一张有效票——绝不超卖。<br>
-<b>I2</b>：收了钱，就必须给票或退款——绝不允许「扣款成功、无票无退款」。<br>
-<b>I3</b>：每次状态迁移都幂等、且由 CAS（比较并交换）守卫——重试、重复回调、进程崩溃都是常态，不是异常。</div>
+<main class="md-main" data-md-component="main">
+<div class="md-main__inner md-grid">
+<div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation">
+<div class="md-sidebar__scrollwrap">
+<div class="md-sidebar__inner">
+<nav aria-label="导航栏" class="md-nav md-nav--primary md-nav--lifted" data-md-level="0">
+<label class="md-nav__title" for="__drawer">
+<a aria-label="wtyang's wiki" class="md-nav__button md-logo" data-md-component="logo" href="/wiki/" title="wtyang's wiki"><img alt="" height="24" src="../../img/favicon.ico" style="width:24px;height:24px;max-width:2.4rem;max-height:2.4rem;object-fit:contain" width="24"/></a>
+    wtyang's wiki
+  </label>
+<div class="md-nav__source">
+<a class="md-source" data-md-component="source" href="https://github.com/antgwy/wiki" title="前往仓库">
+<div class="md-source__icon md-icon">
+<svg viewbox="0 0 448 512" xmlns="http://www.w3.org/2000/svg"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M439.55 236.05 244 40.45a28.87 28.87 0 0 0-40.81 0l-40.66 40.63 51.52 51.52c27.06-9.14 52.68 16.77 43.39 43.68l49.66 49.66c34.23-11.8 61.18 31 35.47 56.69-26.49 26.49-70.21-2.87-56-37.34L240.22 199v121.85c25.3 12.54 22.26 41.85 9.08 55a34.34 34.34 0 0 1-48.55 0c-17.57-17.6-11.07-46.91 11.25-56v-123c-20.8-8.51-24.6-30.74-18.64-45L142.57 101 8.45 235.14a28.86 28.86 0 0 0 0 40.81l195.61 195.6a28.86 28.86 0 0 0 40.8 0l194.69-194.69a28.86 28.86 0 0 0 0-40.81z"></path></svg>
+</div>
+<div class="md-source__repository">
+    antgwy/wiki
+  </div>
+</a>
+</div>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/">
+<span class="md-ellipsis">
+    Home
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input checked="" class="md-nav__toggle md-toggle" id="__nav_2" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+<span class="md-ellipsis">
+    CS Basics
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="true" aria-labelledby="__nav_2_label" class="md-nav" data-md-level="1">
+<label class="md-nav__title" for="__nav_2">
+<span class="md-nav__icon md-icon"></span>
+            CS Basics
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2_2" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2_2" id="__nav_2_2_label" tabindex="">
+<span class="md-ellipsis">
+    Operating System
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="true" aria-labelledby="__nav_2_2_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_2_2">
+<span class="md-nav__icon md-icon"></span>
+            Operating System
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/os/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
 
-<h2>1. 需求澄清</h2>
+
+<a class="md-nav__link" href="/wiki/cs-basics/os/process-thread/">
+<span class="md-ellipsis">
+    进程与线程
+  </span>
+</a>
+
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/os/virtual-memory/">
+<span class="md-ellipsis">
+    虚拟内存、分页与地址转换
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/os/concurrency/">
+<span class="md-ellipsis">
+    并发同步、条件等待与死锁
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/os/interview/">
+<span class="md-ellipsis">
+    面试题
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2_3" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2_3" id="__nav_2_3_label" tabindex="">
+<span class="md-ellipsis">
+    Computer Network
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_3_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_2_3">
+<span class="md-nav__icon md-icon"></span>
+            Computer Network
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/network/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/network/basic/">
+<span class="md-ellipsis">
+    基础知识
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/network/tcp-reliability/">
+<span class="md-ellipsis">
+    TCP 可靠传输、窗口与拥塞控制
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/network/http-tls/">
+<span class="md-ellipsis">
+    HTTP 语义、缓存与 TLS 安全连接
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/network/interview/">
+<span class="md-ellipsis">
+    面试题
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2_4" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2_4" id="__nav_2_4_label" tabindex="">
+<span class="md-ellipsis">
+    Machine Learning
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_4_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_2_4">
+<span class="md-nav__icon md-icon"></span>
+            Machine Learning
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/ML/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/ML/learning-framework/">
+<span class="md-ellipsis">
+    机器学习的问题、损失与优化
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/ML/generalization-evaluation/">
+<span class="md-ellipsis">
+    过拟合、数据切分与模型评估
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/ML/interview/">
+<span class="md-ellipsis">
+    面试题
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2_5" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2_5" id="__nav_2_5_label" tabindex="">
+<span class="md-ellipsis">
+    Database &amp; Storage
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_5_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_2_5">
+<span class="md-nav__icon md-icon"></span>
+            Database &amp; Storage
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/sql-basics.html">
+<span class="md-ellipsis">
+    关系模型与 SQL 基础
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/index-btree.html">
+<span class="md-ellipsis">
+    索引与 B+ 树
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/transactions-mvcc.html">
+<span class="md-ellipsis">
+    事务、隔离级别与 MVCC
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/locks-concurrency.html">
+<span class="md-ellipsis">
+    锁与并发控制
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/wal-recovery.html">
+<span class="md-ellipsis">
+    WAL 与崩溃恢复
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/redis-cache.html">
+<span class="md-ellipsis">
+    Redis 与缓存一致性
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/interview.html">
+<span class="md-ellipsis">
+    数据库面试题速查
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2_6" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2_6" id="__nav_2_6_label" tabindex="">
+<span class="md-ellipsis">
+    Data Structures &amp; Algorithms
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_6_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_2_6">
+<span class="md-nav__icon md-icon"></span>
+            Data Structures &amp; Algorithms
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/algorithms/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/algorithms/complexity-structures.html">
+<span class="md-ellipsis">
+    复杂度与基础结构（哈希表主干）
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/algorithms/trees-heaps.html">
+<span class="md-ellipsis">
+    树与堆
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/algorithms/sorting.html">
+<span class="md-ellipsis">
+    排序与选择
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/algorithms/dynamic-programming.html">
+<span class="md-ellipsis">
+    动态规划
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/algorithms/graphs-search.html">
+<span class="md-ellipsis">
+    图与搜索
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/algorithms/interview-patterns.html">
+<span class="md-ellipsis">
+    模式识别与高频题型（旗舰 · 速查）
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested md-nav__item--active">
+<input checked="" class="md-nav__toggle md-toggle" id="__nav_2_7" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2_7" id="__nav_2_7_label" tabindex="">
+<span class="md-ellipsis">
+    System Design
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_7_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_2_7">
+<span class="md-nav__icon md-icon"></span>
+            System Design
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/system-design/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active">
+<input class="md-nav__toggle md-toggle" id="__toc" type="checkbox"/><label class="md-nav__link md-nav__link--active" for="__toc"><span class="md-ellipsis">
+    如何构建一个电影院购票系统（Optiver 一面）
+  </span><span class="md-nav__icon md-icon"></span></label><a aria-current="page" class="md-nav__link md-nav__link--active" href="/wiki/system-design/cinema-booking/">
+<span class="md-ellipsis">
+    如何构建一个电影院购票系统（Optiver 一面）
+  </span>
+</a>
+<nav aria-label="目录" class="md-nav md-nav--secondary">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+<ul class="md-nav__list" data-md-scrollfix=""><li class="md-nav__item"><a class="md-nav__link" href="#1"><span class="md-ellipsis">1. 需求澄清</span></a><ul class="md-nav__list"><li class="md-nav__item"><a class="md-nav__link" href="#_1"><span class="md-ellipsis">功能需求</span></a></li><li class="md-nav__item"><a class="md-nav__link" href="#_2"><span class="md-ellipsis">非功能需求</span></a></li></ul></li><li class="md-nav__item"><a class="md-nav__link" href="#2"><span class="md-ellipsis">2. 容量估算</span></a><ul class="md-nav__list"><li class="md-nav__item"><a class="md-nav__link" href="#gpt"><span class="md-ellipsis">日常量（GPT 的假设与算法）</span></a></li><li class="md-nav__item"><a class="md-nav__link" href="#_3"><span class="md-ellipsis">热门影片开票峰值（单独算）</span></a></li></ul></li><li class="md-nav__item"><a class="md-nav__link" href="#3"><span class="md-ellipsis">3. 系统架构</span></a></li><li class="md-nav__item"><a class="md-nav__link" href="#4"><span class="md-ellipsis">4. 核心难点深挖</span></a><ul class="md-nav__list"><li class="md-nav__item"><a class="md-nav__link" href="#41"><span class="md-ellipsis">4.1 选座锁座防超卖</span></a></li><li class="md-nav__item"><a class="md-nav__link" href="#42"><span class="md-ellipsis">4.2 锁座超时释放与「支付瞬间锁刚好过期」</span></a></li><li class="md-nav__item"><a class="md-nav__link" href="#43"><span class="md-ellipsis">4.3 支付回调与订单状态机</span></a></li><li class="md-nav__item"><a class="md-nav__link" href="#44"><span class="md-ellipsis">4.4 热门场次：限流、排队与卸载</span></a></li><li class="md-nav__item"><a class="md-nav__link" href="#45"><span class="md-ellipsis">4.5 缓存一致性（场次余座）</span></a></li></ul></li><li class="md-nav__item"><a class="md-nav__link" href="#5"><span class="md-ellipsis">5. 数据库设计</span></a></li><li class="md-nav__item"><a class="md-nav__link" href="#6"><span class="md-ellipsis">6. 购票主流程时序</span></a></li><li class="md-nav__item"><a class="md-nav__link" href="#7-90"><span class="md-ellipsis">7. 面试追问、扣分点与 90 秒口述</span></a><ul class="md-nav__list"><li class="md-nav__item"><a class="md-nav__link" href="#optiver_1"><span class="md-ellipsis">Optiver 风格追问（交易公司视角）</span></a></li><li class="md-nav__item"><a class="md-nav__link" href="#_4"><span class="md-ellipsis">常见扣分点（两边合并）</span></a></li><li class="md-nav__item"><a class="md-nav__link" href="#90"><span class="md-ellipsis">90 秒口述提纲</span></a></li></ul></li></ul>
+</nav></li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2_8" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2_8" id="__nav_2_8_label" tabindex="">
+<span class="md-ellipsis">
+    LLM Systems &amp; Frontiers
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_8_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_2_8">
+<span class="md-nav__icon md-icon"></span>
+            LLM Systems &amp; Frontiers
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/prefix-caching/">
+<span class="md-ellipsis">
+    Prefix Caching 前缀缓存
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/decode-infra/">
+<span class="md-ellipsis">
+    Decode Infra 解码基础设施
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/kv-cache-infra/">
+<span class="md-ellipsis">
+    KV Cache Infra
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/speculative-decoding/">
+<span class="md-ellipsis">
+    推测解码
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/distributed-inference-parallelism/">
+<span class="md-ellipsis">
+    分布式推理并行
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/rl-infra/">
+<span class="md-ellipsis">
+    RL Infra 强化学习基础设施
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/harness-infra/">
+<span class="md-ellipsis">
+    Harness Infra
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/dspark/">
+<span class="md-ellipsis">
+    DSpark
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/rsi/">
+<span class="md-ellipsis">
+    RSI 递归自我改进
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/jev-system-one/">
+<span class="md-ellipsis">
+    Jev 与 System One
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/lrm/">
+<span class="md-ellipsis">
+    大型推理模型 LRM
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/rlm/">
+<span class="md-ellipsis">
+    递归语言模型 RLM
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/dlm/">
+<span class="md-ellipsis">
+    扩散语言模型 DLM
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/llm-watermarking/">
+<span class="md-ellipsis">
+    LLM 水印
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_3" type="checkbox"/>
+<label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+<span class="md-ellipsis">
+    Coding Languages
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_3_label" class="md-nav" data-md-level="1">
+<label class="md-nav__title" for="__nav_3">
+<span class="md-nav__icon md-icon"></span>
+            Coding Languages
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cpp/">
+<span class="md-ellipsis">
+    C++
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/java/">
+<span class="md-ellipsis">
+    Java
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_4" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+<span class="md-ellipsis">
+    Diffusion
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_4_label" class="md-nav" data-md-level="1">
+<label class="md-nav__title" for="__nav_4">
+<span class="md-nav__icon md-icon"></span>
+            Diffusion
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/diffusion/paper/guide/">
+<span class="md-ellipsis">
+    guide
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/diffusion/code/">
+<span class="md-ellipsis">
+    Code
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+<span class="md-ellipsis">
+    AI Engineering
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_label" class="md-nav" data-md-level="1">
+<label class="md-nav__title" for="__nav_5">
+<span class="md-nav__icon md-icon"></span>
+            AI Engineering
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/">
+<span class="md-ellipsis">
+    概览
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5_2" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5_2" id="__nav_5_2_label" tabindex="0">
+<span class="md-ellipsis">
+    LLM 基础
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_2_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_5_2">
+<span class="md-nav__icon md-icon"></span>
+            LLM 基础
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/">
+<span class="md-ellipsis">
+    索引
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/overview-and-taxonomy/">
+<span class="md-ellipsis">
+    概览与分类
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/tokenization-and-embeddings/">
+<span class="md-ellipsis">
+    分词与嵌入
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/attention/">
+<span class="md-ellipsis">
+    注意力机制
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/transformer-block/">
+<span class="md-ellipsis">
+    Transformer 模块
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/long-context-and-efficient-attention/">
+<span class="md-ellipsis">
+    长上下文与高效注意力
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/decoding-and-sampling/">
+<span class="md-ellipsis">
+    解码与采样
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/kv-cache-and-prefill/">
+<span class="md-ellipsis">
+    KV 缓存与预填充
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/quantization/">
+<span class="md-ellipsis">
+    P7a 量化
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/scaling-moe-and-model-families/">
+<span class="md-ellipsis">
+    缩放、MoE 与模型家族
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/training-and-alignment-algorithms/">
+<span class="md-ellipsis">
+    训练与对齐算法
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/fine-tuning/">
+<span class="md-ellipsis">
+    P9a 微调
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/on-policy-distillation/">
+<span class="md-ellipsis">
+    OPD 在策略知识蒸馏
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/opd-gkd/">
+<span class="md-ellipsis">
+    GKD（OPD 变种）
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/opd-minillm/">
+<span class="md-ellipsis">
+    MiniLLM（OPD 变种）
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/opd-distillm/">
+<span class="md-ellipsis">
+    DistiLLM（OPD 变种）
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/opd-opsd/">
+<span class="md-ellipsis">
+    OPSD（OPD 变种）
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/opd-sdpo/">
+<span class="md-ellipsis">
+    SDPO（OPD 变种）
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/opd-sdft/">
+<span class="md-ellipsis">
+    SDFT（OPD 变种）
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/opd-mopd/">
+<span class="md-ellipsis">
+    MOPD（OPD 变种）
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/opd-eopd/">
+<span class="md-ellipsis">
+    EOPD（OPD 变种）
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/opd-topk/">
+<span class="md-ellipsis">
+    Top-K OPD（OPD 变种）
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/opd-grpo-hybrid/">
+<span class="md-ellipsis">
+    OPD+GRPO / G-OPD（OPD 变种）
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/frontier-models-and-topics/">
+<span class="md-ellipsis">
+    前沿模型与话题
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/rag/">
+<span class="md-ellipsis">
+    P11 检索增强生成
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5_2_26" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5_2_26" id="__nav_5_2_26_label" tabindex="0">
+<span class="md-ellipsis">
+    P12 智能体
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_2_26_label" class="md-nav" data-md-level="3">
+<label class="md-nav__title" for="__nav_5_2_26">
+<span class="md-nav__icon md-icon"></span>
+            P12 智能体
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/agent/">
+<span class="md-ellipsis">
+    索引
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/agent/principles/">
+<span class="md-ellipsis">
+    决策闭环
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/agent/minimal-loop/">
+<span class="md-ellipsis">
+    最小循环与增量演进
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/agent/tool-schema/">
+<span class="md-ellipsis">
+    工具契约与函数调用
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/agent/mcp-integration/">
+<span class="md-ellipsis">
+    接入 MCP 工具
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/agent/tool-runtime/">
+<span class="md-ellipsis">
+    工具异常与恢复
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/agent/state-planning/">
+<span class="md-ellipsis">
+    状态、记忆与规划
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/agent/evaluation-safety/">
+<span class="md-ellipsis">
+    可观测性、评估与安全
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/agent/multi-agent/">
+<span class="md-ellipsis">
+    多智能体与架构选择
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/mcp/">
+<span class="md-ellipsis">
+    P13 模型上下文协议
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5_2_28" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5_2_28" id="__nav_5_2_28_label" tabindex="0">
+<span class="md-ellipsis">
+    场景排障
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_2_28_label" class="md-nav" data-md-level="3">
+<label class="md-nav__title" for="__nav_5_2_28">
+<span class="md-nav__icon md-icon"></span>
+            场景排障
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/scenarios/">
+<span class="md-ellipsis">
+    索引
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/scenarios/output-control-and-limits/">
+<span class="md-ellipsis">
+    输出控制与限制
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/scenarios/reliability-state-and-training/">
+<span class="md-ellipsis">
+    可靠性、状态与训练
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_6" type="checkbox"/>
+<label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+<span class="md-ellipsis">
+    Investing
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_6_label" class="md-nav" data-md-level="1">
+<label class="md-nav__title" for="__nav_6">
+<span class="md-nav__icon md-icon"></span>
+            Investing
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/">
+<span class="md-ellipsis">
+    概览
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_6_2" type="checkbox"/>
+<label class="md-nav__link" for="__nav_6_2" id="__nav_6_2_label" tabindex="0">
+<span class="md-ellipsis">
+    经典论文与理论
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_6_2_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_6_2">
+<span class="md-nav__icon md-icon"></span>
+            经典论文与理论
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/markowitz-capm.html">
+<span class="md-ellipsis">
+    均值方差配置与资产定价基线
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/prospect-ff3.html">
+<span class="md-ellipsis">
+    行为偏差和多因子解释
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_6_3" type="checkbox"/>
+<label class="md-nav__link" for="__nav_6_3" id="__nav_6_3_label" tabindex="0">
+<span class="md-ellipsis">
+    量化策略与回测
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_6_3_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_6_3">
+<span class="md-nav__icon md-icon"></span>
+            量化策略与回测
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/kaggle-momentum-review.html">
+<span class="md-ellipsis">
+    动量模型与安慰剂验收
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/quant-strategies-2020-2026.html">
+<span class="md-ellipsis">
+    现代策略和可复现证据
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/pyramid-v1.html">
+<span class="md-ellipsis">
+    建仓规则的预注册检验
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/gayed-lrs200.html">
+<span class="md-ellipsis">
+    均线轮动的成本与回测
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/defensive-legs.html">
+<span class="md-ellipsis">
+    防御资产选型与实证
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_6_4" type="checkbox"/>
+<label class="md-nav__link" for="__nav_6_4" id="__nav_6_4_label" tabindex="0">
+<span class="md-ellipsis">
+    趋势与行情分类
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_6_4_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_6_4">
+<span class="md-nav__icon md-icon"></span>
+            趋势与行情分类
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/dual-period-trend.html">
+<span class="md-ellipsis">
+    双周期趋势信号检验
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/regime-classification.html">
+<span class="md-ellipsis">
+    状态识别与样本外表现
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/trend-longshort-framework.html">
+<span class="md-ellipsis">
+    趋势多空规则和风控
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_6_5" type="checkbox"/>
+<label class="md-nav__link" for="__nav_6_5" id="__nav_6_5_label" tabindex="0">
+<span class="md-ellipsis">
+    行业研究
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_6_5_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_6_5">
+<span class="md-nav__icon md-icon"></span>
+            行业研究
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/abf-ccl-pcb.html">
+<span class="md-ellipsis">
+    供应链瓶颈与产业约束
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_6_6" type="checkbox"/>
+<label class="md-nav__link" for="__nav_6_6" id="__nav_6_6_label" tabindex="0">
+<span class="md-ellipsis">
+    宏观与市场
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_6_6_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_6_6">
+<span class="md-nav__icon md-icon"></span>
+            宏观与市场
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/fed-briefing-20261028.html">
+<span class="md-ellipsis">
+    政策事件与利率传导
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/midterm-sectors-2026.html">
+<span class="md-ellipsis">
+    选举情景与板块风险溢价
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/replicate-2018.html">
+<span class="md-ellipsis">
+    宏观路径类比与概率框架
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/spx-2026-12-10-selloff.html">
+<span class="md-ellipsis">
+    跨资产证据与市场回撤
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_6_7" type="checkbox"/>
+<label class="md-nav__link" for="__nav_6_7" id="__nav_6_7_label" tabindex="0">
+<span class="md-ellipsis">
+    个股研究
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_6_7_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_6_7">
+<span class="md-nav__icon md-icon"></span>
+            个股研究
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/intc-crash-case.html">
+<span class="md-ellipsis">
+    公司财报事件与跳空处置
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_6_8" type="checkbox"/>
+<label class="md-nav__link" for="__nav_6_8" id="__nav_6_8_label" tabindex="0">
+<span class="md-ellipsis">
+    投资体系
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_6_8_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_6_8">
+<span class="md-nav__icon md-icon"></span>
+            投资体系
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/value-investing-system.html">
+<span class="md-ellipsis">
+    估值、入场和组合流程
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/options/">
+<span class="md-ellipsis">
+    Options
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_8" type="checkbox"/>
+<label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="0">
+<span class="md-ellipsis">
+    Tools
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_8_label" class="md-nav" data-md-level="1">
+<label class="md-nav__title" for="__nav_8">
+<span class="md-nav__icon md-icon"></span>
+            Tools
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/tools/mkdocs/">
+<svg viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 2A10 10 0 0 0 2 12a10 10 0 0 0 10 10 10 10 0 0 0 10-10A10 10 0 0 0 12 2M7 9.5C7 8.7 7.7 8 8.5 8s1.5.7 1.5 1.5S9.3 11 8.5 11 7 10.3 7 9.5m5 7.73c-1.75 0-3.29-.73-4.19-1.81L9.23 14c.45.72 1.52 1.23 2.77 1.23s2.32-.51 2.77-1.23l1.42 1.42c-.9 1.08-2.44 1.81-4.19 1.81M15.5 11c-.8 0-1.5-.7-1.5-1.5S14.7 8 15.5 8s1.5.7 1.5 1.5-.7 1.5-1.5 1.5Z"></path></svg>
+<span class="md-ellipsis">
+    Mkdocs 使用
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_9" type="checkbox"/>
+<label class="md-nav__link" for="__nav_9" id="__nav_9_label" tabindex="0">
+<span class="md-ellipsis">
+    Misc
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_9_label" class="md-nav" data-md-level="1">
+<label class="md-nav__title" for="__nav_9">
+<span class="md-nav__icon md-icon"></span>
+            Misc
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/misc/anime/">
+<span class="md-ellipsis">
+    Anime
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/misc/game/">
+<span class="md-ellipsis">
+    Game
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/misc/interview/">
+<span class="md-ellipsis">
+    Interview
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/misc/music/">
+<span class="md-ellipsis">
+    Music
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</div>
+</div>
+</div>
+<div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc">
+<div class="md-sidebar__scrollwrap">
+<div class="md-sidebar__inner">
+<nav aria-label="目录" class="md-nav md-nav--secondary">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix=""><li class="md-nav__item"><a class="md-nav__link" href="#1"><span class="md-ellipsis">1. 需求澄清</span></a><ul class="md-nav__list"><li class="md-nav__item"><a class="md-nav__link" href="#_1"><span class="md-ellipsis">功能需求</span></a></li><li class="md-nav__item"><a class="md-nav__link" href="#_2"><span class="md-ellipsis">非功能需求</span></a></li></ul></li><li class="md-nav__item"><a class="md-nav__link" href="#2"><span class="md-ellipsis">2. 容量估算</span></a><ul class="md-nav__list"><li class="md-nav__item"><a class="md-nav__link" href="#gpt"><span class="md-ellipsis">日常量（GPT 的假设与算法）</span></a></li><li class="md-nav__item"><a class="md-nav__link" href="#_3"><span class="md-ellipsis">热门影片开票峰值（单独算）</span></a></li></ul></li><li class="md-nav__item"><a class="md-nav__link" href="#3"><span class="md-ellipsis">3. 系统架构</span></a></li><li class="md-nav__item"><a class="md-nav__link" href="#4"><span class="md-ellipsis">4. 核心难点深挖</span></a><ul class="md-nav__list"><li class="md-nav__item"><a class="md-nav__link" href="#41"><span class="md-ellipsis">4.1 选座锁座防超卖</span></a></li><li class="md-nav__item"><a class="md-nav__link" href="#42"><span class="md-ellipsis">4.2 锁座超时释放与「支付瞬间锁刚好过期」</span></a></li><li class="md-nav__item"><a class="md-nav__link" href="#43"><span class="md-ellipsis">4.3 支付回调与订单状态机</span></a></li><li class="md-nav__item"><a class="md-nav__link" href="#44"><span class="md-ellipsis">4.4 热门场次：限流、排队与卸载</span></a></li><li class="md-nav__item"><a class="md-nav__link" href="#45"><span class="md-ellipsis">4.5 缓存一致性（场次余座）</span></a></li></ul></li><li class="md-nav__item"><a class="md-nav__link" href="#5"><span class="md-ellipsis">5. 数据库设计</span></a></li><li class="md-nav__item"><a class="md-nav__link" href="#6"><span class="md-ellipsis">6. 购票主流程时序</span></a></li><li class="md-nav__item"><a class="md-nav__link" href="#7-90"><span class="md-ellipsis">7. 面试追问、扣分点与 90 秒口述</span></a><ul class="md-nav__list"><li class="md-nav__item"><a class="md-nav__link" href="#optiver_1"><span class="md-ellipsis">Optiver 风格追问（交易公司视角）</span></a></li><li class="md-nav__item"><a class="md-nav__link" href="#_4"><span class="md-ellipsis">常见扣分点（两边合并）</span></a></li><li class="md-nav__item"><a class="md-nav__link" href="#90"><span class="md-ellipsis">90 秒口述提纲</span></a></li></ul></li></ul>
+</nav>
+</div>
+</div>
+</div>
+<div class="md-content" data-md-component="content">
+<article class="md-content__inner md-typeset shell-content"><h1 id="page-title">如何构建一个电影院购票系统（Optiver 一面）</h1>
+<p class="meta">System Design · 面试题 · 来源：Optiver 一面原题。本页由 GPT Plus 与 Claude 双模型问答综合整理（2026-11-29），两边分歧与各自独到的点均有标注，原始对话链接见页脚「来源」。</p>
+<div class="note"><b>先立三条不变量（Claude 的开场框架，建议面试时先说出口）</b>：<br/>
+<b>I1</b>：一个场次的一个座位，至多属于一张有效票——绝不超卖。<br/>
+<b>I2</b>：收了钱，就必须给票或退款——绝不允许「扣款成功、无票无退款」。<br/>
+<b>I3</b>：每次状态迁移都幂等、且由 CAS（比较并交换）守卫——重试、重复回调、进程崩溃都是常态，不是异常。</div>
+<h2 id="1">1. 需求澄清</h2>
 <p>系统设计题的第一分不是画图，是提问。下面是两边共同认可的澄清清单；面试官不答时，要自己声明默认假设再往下走。</p>
-<table><tr><th style="width:26%">澄清问题</th><th style="width:37%">为什么重要</th><th>默认假设（自声明）</th></tr>
+<div aria-label="表格" class="shell-table-scroll" role="region" tabindex="0"><table><tr><th style="width:26%">澄清问题</th><th style="width:37%">为什么重要</th><th>默认假设（自声明）</th></tr>
 <tr><td>单连锁自营还是多商家平台？规模多大？</td><td>决定分片与对接方式</td><td>全国性连锁自营，约 2,000 家影院（GPT 的规模假设）</td></tr>
 <tr><td>选座购票还是通座（general admission）？</td><td>整个锁座问题只在选座制下存在</td><td>选座制</td></tr>
 <tr><td>影院柜台、第三方渠道是否也卖同一批座位？谁是库存的唯一事实源？</td><td>多渠道卖同一库存是超卖的经典来源</td><td>本平台持有库存，柜台走同一套 API</td></tr>
@@ -57,8 +1442,8 @@ header .md-logo{display:inline-flex;vertical-align:middle;margin-right:.65rem}
 <tr><td>预售窗口多长？热门片是否有固定开票时刻？</td><td>决定热点数据量与削峰设计</td><td>提前 14 天；热门片定点开票</td></tr>
 <tr><td>选座规则：是否禁止留单座（orphan seat）？无障碍座如何处理？</td><td>锁座接口要做校验</td><td>禁止留单座，锁座时校验</td></tr>
 <tr><td>一致性与可用性冲突时保哪个？</td><td>决定 CP/AP 的切分</td><td>座位与支付保一致（CP），浏览保可用（AP）</td></tr>
-</table>
-<h3>功能需求</h3>
+</table></div>
+<h3 id="_1">功能需求</h3>
 <ul>
 <li><b>查</b>：按城市 → 影院 → 影片 → 场次浏览筛选（日期、影厅格式、语言版本）；</li>
 <li><b>选座</b>：场次座位图，实时显示可选/已锁/已售与分座类价格；</li>
@@ -69,19 +1454,18 @@ header .md-logo{display:inline-flex;vertical-align:middle;margin-right:.65rem}
 <li><b>退改签</b>：截止时间前可退，座位回滚为可选；订单历史可查。</li>
 </ul>
 <p class="meta">范围外（除非面试官追问）：小食预订、推荐系统、影评、会员积分。</p>
-<h3>非功能需求</h3>
-<table><tr><th style="width:26%">指标</th><th>目标</th></tr>
+<h3 id="_2">非功能需求</h3>
+<div aria-label="表格" class="shell-table-scroll" role="region" tabindex="0"><table><tr><th style="width:26%">指标</th><th>目标</th></tr>
 <tr><td>超卖</td><td>零容忍（不变量 I1），靠约束兜底而不是靠「代码小心」</td></tr>
 <tr><td>可用性</td><td>浏览 99.95%；锁座/下单 99.9%；<b>支付回调端点 99.99%</b>——回调挂了最贵，因为钱的状态悬空（Claude）</td></tr>
 <tr><td>延迟（服务端 p99）</td><td>座位图 &lt;100ms；锁座 &lt;150ms；下单 &lt;300ms</td></tr>
 <tr><td>持久性</td><td>订单与支付 RPO=0（同城第二可用区同步复制），RTO &lt;2 分钟自动切换</td></tr>
 <tr><td>公平与防滥用</td><td>防黄牛机器人、防囤锁（锁了不买、占着茅坑）</td></tr>
-</table>
+</table></div>
 <p>两边都强调按操作切分一致性：影片/影院信息最终一致即可；座位图展示允许秒级陈旧；<b>真正的锁座决策必须强一致</b>；支付与订单是「本地不变量严格 + 跨服务最终收敛」。</p>
-
-<h2>2. 容量估算</h2>
-<h3>日常量（GPT 的假设与算法）</h3>
-<table><tr><th>参数</th><th>取值</th></tr>
+<h2 id="2">2. 容量估算</h2>
+<h3 id="gpt">日常量（GPT 的假设与算法）</h3>
+<div aria-label="表格" class="shell-table-scroll" role="region" tabindex="0"><table><tr><th>参数</th><th>取值</th></tr>
 <tr><td>影院 × 每院影厅 × 每厅座位</td><td>2,000 × 8 × 150</td></tr>
 <tr><td>每厅每天场次</td><td>5 场 → <b>80,000 场次/天</b></td></tr>
 <tr><td>座位库存</td><td>80,000 × 150 = <b>1,200 万座/天</b></td></tr>
@@ -89,99 +1473,98 @@ header .md-logo{display:inline-flex;vertical-align:middle;margin-right:.65rem}
 <tr><td>每单 2.4 座 → 订单</td><td><b>200 万单/天</b> ≈ 平均 23 单/秒，晚高峰（10×）≈ 230 单/秒</td></tr>
 <tr><td>读流量</td><td>500 万 DAU × 人均 30 次动态请求 ÷ 86,400 ≈ <b>1,700 QPS 平均、约 1.7 万 QPS 峰值</b>，其中 80–90% 应被 CDN 与缓存吸收</td></tr>
 <tr><td>存储</td><td>订单相关（订单+订单座位+支付+outbox，含索引约 3KB/单）≈ 6 GB/天、约 2 TB/年；场次座位行按场次日期分区，过期分区归档/删除</td></tr>
-</table>
+</table></div>
 <p>结论先行（Claude 的判断）：<b>日常量其实不大</b>，一台调好的关系型数据库主库就能扛几千简单 TPS。这道题真正的难点是<b>开票瞬间的脉冲</b>和<b>正确性</b>，不是平均吞吐——面试时把这句话说出来是加分项。</p>
-<h3>热门影片开票峰值（单独算）</h3>
-<table><tr><th>量</th><th>测算（GPT）</th></tr>
+<h3 id="_3">热门影片开票峰值（单独算）</h3>
+<div aria-label="表格" class="shell-table-scroll" role="region" tabindex="0"><table><tr><th>量</th><th>测算（GPT）</th></tr>
 <tr><td>涌入</td><td>100 万用户在开票后 60 秒内到达，首映场次共 30 万座</td></tr>
 <tr><td>动态读</td><td>100 万 × 人均 5 次 ÷ 60 ≈ <b>83,000 QPS</b></td></tr>
 <tr><td>锁座尝试</td><td>100 万 × 人均 3 次 ÷ 60 ≈ <b>50,000 次/秒</b>；按每单 2 座计，尝试座位数 100,000/秒</td></tr>
 <tr><td>注定成功</td><td>30 万座 ÷ 2 ≈ 15 万单——<b>尝试 : 成功 ≈ 20 : 1</b>，绝大多数请求必须快速失败，绝不能都打到库存数据库</td></tr>
-</table>
+</table></div>
 <div class="note"><b>真瓶颈在支付，不在数据库（Claude 的关键测算）</b>：假设 PSP 给商户的配额只有约 300 TPS。若候场用户约 40% 完成支付，候场室放行速率应 ≈ 300 ÷ 0.4 ≈ <b>750 人/秒</b>，100 万人要约 22 分钟才能放完——所以候场室的放行速率要按 PSP 能力定价，而不是按自己服务器能力。再用 Little 定律算锁的代价：并发锁座数 = 放行率 × 平均持有时长，热门场次把 TTL 从 8 分钟缩到 5 分钟，本质是在买库存周转率。</div>
-
-<h2>3. 系统架构</h2>
+<h2 id="3">3. 系统架构</h2>
 <figure>
-<svg viewBox="0 0 960 660" width="100%" role="img" aria-label="电影院购票系统架构图" style="background:var(--card);border:1px solid var(--bd);border-radius:8px">
-<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--acc)"/></marker></defs>
+<svg aria-label="电影院购票系统架构图" role="img" style="background:var(--card);border:1px solid var(--bd);border-radius:8px" viewbox="0 0 960 660" width="100%">
+<defs><marker id="ar" markerheight="7" markerwidth="7" orient="auto-start-reverse" refx="9" refy="5" viewbox="0 0 10 10"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--acc)"></path></marker></defs>
 <!-- client -->
-<rect x="380" y="14" width="200" height="42" rx="8" style="fill:var(--acc2);stroke:var(--acc)"/>
-<text x="480" y="41" text-anchor="middle" font-size="15" style="fill:var(--fg)">客户端（App / Web）</text>
+<rect height="42" rx="8" style="fill:var(--acc2);stroke:var(--acc)" width="200" x="380" y="14"></rect>
+<text font-size="15" style="fill:var(--fg)" text-anchor="middle" x="480" y="41">客户端（App / Web）</text>
 <!-- cdn -->
-<rect x="330" y="86" width="300" height="46" rx="8" style="fill:var(--bg);stroke:var(--acc)"/>
-<text x="480" y="106" text-anchor="middle" font-size="14" style="fill:var(--fg)">CDN / 边缘</text>
-<text x="480" y="124" text-anchor="middle" font-size="11" style="fill:var(--mut)">静态资源 · 影讯 JSON · 候场页 · WAF 防刷</text>
+<rect height="46" rx="8" style="fill:var(--bg);stroke:var(--acc)" width="300" x="330" y="86"></rect>
+<text font-size="14" style="fill:var(--fg)" text-anchor="middle" x="480" y="106">CDN / 边缘</text>
+<text font-size="11" style="fill:var(--mut)" text-anchor="middle" x="480" y="124">静态资源 · 影讯 JSON · 候场页 · WAF 防刷</text>
 <!-- lb + gw -->
-<rect x="120" y="162" width="300" height="46" rx="8" style="fill:var(--bg);stroke:var(--acc)"/>
-<text x="270" y="182" text-anchor="middle" font-size="14" style="fill:var(--fg)">负载均衡（L7）</text>
-<text x="270" y="200" text-anchor="middle" font-size="11" style="fill:var(--mut)">TLS 终止 · 健康检查</text>
-<rect x="540" y="162" width="300" height="46" rx="8" style="fill:var(--bg);stroke:var(--acc)"/>
-<text x="690" y="182" text-anchor="middle" font-size="14" style="fill:var(--fg)">API 网关</text>
-<text x="690" y="200" text-anchor="middle" font-size="11" style="fill:var(--mut)">鉴权 · 限流 · 入场令牌校验 · 路由</text>
+<rect height="46" rx="8" style="fill:var(--bg);stroke:var(--acc)" width="300" x="120" y="162"></rect>
+<text font-size="14" style="fill:var(--fg)" text-anchor="middle" x="270" y="182">负载均衡（L7）</text>
+<text font-size="11" style="fill:var(--mut)" text-anchor="middle" x="270" y="200">TLS 终止 · 健康检查</text>
+<rect height="46" rx="8" style="fill:var(--bg);stroke:var(--acc)" width="300" x="540" y="162"></rect>
+<text font-size="14" style="fill:var(--fg)" text-anchor="middle" x="690" y="182">API 网关</text>
+<text font-size="11" style="fill:var(--mut)" text-anchor="middle" x="690" y="200">鉴权 · 限流 · 入场令牌校验 · 路由</text>
 <!-- services -->
-<rect x="16" y="252" width="168" height="58" rx="8" style="fill:var(--bg);stroke:var(--acc)"/>
-<text x="100" y="278" text-anchor="middle" font-size="14" style="fill:var(--fg)">影讯 / 场次服务</text>
-<text x="100" y="297" text-anchor="middle" font-size="11" style="fill:var(--mut)">影院·影片·排片（读多写少）</text>
-<rect x="204" y="252" width="168" height="58" rx="8" style="fill:var(--acc2);stroke:var(--acc)"/>
-<text x="288" y="278" text-anchor="middle" font-size="14" style="fill:var(--fg)">座位库存服务</text>
-<text x="288" y="297" text-anchor="middle" font-size="11" style="fill:var(--mut)">座位状态机 · 锁座（热点路径）</text>
-<rect x="392" y="252" width="168" height="58" rx="8" style="fill:var(--bg);stroke:var(--acc)"/>
-<text x="476" y="278" text-anchor="middle" font-size="14" style="fill:var(--fg)">订单服务</text>
-<text x="476" y="297" text-anchor="middle" font-size="11" style="fill:var(--mut)">订单状态机 · 计价 · 优惠券</text>
-<rect x="580" y="252" width="168" height="58" rx="8" style="fill:var(--bg);stroke:var(--acc)"/>
-<text x="664" y="278" text-anchor="middle" font-size="14" style="fill:var(--fg)">支付服务</text>
-<text x="664" y="297" text-anchor="middle" font-size="11" style="fill:var(--mut)">回调验签 · 退款 · 对账（独立部署）</text>
-<rect x="768" y="252" width="176" height="58" rx="8" style="fill:var(--bg);stroke:var(--acc)"/>
-<text x="856" y="278" text-anchor="middle" font-size="14" style="fill:var(--fg)">票务 / 通知服务</text>
-<text x="856" y="297" text-anchor="middle" font-size="11" style="fill:var(--mut)">签名二维码 · 推送/短信/邮件</text>
+<rect height="58" rx="8" style="fill:var(--bg);stroke:var(--acc)" width="168" x="16" y="252"></rect>
+<text font-size="14" style="fill:var(--fg)" text-anchor="middle" x="100" y="278">影讯 / 场次服务</text>
+<text font-size="11" style="fill:var(--mut)" text-anchor="middle" x="100" y="297">影院·影片·排片（读多写少）</text>
+<rect height="58" rx="8" style="fill:var(--acc2);stroke:var(--acc)" width="168" x="204" y="252"></rect>
+<text font-size="14" style="fill:var(--fg)" text-anchor="middle" x="288" y="278">座位库存服务</text>
+<text font-size="11" style="fill:var(--mut)" text-anchor="middle" x="288" y="297">座位状态机 · 锁座（热点路径）</text>
+<rect height="58" rx="8" style="fill:var(--bg);stroke:var(--acc)" width="168" x="392" y="252"></rect>
+<text font-size="14" style="fill:var(--fg)" text-anchor="middle" x="476" y="278">订单服务</text>
+<text font-size="11" style="fill:var(--mut)" text-anchor="middle" x="476" y="297">订单状态机 · 计价 · 优惠券</text>
+<rect height="58" rx="8" style="fill:var(--bg);stroke:var(--acc)" width="168" x="580" y="252"></rect>
+<text font-size="14" style="fill:var(--fg)" text-anchor="middle" x="664" y="278">支付服务</text>
+<text font-size="11" style="fill:var(--mut)" text-anchor="middle" x="664" y="297">回调验签 · 退款 · 对账（独立部署）</text>
+<rect height="58" rx="8" style="fill:var(--bg);stroke:var(--acc)" width="176" x="768" y="252"></rect>
+<text font-size="14" style="fill:var(--fg)" text-anchor="middle" x="856" y="278">票务 / 通知服务</text>
+<text font-size="11" style="fill:var(--mut)" text-anchor="middle" x="856" y="297">签名二维码 · 推送/短信/邮件</text>
 <!-- data row -->
-<rect x="120" y="392" width="300" height="58" rx="8" style="fill:var(--bg);stroke:var(--acc)"/>
-<text x="270" y="418" text-anchor="middle" font-size="14" style="fill:var(--fg)">Redis</text>
-<text x="270" y="437" text-anchor="middle" font-size="11" style="fill:var(--mut)">座位图 · 锁座前置门 · 计数器 · 候场队列 · 限流</text>
-<rect x="470" y="392" width="330" height="58" rx="8" style="fill:var(--acc2);stroke:var(--acc)"/>
-<text x="635" y="418" text-anchor="middle" font-size="14" style="fill:var(--fg)">关系型数据库（事实源）</text>
-<text x="635" y="437" text-anchor="middle" font-size="11" style="fill:var(--mut)">按 showtime_id 分片 · 同城同步备库 · 唯一约束兜底</text>
-<rect x="120" y="500" width="300" height="52" rx="8" style="fill:var(--bg);stroke:var(--acc)"/>
-<text x="270" y="524" text-anchor="middle" font-size="14" style="fill:var(--fg)">消息队列（Kafka）</text>
-<text x="270" y="542" text-anchor="middle" font-size="11" style="fill:var(--mut)">Outbox 投递 · 通知/缓存更新/对账/统计</text>
-<rect x="470" y="500" width="330" height="52" rx="8" style="fill:var(--bg);stroke:var(--acc)"/>
-<text x="635" y="524" text-anchor="middle" font-size="14" style="fill:var(--fg)">支付网关 PSP（外部）</text>
-<text x="635" y="542" text-anchor="middle" font-size="11" style="fill:var(--mut)">下单支付 · 异步回调 · 主动查询 · 退款 · 日对账文件</text>
-<rect x="120" y="592" width="680" height="44" rx="8" style="fill:var(--bg);stroke:var(--mut)"/>
-<text x="460" y="611" text-anchor="middle" font-size="12" style="fill:var(--fg)">后台任务：锁超时清扫 · 待支付轮询查单 · 冲突退款补偿 · 票码修复 · T+1 对账</text>
-<text x="460" y="628" text-anchor="middle" font-size="11" style="fill:var(--mut)">全部经同一条幂等路径回写状态，不另开后门</text>
+<rect height="58" rx="8" style="fill:var(--bg);stroke:var(--acc)" width="300" x="120" y="392"></rect>
+<text font-size="14" style="fill:var(--fg)" text-anchor="middle" x="270" y="418">Redis</text>
+<text font-size="11" style="fill:var(--mut)" text-anchor="middle" x="270" y="437">座位图 · 锁座前置门 · 计数器 · 候场队列 · 限流</text>
+<rect height="58" rx="8" style="fill:var(--acc2);stroke:var(--acc)" width="330" x="470" y="392"></rect>
+<text font-size="14" style="fill:var(--fg)" text-anchor="middle" x="635" y="418">关系型数据库（事实源）</text>
+<text font-size="11" style="fill:var(--mut)" text-anchor="middle" x="635" y="437">按 showtime_id 分片 · 同城同步备库 · 唯一约束兜底</text>
+<rect height="52" rx="8" style="fill:var(--bg);stroke:var(--acc)" width="300" x="120" y="500"></rect>
+<text font-size="14" style="fill:var(--fg)" text-anchor="middle" x="270" y="524">消息队列（Kafka）</text>
+<text font-size="11" style="fill:var(--mut)" text-anchor="middle" x="270" y="542">Outbox 投递 · 通知/缓存更新/对账/统计</text>
+<rect height="52" rx="8" style="fill:var(--bg);stroke:var(--acc)" width="330" x="470" y="500"></rect>
+<text font-size="14" style="fill:var(--fg)" text-anchor="middle" x="635" y="524">支付网关 PSP（外部）</text>
+<text font-size="11" style="fill:var(--mut)" text-anchor="middle" x="635" y="542">下单支付 · 异步回调 · 主动查询 · 退款 · 日对账文件</text>
+<rect height="44" rx="8" style="fill:var(--bg);stroke:var(--mut)" width="680" x="120" y="592"></rect>
+<text font-size="12" style="fill:var(--fg)" text-anchor="middle" x="460" y="611">后台任务：锁超时清扫 · 待支付轮询查单 · 冲突退款补偿 · 票码修复 · T+1 对账</text>
+<text font-size="11" style="fill:var(--mut)" text-anchor="middle" x="460" y="628">全部经同一条幂等路径回写状态，不另开后门</text>
 <!-- arrows -->
-<line x1="480" y1="56" x2="480" y2="82" style="stroke:var(--acc)" marker-end="url(#ar)"/>
-<line x1="430" y1="132" x2="300" y2="158" style="stroke:var(--acc)" marker-end="url(#ar)"/>
-<line x1="530" y1="132" x2="660" y2="158" style="stroke:var(--acc)" marker-end="url(#ar)"/>
-<line x1="420" y1="185" x2="436" y2="185" style="stroke:var(--acc)" marker-end="url(#ar)"/>
-<text x="428" y="176" text-anchor="middle" font-size="10" style="fill:var(--mut)">转发</text>
-<line x1="690" y1="208" x2="690" y2="228" style="stroke:var(--acc)"/>
-<line x1="100" y1="228" x2="856" y2="228" style="stroke:var(--acc)"/>
-<line x1="100" y1="228" x2="100" y2="248" style="stroke:var(--acc)" marker-end="url(#ar)"/>
-<line x1="288" y1="228" x2="288" y2="248" style="stroke:var(--acc)" marker-end="url(#ar)"/>
-<line x1="476" y1="228" x2="476" y2="248" style="stroke:var(--acc)" marker-end="url(#ar)"/>
-<line x1="664" y1="228" x2="664" y2="248" style="stroke:var(--acc)" marker-end="url(#ar)"/>
-<line x1="856" y1="228" x2="856" y2="248" style="stroke:var(--acc)" marker-end="url(#ar)"/>
-<line x1="288" y1="310" x2="280" y2="388" style="stroke:var(--acc)" marker-end="url(#ar)"/>
-<text x="262" y="352" text-anchor="middle" font-size="10" style="fill:var(--mut)">Lua 锁座</text>
-<line x1="330" y1="310" x2="560" y2="388" style="stroke:var(--acc)" marker-end="url(#ar)"/>
-<text x="470" y="345" text-anchor="middle" font-size="10" style="fill:var(--mut)">条件 UPDATE（权威）</text>
-<line x1="476" y1="310" x2="600" y2="388" style="stroke:var(--acc)" marker-end="url(#ar)"/>
-<line x1="664" y1="310" x2="660" y2="388" style="stroke:var(--acc)" marker-end="url(#ar)"/>
-<line x1="100" y1="310" x2="200" y2="388" style="stroke:var(--acc)" marker-end="url(#ar)"/>
-<text x="118" y="352" text-anchor="middle" font-size="10" style="fill:var(--mut)">读缓存/只读副本</text>
-<line x1="664" y1="450" x2="664" y2="496" style="stroke:var(--acc)" marker-end="url(#ar)"/>
-<text x="700" y="476" text-anchor="middle" font-size="10" style="fill:var(--mut)">支付 / 回调 / 查询</text>
-<line x1="560" y1="450" x2="330" y2="496" style="stroke:var(--acc)" marker-end="url(#ar)"/>
-<text x="420" y="476" text-anchor="middle" font-size="10" style="fill:var(--mut)">Outbox → 事件</text>
-<line x1="420" y1="526" x2="800" y2="300" style="stroke:var(--acc);stroke-dasharray:5 4" marker-end="url(#ar)"/>
-<text x="800" y="420" text-anchor="middle" font-size="10" style="fill:var(--mut)">消费事件出票/通知</text>
-<line x1="460" y1="592" x2="600" y2="454" style="stroke:var(--mut);stroke-dasharray:5 4" marker-end="url(#ar)"/>
+<line marker-end="url(#ar)" style="stroke:var(--acc)" x1="480" x2="480" y1="56" y2="82"></line>
+<line marker-end="url(#ar)" style="stroke:var(--acc)" x1="430" x2="300" y1="132" y2="158"></line>
+<line marker-end="url(#ar)" style="stroke:var(--acc)" x1="530" x2="660" y1="132" y2="158"></line>
+<line marker-end="url(#ar)" style="stroke:var(--acc)" x1="420" x2="436" y1="185" y2="185"></line>
+<text font-size="10" style="fill:var(--mut)" text-anchor="middle" x="428" y="176">转发</text>
+<line style="stroke:var(--acc)" x1="690" x2="690" y1="208" y2="228"></line>
+<line style="stroke:var(--acc)" x1="100" x2="856" y1="228" y2="228"></line>
+<line marker-end="url(#ar)" style="stroke:var(--acc)" x1="100" x2="100" y1="228" y2="248"></line>
+<line marker-end="url(#ar)" style="stroke:var(--acc)" x1="288" x2="288" y1="228" y2="248"></line>
+<line marker-end="url(#ar)" style="stroke:var(--acc)" x1="476" x2="476" y1="228" y2="248"></line>
+<line marker-end="url(#ar)" style="stroke:var(--acc)" x1="664" x2="664" y1="228" y2="248"></line>
+<line marker-end="url(#ar)" style="stroke:var(--acc)" x1="856" x2="856" y1="228" y2="248"></line>
+<line marker-end="url(#ar)" style="stroke:var(--acc)" x1="288" x2="280" y1="310" y2="388"></line>
+<text font-size="10" style="fill:var(--mut)" text-anchor="middle" x="262" y="352">Lua 锁座</text>
+<line marker-end="url(#ar)" style="stroke:var(--acc)" x1="330" x2="560" y1="310" y2="388"></line>
+<text font-size="10" style="fill:var(--mut)" text-anchor="middle" x="470" y="345">条件 UPDATE（权威）</text>
+<line marker-end="url(#ar)" style="stroke:var(--acc)" x1="476" x2="600" y1="310" y2="388"></line>
+<line marker-end="url(#ar)" style="stroke:var(--acc)" x1="664" x2="660" y1="310" y2="388"></line>
+<line marker-end="url(#ar)" style="stroke:var(--acc)" x1="100" x2="200" y1="310" y2="388"></line>
+<text font-size="10" style="fill:var(--mut)" text-anchor="middle" x="118" y="352">读缓存/只读副本</text>
+<line marker-end="url(#ar)" style="stroke:var(--acc)" x1="664" x2="664" y1="450" y2="496"></line>
+<text font-size="10" style="fill:var(--mut)" text-anchor="middle" x="700" y="476">支付 / 回调 / 查询</text>
+<line marker-end="url(#ar)" style="stroke:var(--acc)" x1="560" x2="330" y1="450" y2="496"></line>
+<text font-size="10" style="fill:var(--mut)" text-anchor="middle" x="420" y="476">Outbox → 事件</text>
+<line marker-end="url(#ar)" style="stroke:var(--acc);stroke-dasharray:5 4" x1="420" x2="800" y1="526" y2="300"></line>
+<text font-size="10" style="fill:var(--mut)" text-anchor="middle" x="800" y="420">消费事件出票/通知</text>
+<line marker-end="url(#ar)" style="stroke:var(--mut);stroke-dasharray:5 4" x1="460" x2="600" y1="592" y2="454"></line>
 </svg>
 <figcaption>主购票链路：浏览走 CDN/缓存 → 座位图读 Redis → 锁座先过 Redis 前置门、再落数据库条件更新 → 下单与支付确认在同一分片内一个本地事务完成 → 副作用（出票、通知、对账）全部经 Outbox + 消息队列异步化。</figcaption>
 </figure>
-<table><tr><th style="width:20%">组件</th><th>职责与关键取舍</th></tr>
+<div aria-label="表格" class="shell-table-scroll" role="region" tabindex="0"><table><tr><th style="width:20%">组件</th><th>职责与关键取舍</th></tr>
 <tr><td>CDN</td><td>静态资源、影讯/场次 JSON（TTL 30–60 秒）、候场页。开票峰值 90% 以上的请求应止步于此。</td></tr>
 <tr><td>负载均衡 / API 网关</td><td>TLS 终止、鉴权、按用户/IP 令牌桶限流；热门场次校验签名入场令牌（无状态验签，不查库）；过载时按优先级卸载。</td></tr>
 <tr><td>影讯/场次服务</td><td>读多写少：只读副本 + 缓存 + 搜索索引；排片变更主动失效缓存。</td></tr>
@@ -192,11 +1575,10 @@ header .md-logo{display:inline-flex;vertical-align:middle;margin-right:.65rem}
 <tr><td>关系型数据库</td><td><b>唯一事实源</b>。按 <code>showtime_id</code> 哈希分片：一个座位、它的订单行与确认动作落在同一分片，一个本地 ACID 事务搞定（Claude 的关键设计，见 4.3）；同城同步备库保 RPO=0。</td></tr>
 <tr><td>Redis</td><td>锁座前置门、座位图、余座计数、限流、候场队列。<b>永远不是事实源</b>——它丢数据时系统变慢，但不能变错。</td></tr>
 <tr><td>消息队列</td><td>解耦副作用：至少一次投递 + 消费端幂等。</td></tr>
-</table>
+</table></div>
 <p class="meta">「我的订单」按 user 查与按 showtime 分片冲突怎么办（Claude）：异步维护一张 <code>user_order_index(user_id, created_at, order_id, shard)</code> 投影表即可，不要为了查询把订单改按 user 分片——那会让支付确认变成跨分片分布式事务。</p>
-
-<h2>4. 核心难点深挖</h2>
-<h3>4.1 选座锁座防超卖</h3>
+<h2 id="4">4. 核心难点深挖</h2>
+<h3 id="41">4.1 选座锁座防超卖</h3>
 <p><b>先讲清竞态（GPT 的 TOCTOU 例子）</b>：Alice 与 Bob 同时看中 A12 座。若实现是「先查状态、可选就更新」——两人都在对方更新前读到「可选」，于是都下单成功，同一座卖出两次。读得再快也没用，<b>检查与修改必须是一个原子动作</b>。</p>
 <p><b>座位状态机</b>（每个场次的每个座位一行）：</p>
 <pre>可选 AVAILABLE ──锁座──► 已锁定 LOCKED（持有者, 到期时间） ──支付确认──► 已售 SOLD
@@ -204,12 +1586,12 @@ header .md-logo{display:inline-flex;vertical-align:middle;margin-right:.65rem}
       └──── 释放 / 超时 / 取消 ◄──┘              截止前退款 ──────────────┘
 另有 BLOCKED（维修/留座，管理员专用）</pre>
 <p><b>四种机制的取舍（Claude 的对比表）</b>：</p>
-<table><tr><th>机制</th><th>性能</th><th>持久？</th><th>失效模式</th><th>正确定位</th></tr>
+<div aria-label="表格" class="shell-table-scroll" role="region" tabindex="0"><table><tr><th>机制</th><th>性能</th><th>持久？</th><th>失效模式</th><th>正确定位</th></tr>
 <tr><td>悲观锁 SELECT … FOR UPDATE</td><td>毫秒级，串行化竞争者</td><td>是</td><td>不能横跨用户思考时间（持锁等支付=灾难）；多座易死锁</td><td>只用于短事务内部，如「自动分配最佳连座」配合 SKIP LOCKED</td></tr>
 <tr><td>乐观锁 / CAS 条件更新 UPDATE … WHERE status='可选'</td><td>1–5ms，分片内约 5–10K/s</td><td>是</td><td>冲突即失败，高竞争下无效重试多，需要前置门分流</td><td><b>权威锁座</b></td></tr>
 <tr><td>数据库唯一约束（INSERT 冲突）</td><td>同上</td><td>是</td><td>过期行会占住键位直到清理；用异常做流程控制</td><td><b>售出时刻的最终兜底</b></td></tr>
 <tr><td>Redis SET NX / Lua</td><td>约 0.1ms，单节点 10 万+/s</td><td><b>否</b></td><td>异步复制 + 故障切换可丢已确认的锁、没有 fencing token，两人可能短暂「同锁一座」</td><td>前置门 / 挡板，只负责快速拒绝</td></tr>
-</table>
+</table></div>
 <p><b>权威锁座就一条 SQL</b>（多座全有或全无，同一事务；到期时间用数据库时钟，不用应用时钟）：</p>
 <pre>BEGIN;
 UPDATE showtime_seat
@@ -224,15 +1606,13 @@ UPDATE showtime_seat
 -- 影响行数 ≠ 请求座位数 → ROLLBACK（有座位被抢）；相等 → COMMIT</pre>
 <p>要点：<b>懒接管</b>让正确性不依赖清扫任务准时运行；Redis 前置门用一段 Lua 原子地「查全部座位无锁 → 全部上锁」（集群下用 hash tag 让同场次的键落同一槽），释放时必须验持有者再删，绝不能无脑 DEL 别人的锁。双写不一致的处理原则：Redis 成功、DB 失败 → 释放 Redis 锁（释放失败也有 TTL 自愈）；DB 成功、Redis 丢了 → DB 是对的，只是少了快速拒绝；Redis 说空、DB 说已占 → <b>以 DB 为准</b>，用户看到「座位刚被抢走」。</p>
 <p><b>最终防线</b>：<code>order_seat</code> 上对「已出票/已核销」状态的部分唯一索引 <code>UNIQUE(showtime_id, seat_id) WHERE status IN ('ISSUED','USED')</code>。哪怕锁座逻辑有 bug、发版发错、有人跑了管理脚本，两张有效票也不可能同时存在于一个座位——不变量 I1 由约束保证，而不是由代码自觉保证。MySQL 没有部分索引，可用生成列 <code>active_slot = IF(status IN ('ISSUED','USED'),1,NULL)</code> + 唯一键实现（NULL 不冲突）。</p>
-
-<h3>4.2 锁座超时释放与「支付瞬间锁刚好过期」</h3>
+<h3 id="42">4.2 锁座超时释放与「支付瞬间锁刚好过期」</h3>
 <ul>
 <li><b>过期机制</b>：DB 的 <code>lock_expires_at</code> 是权威，Redis TTL 只比它略长（+约 15 秒宽限）作优化；<b>绝不能依赖 Redis 键过期通知</b>（它是尽力而为、会丢的）。清扫任务每约 15 秒批量处理过期锁（SKIP LOCKED 多 worker），只负责整理座位图与计数——正确性已经由懒接管保证。TTL 加 ±10–20 秒抖动，防止同一秒锁的座位同一秒过期形成羊群。</li>
 <li><b>关单顺序</b>：订单过期前先调 PSP 关单接口；关单失败若是因为用户其实已付款，就按已支付处理——绝不能把已付款订单的座位放掉。</li>
 <li><b>竞态处理（Claude 的分层防御）</b>：原则一句话——<b>钱是事实，座位是主张；主张还在就认账，被人接管了就退款</b>。①预防：PSP 支付会话到期时间设为锁到期前 30 秒，用户点「支付」时允许一次性延长锁 +2 分钟（只许一次，防滥用）；②确认时只验持有者、不验时间：仍是本人锁定的座位哪怕刚过 TTL，只要没被别人接管，照常确认售出；③真冲突：订单进 PAID_SEAT_CONFLICT 状态，补偿任务自动幂等退款（refund_no 唯一）+ 致歉券，该状态比例超阈值要报警——说明 TTL 配置有问题。</li>
 </ul>
-
-<h3>4.3 支付回调与订单状态机</h3>
+<h3 id="43">4.3 支付回调与订单状态机</h3>
 <pre>待支付 PENDING_PAYMENT ─► 已支付 PAID ─► 已确认 CONFIRMED（已出票） ─► 退款中 REFUNDING ─► 已退款 REFUNDED
       │                        └─► 已付款座位冲突 PAID_SEAT_CONFLICT ─► REFUNDING
       ├─► 已过期 EXPIRED / 已取消 CANCELLED
@@ -244,23 +1624,21 @@ UPDATE showtime_seat
 <li><b>重复支付</b>：每次支付尝试独立 payment_no；发起新尝试前先关掉旧会话；已确认订单又收到一笔成功支付 → 自动退多收的那笔。</li>
 <li><b>绝不在数据库事务里调 PSP 接口</b>——跨网络调用会把行锁持有时间拉到不可控。</li>
 </ul>
-<table><tr><th style="width:22%">对账/补偿任务</th><th style="width:16%">频率</th><th>动作</th></tr>
+<div aria-label="表格" class="shell-table-scroll" role="region" tabindex="0"><table><tr><th style="width:22%">对账/补偿任务</th><th style="width:16%">频率</th><th>动作</th></tr>
 <tr><td>待支付轮询</td><td>每 30–60 秒</td><td>PENDING 超 2 分钟的支付主动查 PSP，结果走同一条幂等确认路径；指数退避</td></tr>
 <tr><td>订单过期</td><td>每 15 秒</td><td>先关 PSP 交易 → CAS 转 EXPIRED → 释放座位与计数</td></tr>
 <tr><td>冲突/退款 worker</td><td>常驻</td><td>处理 REFUNDING，refund_no 幂等、失败退避重试，最终进 REFUND_FAILED 人工队列</td></tr>
 <tr><td>票码修复</td><td>每分钟</td><td>座位 SOLD 但无有效票 → 补发</td></tr>
 <tr><td>日终对账</td><td>T+1</td><td>PSP 结算文件 vs 本地 payment 逐笔比对：对方成功我方待支付 → 补确认或退款；我方成功对方无 → 立即人工介入；金额不符 → 报警</td></tr>
-</table>
-
-<h3>4.4 热门场次：限流、排队与卸载</h3>
+</table></div>
+<h3 id="44">4.4 热门场次：限流、排队与卸载</h3>
 <ul>
 <li><b>边缘与用户级限流</b>：WAF + 机器人评分；预售要求登录 + 手机验证，首次锁座前可加验证码/工作量证明。Redis 令牌桶参考值：单 IP ≤20 请求/秒、单用户 ≤5 次锁座/分钟、<b>同时活跃锁 ≤2 个</b>、每单 ≤6 座——囤锁（黄牛把好座全锁死耗库存）靠活跃锁上限 + 热门场次短 TTL + 实名账号三件套压制。</li>
 <li><b>虚拟候场室</b>：开票最初约 60 秒用<b>随机排位（抽签）</b>而非到达顺序——严格先到先得奖励的是机器人和低延迟连接（Claude 的公平性观点）；之后 FIFO。队列用 Redis ZSET；放行控制器用 AIMD 自适应（PSP 成功率、DB p99、锁座成功率健康就加速，恶化就减半），起始速率按第 2 节的 PSP 测算定（约 750 人/秒）。放行发签名入场令牌（JWT/HMAC，10–15 分钟），网关无状态验签。候场页是 CDN 静态页，抖动间隔轮询；场次售罄立刻在候场室公示，别让队尾白等。</li>
 <li><b>负载卸载优先级</b>（从高到低保）：支付回调与进行中结账 ＞ 已放行用户的锁座与座位图 ＞ 非热门场次浏览 ＞ 推荐/影评等附加功能（先卸）。卸载回 503 + Retry-After；配合熔断、舱壁（热门场次专用 Redis 与连接池）、座位图重建 single-flight 合并；客户端指数退避 + 抖动，防重试风暴。</li>
 <li><b>另一种串行化思路（Claude）</b>：按 showtime_id 分区的单写者队列——写请求进 Kafka 同分区、单消费者顺序执行，天然无锁竞争、顺序确定；代价是结果变异步（轮询/推送）、故障切换要小心。可作为「10× 后怎么办」的进阶答案。</li>
 </ul>
-
-<h3>4.5 缓存一致性（场次余座）</h3>
+<h3 id="45">4.5 缓存一致性（场次余座）</h3>
 <p>原则：<b>缓存永远不参与购票决策</b>。缓存错几秒钟没关系，锁座决策错一次就是超卖。</p>
 <ul>
 <li>列表页只给区间桶（充足 / &lt;50 / &lt;10 / 售罄），允许 5–10 秒陈旧；精确余座只出现在座位图。</li>
@@ -269,9 +1647,8 @@ UPDATE showtime_seat
 <li>热点 key：一把 Redis 钥匙被 1 万+ QPS 打会打满单分片 CPU/网卡——加 200–500ms 进程内缓存 + 只读副本 + CDN 1 秒 TTL 快照（边缘合并请求把 1 万/秒压成约 1/秒）。座位图本身很小：150 座用 2 bit/座的位图只要约 40 字节。</li>
 <li>推送 vs 轮询：热门场次客户端带 ETag 每 2–3 秒轮询，或 SSE/WebSocket 推增量；百万级连接的推送成本要在面试里主动提。</li>
 </ul>
-
-<h2>5. 数据库设计</h2>
-<table><tr><th style="width:18%">表</th><th style="width:44%">关键字段</th><th>关键索引 / 约束</th></tr>
+<h2 id="5">5. 数据库设计</h2>
+<div aria-label="表格" class="shell-table-scroll" role="region" tabindex="0"><table><tr><th style="width:18%">表</th><th style="width:44%">关键字段</th><th>关键索引 / 约束</th></tr>
 <tr><td>cinema 影院</td><td>id, name, city_id, address, timezone, status</td><td>PK(id)</td></tr>
 <tr><td>hall 影厅</td><td>id, cinema_id, name, format（IMAX/普通）, seat_count</td><td>FK(cinema_id)</td></tr>
 <tr><td>seat 座位（静态）</td><td>id, hall_id, row_label, seat_no, x, y, seat_type（普通/情侣/无障碍）</td><td>UNIQUE(hall_id, row_label, seat_no)</td></tr>
@@ -285,30 +1662,29 @@ UPDATE showtime_seat
 <tr><td>refund 退款</td><td>id, order_id, payment_id, refund_no, amount_cents, status, reason</td><td>UNIQUE(refund_no)</td></tr>
 <tr><td>outbox 事件</td><td>id, aggregate_id, event_type, payload, created_at, published_at</td><td>与业务同事务写入</td></tr>
 <tr><td>user_order_index 订单投影</td><td>user_id, created_at, order_id, shard</td><td>异步维护，支撑「我的订单」</td></tr>
-</table>
+</table></div>
 <ul>
 <li>金额一律整数最小单位（分）+ 币种，绝不用浮点。</li>
 <li><code>showtime_seat</code> 在场次创建时物化（每场 150 行，成本可忽略），CAS 谓词因此简单稳定。</li>
 <li>分片键 = <code>showtime_id</code>：座位、订单行、支付确认同分片同事务；按 user 分片是常见错误答案（GPT 与 Claude 一致点名）。</li>
 </ul>
-
-<h2>6. 购票主流程时序</h2>
+<h2 id="6">6. 购票主流程时序</h2>
 <figure>
-<svg viewBox="0 0 960 92" width="100%" role="img" aria-label="购票主流程" style="background:var(--card);border:1px solid var(--bd);border-radius:8px">
-<defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--acc)"/></marker></defs>
-<rect x="6" y="24" width="118" height="44" rx="8" style="fill:var(--bg);stroke:var(--acc)"/><text x="65" y="51" text-anchor="middle" font-size="13" style="fill:var(--fg)">1 查场次</text>
-<rect x="146" y="24" width="118" height="44" rx="8" style="fill:var(--bg);stroke:var(--acc)"/><text x="205" y="51" text-anchor="middle" font-size="13" style="fill:var(--fg)">2 看座位图</text>
-<rect x="286" y="24" width="118" height="44" rx="8" style="fill:var(--acc2);stroke:var(--acc)"/><text x="345" y="51" text-anchor="middle" font-size="13" style="fill:var(--fg)">3 锁座</text>
-<rect x="426" y="24" width="118" height="44" rx="8" style="fill:var(--bg);stroke:var(--acc)"/><text x="485" y="51" text-anchor="middle" font-size="13" style="fill:var(--fg)">4 创建订单</text>
-<rect x="566" y="24" width="118" height="44" rx="8" style="fill:var(--bg);stroke:var(--acc)"/><text x="625" y="51" text-anchor="middle" font-size="13" style="fill:var(--fg)">5 支付</text>
-<rect x="706" y="24" width="118" height="44" rx="8" style="fill:var(--acc2);stroke:var(--acc)"/><text x="765" y="51" text-anchor="middle" font-size="13" style="fill:var(--fg)">6 回调确认</text>
-<rect x="846" y="24" width="108" height="44" rx="8" style="fill:var(--bg);stroke:var(--acc)"/><text x="900" y="51" text-anchor="middle" font-size="13" style="fill:var(--fg)">7 出票</text>
-<line x1="124" y1="46" x2="142" y2="46" style="stroke:var(--acc)" marker-end="url(#ar2)"/>
-<line x1="264" y1="46" x2="282" y2="46" style="stroke:var(--acc)" marker-end="url(#ar2)"/>
-<line x1="404" y1="46" x2="422" y2="46" style="stroke:var(--acc)" marker-end="url(#ar2)"/>
-<line x1="544" y1="46" x2="562" y2="46" style="stroke:var(--acc)" marker-end="url(#ar2)"/>
-<line x1="684" y1="46" x2="702" y2="46" style="stroke:var(--acc)" marker-end="url(#ar2)"/>
-<line x1="824" y1="46" x2="842" y2="46" style="stroke:var(--acc)" marker-end="url(#ar2)"/>
+<svg aria-label="购票主流程" role="img" style="background:var(--card);border:1px solid var(--bd);border-radius:8px" viewbox="0 0 960 92" width="100%">
+<defs><marker id="ar2" markerheight="7" markerwidth="7" orient="auto-start-reverse" refx="9" refy="5" viewbox="0 0 10 10"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--acc)"></path></marker></defs>
+<rect height="44" rx="8" style="fill:var(--bg);stroke:var(--acc)" width="118" x="6" y="24"></rect><text font-size="13" style="fill:var(--fg)" text-anchor="middle" x="65" y="51">1 查场次</text>
+<rect height="44" rx="8" style="fill:var(--bg);stroke:var(--acc)" width="118" x="146" y="24"></rect><text font-size="13" style="fill:var(--fg)" text-anchor="middle" x="205" y="51">2 看座位图</text>
+<rect height="44" rx="8" style="fill:var(--acc2);stroke:var(--acc)" width="118" x="286" y="24"></rect><text font-size="13" style="fill:var(--fg)" text-anchor="middle" x="345" y="51">3 锁座</text>
+<rect height="44" rx="8" style="fill:var(--bg);stroke:var(--acc)" width="118" x="426" y="24"></rect><text font-size="13" style="fill:var(--fg)" text-anchor="middle" x="485" y="51">4 创建订单</text>
+<rect height="44" rx="8" style="fill:var(--bg);stroke:var(--acc)" width="118" x="566" y="24"></rect><text font-size="13" style="fill:var(--fg)" text-anchor="middle" x="625" y="51">5 支付</text>
+<rect height="44" rx="8" style="fill:var(--acc2);stroke:var(--acc)" width="118" x="706" y="24"></rect><text font-size="13" style="fill:var(--fg)" text-anchor="middle" x="765" y="51">6 回调确认</text>
+<rect height="44" rx="8" style="fill:var(--bg);stroke:var(--acc)" width="108" x="846" y="24"></rect><text font-size="13" style="fill:var(--fg)" text-anchor="middle" x="900" y="51">7 出票</text>
+<line marker-end="url(#ar2)" style="stroke:var(--acc)" x1="124" x2="142" y1="46" y2="46"></line>
+<line marker-end="url(#ar2)" style="stroke:var(--acc)" x1="264" x2="282" y1="46" y2="46"></line>
+<line marker-end="url(#ar2)" style="stroke:var(--acc)" x1="404" x2="422" y1="46" y2="46"></line>
+<line marker-end="url(#ar2)" style="stroke:var(--acc)" x1="544" x2="562" y1="46" y2="46"></line>
+<line marker-end="url(#ar2)" style="stroke:var(--acc)" x1="684" x2="702" y1="46" y2="46"></line>
+<line marker-end="url(#ar2)" style="stroke:var(--acc)" x1="824" x2="842" y1="46" y2="46"></line>
 </svg>
 </figure>
 <ol>
@@ -321,9 +1697,8 @@ UPDATE showtime_seat
 <li><b>出票</b>：票务服务消费 Outbox 事件，生成签名二维码载荷（ticket_id | showtime_id | seat_id | exp | HMAC/Ed25519 签名，只存 nonce/哈希不存图），推送/短信/邮件送达。入场时扫码先离线验签，再在线核销：<code>UPDATE order_seat SET status='USED' WHERE id=? AND status='ISSUED'</code>，第二次扫影响行数 0、拒绝入场。</li>
 </ol>
 <p class="meta">失败路径：放弃/超时 → 订单 EXPIRED、座位释放；付款后座位冲突 → 自动退款；截止前退票 → REFUNDING、票作废、座位回可选、发缓存变更事件。</p>
-
-<h2>7. 面试追问、扣分点与 90 秒口述</h2>
-<h3>Optiver 风格追问（交易公司视角）</h3>
+<h2 id="7-90">7. 面试追问、扣分点与 90 秒口述</h2>
+<h3 id="optiver_1">Optiver 风格追问（交易公司视角）</h3>
 <ul>
 <li><b>一致性 vs 延迟怎么切？</b>按「错了要赔多少钱」切：座位/订单/支付是 CP（单主分片 + 同城同步复制，+1–3ms 换 RPO=0）；浏览、计数、座位图展示是 AP（副本与缓存，有界陈旧）。绝不做跨区同步写。锁座路径 p99 预算：边缘到网关约 20ms + Redis Lua 约 1ms + DB 条件更新含同步提交约 5ms + 应用约 10ms，远低于 100ms。盯 p99/p99.9 而不是均值；写请求不做对冲，幂等读可以。</li>
 <li><b>峰值削峰？</b>候场室按 PSP 能力定价放行、热门场次短 TTL、开票前预热缓存/连接池；进阶是按场次单写者串行化（Claude）。</li>
@@ -331,7 +1706,7 @@ UPDATE showtime_seat
 <li><b>10 倍规模先坏什么？</b>（Claude 的顺序）①热点缓存 key/边缘扇出；②PSP 配额（外部上限才是真天花板，应对是多 PSP 路由 + 更紧的放行）；③DB 连接风暴与 fsync 速率（连接池 PgBouncer、加分片）；④TTL 同步过期与重试风暴（抖动 + 退避）；⑤Outbox/通知积压（消费扩容 + 出票优先通道）；⑥单个热门场次的热分片（已标记的热门场次给专用分片）。</li>
 <li><b>还能怎么压延迟？</b>一次操作一个往返（一把 Lua 锁全部座位、一条 UPDATE 改全部座位，不逐座循环）；库存服务与 Redis 同可用区；连接长连与流水线、HTTP/2/3、紧凑编码（位图/protobuf）；热路径不同步打日志、关注 GC 停顿与尾延迟。极端版（Claude）：LMAX 式内存单线程座位分配器 + 复制日志（事件溯源），微秒级决策、无锁竞争——代价是故障切换与状态恢复复杂，只在被问「比数据库还能更低吗」时提。</li>
 </ul>
-<h3>常见扣分点（两边合并）</h3>
+<h3 id="_4">常见扣分点（两边合并）</h3>
 <ul>
 <li>不澄清、不估算，上来就画框图；</li>
 <li>把 Redis 当事实源，或把 Redlock 当成解决故障切换丢锁的银弹；</li>
@@ -342,21 +1717,56 @@ UPDATE showtime_seat
 <li>按 user_id 分片导致确认跨分片；只会说「加机器水平扩展」，没有热点 key/热行/PSP 配额分析；把 DB 写 QPS 高估 100 倍也很减分；</li>
 <li>完全不提退款、对账、黄牛与囤锁；过度设计（同步锁座路径里塞 Kafka、每张表一个微服务）；全程不说取舍。</li>
 </ul>
-<h3>90 秒口述提纲</h3>
-<div class="note">「先澄清：选座制、锁 8 分钟、每单 ≤6 座、第三方支付。不可谈判的是两条：绝不超卖、收钱必给票或退款。量级上日常不大——约 200 万单/天、峰值两百多单/秒；但热门片开票是 100 万人一分钟涌入，尝试与成功约 20:1，真瓶颈是支付渠道约 300 TPS 的配额和热点 key，不是数据库。<br>
-架构：CDN + 网关在前，影讯服务管缓存读，座位库存、订单、支付三个服务在中，关系型数据库按场次分片做事实源，Redis 做锁座前置门和座位图，Outbox + Kafka 管通知与对账。<br>
-核心是座位状态机：可选 → 锁定（带 TTL）→ 已售。防御分三层：Redis Lua 原子锁全部座位、微秒级拒绝大多数失败者；权威在数据库一条条件更新——状态可选或锁已过期才可改，并校验影响行数；最终防线是已出票座位的部分唯一索引，bug 也卖不出两张票。<br>
-支付：PSP 会话比锁先过期 30 秒；回调验签、按事件 ID 去重，一个事务里同时置支付成功、座位已售、出票并写 Outbox；付款后座位真被抢走就自动退款；轮询查单 + T+1 对账兜底。<br>
+<h3 id="90">90 秒口述提纲</h3>
+<div class="note">「先澄清：选座制、锁 8 分钟、每单 ≤6 座、第三方支付。不可谈判的是两条：绝不超卖、收钱必给票或退款。量级上日常不大——约 200 万单/天、峰值两百多单/秒；但热门片开票是 100 万人一分钟涌入，尝试与成功约 20:1，真瓶颈是支付渠道约 300 TPS 的配额和热点 key，不是数据库。<br/>
+架构：CDN + 网关在前，影讯服务管缓存读，座位库存、订单、支付三个服务在中，关系型数据库按场次分片做事实源，Redis 做锁座前置门和座位图，Outbox + Kafka 管通知与对账。<br/>
+核心是座位状态机：可选 → 锁定（带 TTL）→ 已售。防御分三层：Redis Lua 原子锁全部座位、微秒级拒绝大多数失败者；权威在数据库一条条件更新——状态可选或锁已过期才可改，并校验影响行数；最终防线是已出票座位的部分唯一索引，bug 也卖不出两张票。<br/>
+支付：PSP 会话比锁先过期 30 秒；回调验签、按事件 ID 去重，一个事务里同时置支付成功、座位已售、出票并写 Outbox；付款后座位真被抢走就自动退款；轮询查单 + T+1 对账兜底。<br/>
 热门场次：虚拟候场室按支付能力放行（约 750 人/秒），活跃锁上限防囤票，负载按优先级卸载。10 倍规模先坏的是热点缓存 key 和 PSP 配额，分别用 CDN 快照 + 进程内缓存、多 PSP 路由解决。」</div>
-
 <div class="src"><b>来源（AI 生成内容，附原始链接以便核对）</b>
 <p>本页正文基于 2026-11-29 在 InstaBox 机内向两个模型就同一道题（英文提问）的问答综合整理，架构图与时序图为本站根据两边回答绘制：</p>
 <ul>
-<li>GPT Plus 原始对话（实际模型：<b>GPT-6.2</b>，机内界面选定）：<a href="https://chatgpt.com/c/6b0c05cd-c3b4-83e9-820e-2aef9c47b353" target="_blank" rel="noopener">chatgpt.com/c/6b0c05cd-c3b4-83e9-820e-2aef9c47b353</a>——日常量估算、开票峰值 20:1、TOCTOU 竞态例子主要出自此答。</li>
-<li>Claude 原始对话（实际模型：<b>Claude Sonnet 5.5 High</b>，Free 账号）：<a href="https://claude.ai/chat/05f7d45f-6a5d-42ea-bbad-93d2d2b7f6c4" target="_blank" rel="noopener">claude.ai/chat/05f7d45f-6a5d-42ea-bbad-93d2d2b7f6c4</a>——三条不变量、四机制对比表、PSP 瓶颈测算、支付竞态分层防御、对账任务表、10× 先坏清单主要出自此答。</li>
+<li>GPT Plus 原始对话（实际模型：<b>GPT-6.2</b>，机内界面选定）：<a href="https://chatgpt.com/c/6b0c05cd-c3b4-83e9-820e-2aef9c47b353" rel="noopener" target="_blank">chatgpt.com/c/6b0c05cd-c3b4-83e9-820e-2aef9c47b353</a>——日常量估算、开票峰值 20:1、TOCTOU 竞态例子主要出自此答。</li>
+<li>Claude 原始对话（实际模型：<b>Claude Sonnet 5.5 High</b>，Free 账号）：<a href="https://claude.ai/chat/05f7d45f-6a5d-42ea-bbad-93d2d2b7f6c4" rel="noopener" target="_blank">claude.ai/chat/05f7d45f-6a5d-42ea-bbad-93d2d2b7f6c4</a>——三条不变量、四机制对比表、PSP 瓶颈测算、支付竞态分层防御、对账任务表、10× 先坏清单主要出自此答。</li>
 </ul>
 <p>两边规模假设不同（GPT 按 2,000 家影院、Claude 按 1,000 家）：本页日常量采用 GPT 的假设，峰值瓶颈分析采用 Claude 的 PSP 测算，均已在正文注明出处。文中以（GPT）/（Claude）标注的为单边独到观点，其余为两边共识的合并表述。</p>
 </div>
 <p><span class="tag">System Design</span><span class="tag">面试</span><span class="tag">高并发</span><span class="tag">分布式一致性</span></p>
 <footer>System Design · 电影院购票系统（Optiver 一面）。返回 <a href="../../sections/system-design.html">System Design</a> · <a href="../../sections/">分类总览</a>。本站页面路径保持稳定，本页为新增内容。</footer>
-</main><!--agw:foot--><nav class="agw agw-foot" aria-label="全站导航（页脚）"><a href="/">主页</a><a href="/blog/">博客</a><a href="/note/">笔记</a><a href="/wiki/">知识库</a></nav><!--/agw:foot--></body></html>
+</article>
+</div>
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+</div>
+<button class="md-top md-icon" data-md-component="top" hidden="" type="button">
+<svg viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12Z"></path></svg>
+  回到页面顶部
+</button>
+</main>
+<footer class="md-footer"><nav aria-label="上下篇" class="md-footer__inner md-grid"><a class="md-footer__link md-footer__link--prev" href="/wiki/system-design/" rel="prev"><span aria-hidden="true" class="md-footer__button md-icon">←</span><div class="md-footer__title"><span class="md-footer__direction">上一页</span><div class="md-ellipsis">分类首页</div></div></a><a class="md-footer__link md-footer__link--next" href="/wiki/cs-basics/llm/" rel="next"><div class="md-footer__title"><span class="md-footer__direction">下一页</span><div class="md-ellipsis">分类首页</div></div><span aria-hidden="true" class="md-footer__button md-icon">→</span></a></nav>
+<div class="md-footer-meta md-typeset">
+<div class="md-footer-meta__inner md-grid">
+<div class="md-copyright">
+
+
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" rel="noopener" target="_blank">
+      Material for MkDocs
+    </a>
+</div>
+<div class="md-social">
+<a class="md-social__link" href="https://github.com/antgwy" rel="noopener" target="_blank" title="github.com">
+<svg viewbox="0 0 496 512" xmlns="http://www.w3.org/2000/svg"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"></path></svg>
+</a>
+</div>
+</div>
+</div>
+</footer>
+</div>
+<div class="md-dialog" data-md-component="dialog">
+<div class="md-dialog__inner md-typeset"></div>
+</div>
+<script id="__config" type="application/json">{"base": "/wiki/", "features": ["navigation.tracking", "navigation.tabs", "navigation.top"], "search": "../../assets/javascripts/workers/search.b8dbb3d2.min.js", "translations": {"clipboard.copied": "已复制", "clipboard.copy": "复制", "search.result.more.one": "在该页上还有 1 个符合条件的结果", "search.result.more.other": "在该页上还有 # 个符合条件的结果", "search.result.none": "没有找到符合条件的结果", "search.result.one": "找到 1 个符合条件的结果", "search.result.other": "# 个符合条件的结果", "search.result.placeholder": "键入以开始搜索", "search.result.term.missing": "缺少", "select.version": "选择当前版本"}}</script>
+<script src="../../assets/javascripts/bundle.fe8b6f2b.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<!--agw:foot--><nav aria-label="全站导航（页脚）" class="agw agw-foot"><a href="/">主页</a><a href="/blog/">博客</a><a href="/note/">笔记</a><a href="/wiki/">知识库</a></nav><!--/agw:foot--></body>
+</html>
