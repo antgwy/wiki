@@ -1475,8 +1475,70 @@ S=\sum_jjp_j,\quad D=\sum_jp_j|j-m|,\quad C_{\rm score}=1-D/D_{\rm unif}
 </tr>
 </tbody>
 </table>
-<p>延迟假定快慢分别为 0.35 与 4 秒，平均 1.15 秒。80% 自动接受部分准确率 96%，回退部分 99%，合计 96.6%。均为演算，标价亦未单独核验。</p>
+<p>快路径耗时 0.35 秒，回退追加 4 秒。固定自动接受组正确率为 96%、回退组为 99%。每个请求先走快路径，平均单次成本为 <span class="arithmatex">\(\mathbb E[C]=C_1+(1-q)C_2\)</span>，其中 <span class="arithmatex">\(C_1\)</span> 为快路径成本，<span class="arithmatex">\(C_2\)</span> 为回退的追加成本。</p>
+<p><strong>自动接受比例变化的影响</strong></p>
+<table>
+<thead>
+<tr>
+<th>自动接受率 <span class="arithmatex">\(q\)</span></th>
+<th style="text-align: right;">平均单次成本（美元）</th>
+<th style="text-align: right;">每千次成本（美元）</th>
+<th style="text-align: right;">平均延迟（秒）</th>
+<th style="text-align: right;">总体正确率</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0%</td>
+<td style="text-align: right;">0.0040315</td>
+<td style="text-align: right;">4.0315</td>
+<td style="text-align: right;">4.35</td>
+<td style="text-align: right;">99.0%</td>
+</tr>
+<tr>
+<td>20%</td>
+<td style="text-align: right;">0.0032315</td>
+<td style="text-align: right;">3.2315</td>
+<td style="text-align: right;">3.55</td>
+<td style="text-align: right;">98.4%</td>
+</tr>
+<tr>
+<td>50%</td>
+<td style="text-align: right;">0.0020315</td>
+<td style="text-align: right;">2.0315</td>
+<td style="text-align: right;">2.35</td>
+<td style="text-align: right;">97.5%</td>
+</tr>
+<tr>
+<td>80%</td>
+<td style="text-align: right;">0.0008315</td>
+<td style="text-align: right;">0.8315</td>
+<td style="text-align: right;">1.15</td>
+<td style="text-align: right;">96.6%</td>
+</tr>
+<tr>
+<td>90%</td>
+<td style="text-align: right;">0.0004315</td>
+<td style="text-align: right;">0.4315</td>
+<td style="text-align: right;">0.75</td>
+<td style="text-align: right;">96.3%</td>
+</tr>
+<tr>
+<td>100%</td>
+<td style="text-align: right;">0.0000315</td>
+<td style="text-align: right;">0.0315</td>
+<td style="text-align: right;">0.35</td>
+<td style="text-align: right;">96.0%</td>
+</tr>
+</tbody>
+</table>
+<p>表中 0% 仍执行快路径。以直接调用慢模型的 4 秒和单次 0.004 美元为基准，80% 接受率的级联在这一演算中减少 71.25% 的平均延迟和约 79.21% 的调用成本，总体正确率低 2.4 个百分点。标价未单独核验，表内数字均为教学演算。</p>
+<p>实际调节阈值 <span class="arithmatex">\(\tau\)</span> 会改变两组的样本构成。应在验证集上逐阈值重测覆盖率和两组条件正确率，绘制风险—覆盖率曲线，并另外评估完整级联的正确率、成本和尾延迟。</p>
+<div class="arithmatex">\[
+A(\tau)=q(\tau)A_f(\tau)+[1-q(\tau)]A_s(\tau)
+\]</div>
 <h2 id="_8">系统设计与权衡</h2>
+<p>以退款为例，状态构建器从消息和订单中提取必要证据，问题构建器定义 Choice 或 Noul 的任务和候选，快模型返回概率。确定性策略层依据概率、规则、权限和风险选择接受、回退、拒绝或转人工。慢模型处理疑难语义判断或验证；代码检查退款资格并控制实际资金操作。</p>
 <h3 id="_9">设计轴</h3>
 <table>
 <thead>
@@ -1487,23 +1549,34 @@ S=\sum_jjp_j,\quad D=\sum_jp_j|j-m|,\quad C_{\rm score}=1-D/D_{\rm unif}
 </thead>
 <tbody>
 <tr>
-<td>接口</td>
-<td>用批量结构化判断减少重复状态处理、串行解码和网络往返。</td>
+<td>候选与状态</td>
+<td>标签尽量清晰、互斥，证据只保留必要部分；已有稳定标签和标注数据时，将专用分类器作为基线。</td>
 </tr>
 <tr>
-<td>覆盖与风险</td>
-<td>阈值决定自动化覆盖率，需按难度和类别观察接受组与回退组准确率。</td>
+<td>批量问题</td>
+<td>共享状态可减少重复输入和网络往返；对比单问、批问和问题顺序，实测质量与尾延迟。</td>
 </tr>
 <tr>
-<td>评分语义</td>
-<td>有序等级可取期望；无序标签用 Choice，以免人为引入距离。</td>
+<td>阈值与回退</td>
+<td>按业务损失设阈值，回退预算按质量增益调节，高风险请求可转人工。</td>
 </tr>
 <tr>
-<td>实现证据</td>
-<td>素材称 RLCD 强调校准，公开材料不足以还原奖励函数、训练流程或注意力共享机制。</td>
+<td>容量</td>
+<td>分别监控请求率、token 吞吐、排队、限流和慢路径耗时；慢路径到达率随回退率升高。</td>
+</tr>
+<tr>
+<td>版本</td>
+<td>固定模型版本，更新前用同一数据与模板重测准确率、校准和尾延迟。</td>
 </tr>
 </tbody>
 </table>
+<p>若 <span class="arithmatex">\(p\)</span> 是动作正确的校准概率，<span class="arithmatex">\(L_{\rm FP}\)</span> 和 <span class="arithmatex">\(L_{\rm FN}\)</span> 分别为误执行和误拒绝的损失，正确决策的损失为零，则仅在执行的期望损失低于拒绝时执行。</p>
+<div class="arithmatex">\[
+(1-p)L_{\rm FP}&lt;pL_{\rm FN}
+\quad\Longleftrightarrow\quad
+p&gt;\frac{L_{\rm FP}}{L_{\rm FP}+L_{\rm FN}}
+\]</div>
+<p>误执行损失是误拒绝的 99 倍时，阈值为 0.99。有查询或人工复核选项时，还要比较这些动作的期望损失。训练侧蒸馏可借慢模型的结果改善快模型，部署侧级联则在运行时将部分请求交给慢路径，两者可以结合。</p>
 <h2 id="_10">失败模式与诊断</h2>
 <h3 id="_11">从现象到定位</h3>
 <table>
@@ -1515,62 +1588,75 @@ S=\sum_jjp_j,\quad D=\sum_jp_j|j-m|,\quad C_{\rm score}=1-D/D_{\rm unif}
 </thead>
 <tbody>
 <tr>
-<td>均值掩盖分歧</td>
-<td>同时展示等级分布、众数与置信度。</td>
+<td>高概率样本仍经常出错</td>
+<td>按任务、语言或类别画可靠性图并测 ECE、Brier Score，做分群校准和周期重测。</td>
 </tr>
 <tr>
-<td>总体 ECE 好但分群失准</td>
-<td>按语言、类别或业务切片查看分箱误差。</td>
+<td>候选缺正确项仍高分放行</td>
+<td>加入分布外和无匹配负例，测未知类误接收率；用独立 Noul 判断有无适用候选，必要时回退。</td>
 </tr>
 <tr>
-<td>覆盖率提高但错误增加</td>
-<td>分开测接受和回退条件正确率，重新评估阈值。</td>
+<td>单问与批问的预测不一致</td>
+<td>固定状态并改变问题数量与顺序，比较类别翻转率及概率分布的总变差距离；拆分敏感问题。</td>
 </tr>
 <tr>
-<td>串行回退拖高延迟</td>
-<td>分别测两路径耗时和回退比例；区分平均值与尾部。</td>
+<td>语义理解正确但算错</td>
+<td>独立评测数学、时间与多步逻辑，将精确计算交给代码，复杂验证可走慢路径。</td>
+</tr>
+<tr>
+<td>高置信错误沿工作流传播</td>
+<td>追踪节点级决策和端到端成功率，在关键动作前加独立验证与权限约束。</td>
+</tr>
+<tr>
+<td>简单题常回退、难题却放行</td>
+<td>扫描阈值，测覆盖率、接受组错误率和回退组准确率，对照全快、全慢与级联策略。</td>
+</tr>
+<tr>
+<td>高峰期超时</td>
+<td>监控 p95/p99、429 和队列长度，分离网络、排队、推理和回退耗时，再定位限流或降级点。</td>
 </tr>
 </tbody>
 </table>
+<p>选择性风险是自动接受组内的错误比例。应结合覆盖率一起报告，并在同一批请求上测全部请求的最终错误率，以发现慢路径失误或高置信漏拦。</p>
 <h2 id="_12">常见误解</h2>
 <ul>
-<li>Choice Confidence 以均匀分布为基线，概率校准还需与实际正确率比对。</li>
-<li>
-<p>一次 API 请求、批量回答与一次 GPU forward 对应不同层次的实现。</p>
-</li>
-<li>
-<p>Score 的期望可以落在两个等级之间，应连同完整分布看。</p>
-</li>
-<li>校准公式是外部度量，不能由此还原 Jev 的训练目标。</li>
+<li><strong>结构化概率与准确率。</strong> Choice 的候选约束减少类型错误，但合法标签仍可能在语义上错。Confidence 衡量概率集中度，实际正确频率需要在目标分布上校准。</li>
+<li><strong>短答案与复杂推理。</strong> 简单的 Yes/No 也可能需要逐项验算，额外推理的收益应实测。把 System One 用在边界明确的语义判断节点，开放式规划和复杂验证仍需其他组件。</li>
+<li><strong>一次请求与底层并行。</strong> 批量接口可能减少往返，速度提升与预测稳定性取决于实测；一次 API 请求无法确定 GPU 前向次数或内部架构。</li>
+<li><strong>传统分类器与级联成本。</strong> 固定标签可比较专用分类器，运行时定义标签的价值看泛化和校准。级联增加阈值、回退与监控成本，应与全快和全慢基线比较。</li>
+<li><strong>校准可迁移性。</strong> 校准依赖任务、输入分布与版本，换语言、模板或模型后要重测。</li>
 </ul>
 <h2 id="_13">自测问题</h2>
+<p><strong>1. Choice 与 JSON Schema 输出有什么区别？</strong> Choice 接口定义候选集合和概率分布；JSON Schema 约束输出结构，概率分布需要另行约定或评分。</p>
+<p><strong>2. 最大概率为 0.8，能按 20% 错误率理解吗？</strong> 需先验证对应预测在目标分布上充分校准，并检查候选覆盖和输入偏移。</p>
+<p><strong>3. 提高接受阈值为何未必提高总体正确率？</strong> 阈值同时改变覆盖率及两组样本构成，慢模型也可能处理失败，高置信错例仍会被放行。</p>
+<p><strong>4. 批答两个问题会快一倍且保持质量吗？</strong> 吞吐和尾延迟取决于调度与排队；还需对照单问测概率变化和预测翻转。</p>
+<p><strong>5. 哪类 Agent 节点适合交给 System One？</strong> 答案空间清楚、有验证依据的语义判断。用独立数据校准，并与慢模型、确定性代码比较端到端表现和错误损失。</p>
+<p><strong>基础复习</strong></p>
 <h3 id="1-jev-system-one">1. Jev 与 System One 有何关系？</h3>
-<p><strong>参考答案。</strong> 前者是素材所述的 TypeSafe 产品，后者泛指快判断的工程路线。</p>
+<p><strong>参考答案。</strong> System One 是快速判断的工程范式，Jev 是素材所述的具体产品。</p>
 <h3 id="2-075">2. 三类最大概率 0.75 的归一化置信度？</h3>
 <p><strong>参考答案。</strong> 减去三分之一，再除以三分之二，得到 0.625。</p>
 <h3 id="3-12-04">3. 评分 1.2 为什么还能只有 0.4 置信度？</h3>
-<p><strong>参考答案。</strong> 期望量化中心位置，置信度量化等级分布距离。</p>
+<p><strong>参考答案。</strong> 期望衡量中心位置，置信度衡量分布在众数附近的集中程度。</p>
 <h3 id="4-ece-005">4. 总体 ECE 0.05 是否说明每群都校准？</h3>
-<p><strong>参考答案。</strong> 分箱加权平均会掩盖少数群体的偏差，需分别测量。</p>
+<p><strong>参考答案。</strong> 加权平均可能掩盖小群体的系统偏差，需要切片验证。</p>
 <h3 id="5-115">5. 为何级联均值 1.15 秒？</h3>
-<p><strong>参考答案。</strong> 每请求先耗 0.35 秒，20% 再耗 4 秒；回退请求的延迟更高。</p>
+<p><strong>参考答案。</strong> 每个请求先用 0.35 秒，20% 的请求再追加 4 秒。</p>
 <h2 id="_14">速记卡</h2>
 <ul>
-<li>概率、归一化置信度、实际正确率分别测量。</li>
-<li>
-<p>快慢级联以条件正确率和回退开销评估。</p>
-</li>
-<li>
-<p>API 行为可观测，内部计算与训练仍待核实。</p>
-</li>
+<li>快模型给有限答案空间上的预测分布，慢模型处理疑难请求，确定性代码控制执行。</li>
+<li>概率描述预测，Confidence 描述集中程度，校准比较预测与实测频率。</li>
+<li>路由联合评估覆盖率、选择性风险、完整级联错误率、成本与尾延迟。</li>
+<li>Schema 约束输出类型，权限与业务规则独立验证；评测同时覆盖分布外输入和跨问题一致性。</li>
 </ul>
 <h2 id="_15">来源</h2>
-<p>原回答尾部截断，续写已发出待提取，本页后半待补。2026-12-12 已在同一 session 发出续写请求，当前素材目录无续写文本；后半各节及自测只依据截断前已有论点整理。</p>
-<p>素材还列出《Evaluating and Benchmarking the System One Model Jev》和 arXiv:2609.37647 作为评估线索，未独立复核。</p>
+<p>原回答尾部截断。2026-12-12 在同一 session 续写，补完第 4 节后半至第 10 节。</p>
 <ul>
 <li><a href="https://chatgpt.com/c/6b1c226a-8668-83ea-b414-4a0753e5f617">GPT session 原始回答</a></li>
-<li>实际模型 GPT-6 High (3 of 3)；GPT-6.2 当时 Locked / Usage limit reached。</li>
+<li>实际模型 GPT-6 High (3 of 3)；GPT-6.2 Locked。</li>
 </ul>
+<p><strong>续写自我纠错与待核实。</strong> TypeSafe AI 的 System One 归属和 2026-09-15 公布日期沿用素材口径。内部架构、训练过程、缓存及 GPU 前向次数未公开待核实，不能用接口或延迟反推。素材列出的《Evaluating and Benchmarking the System One Model Jev》与 arXiv:2609.37647 为未独立复核的评估线索；续写所述 1.13.0 评测结论应限于被测版本和分布，1.14.0 需同条件复测。级联收益需用真实请求重放，对照全快、全慢、直接路由与串行级联，检查尾延迟和严重错误。</p>
 
 
 
