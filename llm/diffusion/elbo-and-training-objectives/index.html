@@ -1,0 +1,3820 @@
+
+<!doctype html>
+<html lang="zh" class="no-js">
+  <head>
+
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+
+        <meta name="description" content="变分下界如何导出扩散训练目标？">
+
+
+        <meta name="author" content="antgwy">
+
+
+        <link rel="canonical" href="https://antgwy.top/wiki/llm/diffusion/elbo-and-training-objectives/">
+
+
+        <link rel="prev" href="../ddpm-from-scratch/">
+
+
+        <link rel="next" href="../prediction-parameterizations/">
+
+
+      <link rel="icon" href="../../../img/favicon.ico">
+      <meta name="generator" content="mkdocs-1.6.0, mkdocs-material-9.5.30">
+
+
+
+
+
+        <title>ELBO 与扩散训练目标 - wtyang's wiki</title>
+
+
+
+
+
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.3cba04c6.min.css">
+
+
+        <link rel="stylesheet" href="../../../assets/stylesheets/palette.06af60db.min.css">
+
+
+
+
+
+
+
+
+
+
+
+
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Ubuntu:300,300i,400,400i,700,700i%7CUbuntu+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Ubuntu";--md-code-font:"Ubuntu Mono"}</style>
+
+
+
+      <link rel="stylesheet" href="/agw/nav.css?v=20261204c">
+
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+
+
+
+
+
+
+
+
+  <meta property="og:title" content="ELBO 与扩散训练目标 - wtyang's wiki">
+  <meta property="og:description" content="变分下界如何导出扩散训练目标？">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://antgwy.top/wiki/llm/diffusion/elbo-and-training-objectives/">
+
+
+  </head>
+
+
+
+
+
+
+
+
+
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+
+
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+
+
+        <a href="#elbo" class="md-skip">
+          跳转至
+        </a>
+
+    </div>
+    <div data-md-component="announce">
+
+    </div>
+
+
+  <!--agw:top--><nav class="agw" aria-label="全站导航"><a class="agw-brand" href="/">antgwy.top</a><a href="/">主页</a><a href="/blog/">博客</a><a href="/note/">笔记</a><a href="/wiki/" aria-current="true">知识库</a></nav>
+
+    <!--agw:up--><nav class="agw-up" aria-label="返回上一级"><a href="/wiki/">← 知识库首页</a></nav><!--/agw:up-->
+
+  <!--/agw:top-->
+
+
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="页眉">
+    <a href="../../.." title="wtyang&#39;s wiki" class="md-header__button md-logo" aria-label="wtyang's wiki" data-md-component="logo"><img src="../../../img/favicon.ico" alt="" width="24" height="24" style="width:24px;height:24px;max-width:2.4rem;max-height:2.4rem;object-fit:contain"></a>
+    <label class="md-header__button md-icon" for="__drawer">
+
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3V6m0 5h18v2H3v-2m0 5h18v2H3v-2Z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            wtyang's wiki
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+
+              ELBO 与扩散训练目标
+
+          </span>
+        </div>
+      </div>
+    </div>
+
+
+        <form class="md-header__option" data-md-component="palette">
+
+
+
+
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12 20 8.69Z"/></svg>
+      </label>
+
+
+
+
+
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12c0-2.42-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12 20 8.69Z"/></svg>
+      </label>
+
+
+</form>
+
+
+
+      <script>var media,input,key,value,palette=__md_get("__palette");if(palette&&palette.color){"(prefers-color-scheme)"===palette.color.media&&(media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']"),palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent"));for([key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+
+
+
+      <label class="md-header__button md-icon" for="__search">
+
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.516 6.516 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5Z"/></svg>
+      </label>
+      <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="搜索" placeholder="搜索" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.516 6.516 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5Z"/></svg>
+
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11h12Z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="查找">
+
+          <a href="javascript:void(0)" class="md-search__icon md-icon" title="分享" aria-label="分享" data-clipboard data-clipboard-text="" data-md-component="search-share" tabindex="-1">
+
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7 0-.24-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9a3 3 0 0 0-3 3 3 3 0 0 0 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.15c-.05.21-.08.43-.08.66 0 1.61 1.31 2.91 2.92 2.91 1.61 0 2.92-1.3 2.92-2.91A2.92 2.92 0 0 0 18 16.08Z"/></svg>
+          </a>
+
+        <button type="reset" class="md-search__icon md-icon" title="清空当前内容" aria-label="清空当前内容" tabindex="-1">
+
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12 19 6.41Z"/></svg>
+        </button>
+      </nav>
+
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            正在初始化搜索引擎
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+      <div class="md-header__source">
+        <a href="https://github.com/antgwy/wiki" title="前往仓库" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M439.55 236.05 244 40.45a28.87 28.87 0 0 0-40.81 0l-40.66 40.63 51.52 51.52c27.06-9.14 52.68 16.77 43.39 43.68l49.66 49.66c34.23-11.8 61.18 31 35.47 56.69-26.49 26.49-70.21-2.87-56-37.34L240.22 199v121.85c25.3 12.54 22.26 41.85 9.08 55a34.34 34.34 0 0 1-48.55 0c-17.57-17.6-11.07-46.91 11.25-56v-123c-20.8-8.51-24.6-30.74-18.64-45L142.57 101 8.45 235.14a28.86 28.86 0 0 0 0 40.81l195.61 195.6a28.86 28.86 0 0 0 40.8 0l194.69-194.69a28.86 28.86 0 0 0 0-40.81z"/></svg>
+  </div>
+  <div class="md-source__repository">
+    antgwy/wiki
+  </div>
+</a>
+      </div>
+
+  </nav>
+
+</header>
+
+
+    <div class="md-container" data-md-component="container">
+
+
+
+
+
+<nav aria-label="分类" class="md-tabs" data-md-component="tabs"><div class="md-grid"><ul class="md-tabs__list">
+<li class="md-tabs__item"><a class="md-tabs__link" href="/wiki/">Home</a></li>
+<li class="md-tabs__item"><a class="md-tabs__link" href="/wiki/cs-basics/">CS Basics</a></li>
+<li class="md-tabs__item"><a class="md-tabs__link" href="/wiki/cpp/">Coding Languages</a></li>
+<li class="md-tabs__item md-tabs__item--active"><a class="md-tabs__link" href="/wiki/llm/" aria-current="true">LLM</a></li>
+<li class="md-tabs__item"><a class="md-tabs__link" href="/wiki/ai-knowledge/">Investing</a></li>
+<li class="md-tabs__item"><a class="md-tabs__link" href="/wiki/options/">Options</a></li>
+<li class="md-tabs__item"><a class="md-tabs__link" href="/wiki/tools/mkdocs/">Tools</a></li>
+<li class="md-tabs__item"><a class="md-tabs__link" href="/wiki/misc/anime/">Misc</a></li>
+</ul></div></nav>
+
+
+
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+
+
+
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+
+
+
+
+
+
+<nav aria-label="导航栏" class="md-nav md-nav--primary md-nav--lifted" data-md-level="0">
+<label class="md-nav__title" for="__drawer">
+<a aria-label="wtyang's wiki" class="md-nav__button md-logo" data-md-component="logo" href="/wiki/" title="wtyang's wiki"><img src="../../../img/favicon.ico" alt="" width="24" height="24" style="width:24px;height:24px;max-width:2.4rem;max-height:2.4rem;object-fit:contain"></a>
+    wtyang's wiki
+  </label>
+<div class="md-nav__source">
+<a class="md-source" data-md-component="source" href="https://github.com/antgwy/wiki" title="前往仓库">
+<div class="md-source__icon md-icon">
+<svg viewbox="0 0 448 512" xmlns="http://www.w3.org/2000/svg"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M439.55 236.05 244 40.45a28.87 28.87 0 0 0-40.81 0l-40.66 40.63 51.52 51.52c27.06-9.14 52.68 16.77 43.39 43.68l49.66 49.66c34.23-11.8 61.18 31 35.47 56.69-26.49 26.49-70.21-2.87-56-37.34L240.22 199v121.85c25.3 12.54 22.26 41.85 9.08 55a34.34 34.34 0 0 1-48.55 0c-17.57-17.6-11.07-46.91 11.25-56v-123c-20.8-8.51-24.6-30.74-18.64-45L142.57 101 8.45 235.14a28.86 28.86 0 0 0 0 40.81l195.61 195.6a28.86 28.86 0 0 0 40.8 0l194.69-194.69a28.86 28.86 0 0 0 0-40.81z"></path></svg>
+</div>
+<div class="md-source__repository">
+    antgwy/wiki
+  </div>
+</a>
+</div>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/">
+<span class="md-ellipsis">
+    Home
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+<span class="md-ellipsis">
+    CS Basics
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_label" class="md-nav" data-md-level="1">
+<label class="md-nav__title" for="__nav_2">
+<span class="md-nav__icon md-icon"></span>
+            CS Basics
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2_2" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2_2" id="__nav_2_2_label" tabindex="0">
+<span class="md-ellipsis">
+    Operating System
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_2_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_2_2">
+<span class="md-nav__icon md-icon"></span>
+            Operating System
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/os/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/os/process-thread/">
+<span class="md-ellipsis">
+    进程与线程
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/os/virtual-memory/">
+<span class="md-ellipsis">
+    虚拟内存、分页与地址转换
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/os/concurrency/">
+<span class="md-ellipsis">
+    并发同步、条件等待与死锁
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/os/interview/">
+<span class="md-ellipsis">
+    面试题
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2_3" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2_3" id="__nav_2_3_label" tabindex="0">
+<span class="md-ellipsis">
+    Computer Network
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_3_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_2_3">
+<span class="md-nav__icon md-icon"></span>
+            Computer Network
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/network/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/network/basic/">
+<span class="md-ellipsis">
+    基础知识
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/network/tcp-reliability/">
+<span class="md-ellipsis">
+    TCP 可靠传输、窗口与拥塞控制
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/network/http-tls/">
+<span class="md-ellipsis">
+    HTTP 语义、缓存与 TLS 安全连接
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/network/interview/">
+<span class="md-ellipsis">
+    面试题
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2_4" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2_4" id="__nav_2_4_label" tabindex="0">
+<span class="md-ellipsis">
+    Machine Learning
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_4_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_2_4">
+<span class="md-nav__icon md-icon"></span>
+            Machine Learning
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/ML/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/ML/learning-framework/">
+<span class="md-ellipsis">
+    机器学习的问题、损失与优化
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/ML/generalization-evaluation/">
+<span class="md-ellipsis">
+    过拟合、数据切分与模型评估
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/ML/interview/">
+<span class="md-ellipsis">
+    面试题
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2_5" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2_5" id="__nav_2_5_label" tabindex="0">
+<span class="md-ellipsis">
+    Database &amp; Storage
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_5_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_2_5">
+<span class="md-nav__icon md-icon"></span>
+            Database &amp; Storage
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/sql-basics.html">
+<span class="md-ellipsis">
+    关系模型与 SQL 基础
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/index-btree.html">
+<span class="md-ellipsis">
+    索引与 B+ 树
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/transactions-mvcc.html">
+<span class="md-ellipsis">
+    事务、隔离级别与 MVCC
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/locks-concurrency.html">
+<span class="md-ellipsis">
+    锁与并发控制
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/wal-recovery.html">
+<span class="md-ellipsis">
+    WAL 与崩溃恢复
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/redis-cache.html">
+<span class="md-ellipsis">
+    Redis 与缓存一致性
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/interview.html">
+<span class="md-ellipsis">
+    数据库面试题速查
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2_6" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2_6" id="__nav_2_6_label" tabindex="0">
+<span class="md-ellipsis">
+    Data Structures &amp; Algorithms
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_6_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_2_6">
+<span class="md-nav__icon md-icon"></span>
+            Data Structures &amp; Algorithms
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/algorithms/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/algorithms/complexity-structures.html">
+<span class="md-ellipsis">
+    复杂度与基础结构（哈希表主干）
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/algorithms/trees-heaps.html">
+<span class="md-ellipsis">
+    树与堆
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/algorithms/sorting.html">
+<span class="md-ellipsis">
+    排序与选择
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/algorithms/dynamic-programming.html">
+<span class="md-ellipsis">
+    动态规划
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/algorithms/graphs-search.html">
+<span class="md-ellipsis">
+    图与搜索
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/algorithms/interview-patterns.html">
+<span class="md-ellipsis">
+    模式识别与高频题型（旗舰 · 速查）
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2_7" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2_7" id="__nav_2_7_label" tabindex="0">
+<span class="md-ellipsis">
+    System Design
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_7_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_2_7">
+<span class="md-nav__icon md-icon"></span>
+            System Design
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/system-design/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/system-design/cinema-booking/">
+<span class="md-ellipsis">
+    如何构建一个电影院购票系统（Optiver 一面）
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_3" type="checkbox"/>
+<label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+<span class="md-ellipsis">
+    Coding Languages
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_3_label" class="md-nav" data-md-level="1">
+<label class="md-nav__title" for="__nav_3">
+<span class="md-nav__icon md-icon"></span>
+            Coding Languages
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cpp/">
+<span class="md-ellipsis">
+    C++
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/java/">
+<span class="md-ellipsis">
+    Java
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input checked="" class="md-nav__toggle md-toggle" id="__nav_4" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+<span class="md-ellipsis">
+    LLM
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="true" aria-labelledby="__nav_4_label" class="md-nav" data-md-level="1">
+<label class="md-nav__title" for="__nav_4">
+<span class="md-nav__icon md-icon"></span>
+            LLM
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/">
+<span class="md-ellipsis">
+    AI 工程面试地图
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_4_3" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4_3" id="__nav_4_3_label" tabindex="">
+<span class="md-ellipsis">
+    Foundations
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_4_3_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_4_3">
+<span class="md-nav__icon md-icon"></span>
+            Foundations
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/">
+<span class="md-ellipsis">
+    索引
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/overview-and-taxonomy/">
+<span class="md-ellipsis">
+    概览与分类
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/tokenization-and-embeddings/">
+<span class="md-ellipsis">
+    分词与嵌入
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/attention/">
+<span class="md-ellipsis">
+    注意力机制
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/transformer-block/">
+<span class="md-ellipsis">
+    Transformer 模块
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/long-context-and-efficient-attention/">
+<span class="md-ellipsis">
+    长上下文与高效注意力
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/scaling-moe-and-model-families/">
+<span class="md-ellipsis">
+    缩放、MoE 与模型家族
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_4_4" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4_4" id="__nav_4_4_label" tabindex="">
+<span class="md-ellipsis">
+    Training &amp; Alignment
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_4_4_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_4_4">
+<span class="md-nav__icon md-icon"></span>
+            Training &amp; Alignment
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/training-and-alignment-algorithms/">
+<span class="md-ellipsis">
+    训练与对齐算法
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/fine-tuning/">
+<span class="md-ellipsis">
+    P9a 微调
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/on-policy-distillation/">
+<span class="md-ellipsis">
+    OPD 在策略知识蒸馏
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/opd-gkd/">
+<span class="md-ellipsis">
+    GKD
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/opd-minillm/">
+<span class="md-ellipsis">
+    MiniLLM
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/opd-distillm/">
+<span class="md-ellipsis">
+    DistiLLM
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/opd-opsd/">
+<span class="md-ellipsis">
+    OPSD
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/opd-sdpo/">
+<span class="md-ellipsis">
+    SDPO
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/opd-sdft/">
+<span class="md-ellipsis">
+    SDFT
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/opd-mopd/">
+<span class="md-ellipsis">
+    MOPD
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/opd-eopd/">
+<span class="md-ellipsis">
+    EOPD
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/opd-topk/">
+<span class="md-ellipsis">
+    Top-K OPD
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/opd-grpo-hybrid/">
+<span class="md-ellipsis">
+    OPD+GRPO / G-OPD
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/rl-infra/">
+<span class="md-ellipsis">
+    RL Infra 强化学习基础设施
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_4_5" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4_5" id="__nav_4_5_label" tabindex="">
+<span class="md-ellipsis">
+    Inference Systems
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_4_5_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_4_5">
+<span class="md-nav__icon md-icon"></span>
+            Inference Systems
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/decoding-and-sampling/">
+<span class="md-ellipsis">
+    解码与采样
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/kv-cache-and-prefill/">
+<span class="md-ellipsis">
+    KV 缓存与预填充
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/quantization/">
+<span class="md-ellipsis">
+    P7a 量化
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/prefix-caching/">
+<span class="md-ellipsis">
+    Prefix Caching 前缀缓存
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/decode-infra/">
+<span class="md-ellipsis">
+    Decode Infra 解码基础设施
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/kv-cache-infra/">
+<span class="md-ellipsis">
+    KV Cache Infra
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/speculative-decoding/">
+<span class="md-ellipsis">
+    推测解码
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/distributed-inference-parallelism/">
+<span class="md-ellipsis">
+    分布式推理并行
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/dspark/">
+<span class="md-ellipsis">
+    DSpark
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_4_6" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4_6" id="__nav_4_6_label" tabindex="">
+<span class="md-ellipsis">
+    Agents &amp; Applications
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_4_6_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_4_6">
+<span class="md-nav__icon md-icon"></span>
+            Agents &amp; Applications
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/rag/">
+<span class="md-ellipsis">
+    P11 检索增强生成
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_4_6_2" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4_6_2" id="__nav_4_6_2_label" tabindex="0">
+<span class="md-ellipsis">
+    P12 智能体
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_4_6_2_label" class="md-nav" data-md-level="3">
+<label class="md-nav__title" for="__nav_4_6_2">
+<span class="md-nav__icon md-icon"></span>
+            P12 智能体
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/agent/">
+<span class="md-ellipsis">
+    索引
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/agent/principles/">
+<span class="md-ellipsis">
+    决策闭环
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/agent/minimal-loop/">
+<span class="md-ellipsis">
+    最小循环与增量演进
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/agent/tool-schema/">
+<span class="md-ellipsis">
+    工具契约与函数调用
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/agent/mcp-integration/">
+<span class="md-ellipsis">
+    接入 MCP 工具
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/agent/tool-runtime/">
+<span class="md-ellipsis">
+    工具异常与恢复
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/agent/state-planning/">
+<span class="md-ellipsis">
+    状态、记忆与规划
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/agent/evaluation-safety/">
+<span class="md-ellipsis">
+    可观测性、评估与安全
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/agent/multi-agent/">
+<span class="md-ellipsis">
+    多智能体与架构选择
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/mcp/">
+<span class="md-ellipsis">
+    P13 模型上下文协议
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/harness-infra/">
+<span class="md-ellipsis">
+    Harness Infra
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_4_6_5" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4_6_5" id="__nav_4_6_5_label" tabindex="0">
+<span class="md-ellipsis">
+    场景排障
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_4_6_5_label" class="md-nav" data-md-level="3">
+<label class="md-nav__title" for="__nav_4_6_5">
+<span class="md-nav__icon md-icon"></span>
+            场景排障
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/scenarios/">
+<span class="md-ellipsis">
+    索引
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/scenarios/output-control-and-limits/">
+<span class="md-ellipsis">
+    输出控制与限制
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/scenarios/reliability-state-and-training/">
+<span class="md-ellipsis">
+    可靠性、状态与训练
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_4_7" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4_7" id="__nav_4_7_label" tabindex="">
+<span class="md-ellipsis">
+    Advanced Topics
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_4_7_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_4_7">
+<span class="md-nav__icon md-icon"></span>
+            Advanced Topics
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/frontier-models-and-topics/">
+<span class="md-ellipsis">
+    前沿模型与话题
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/">
+<span class="md-ellipsis">
+    LLM Systems &amp; Frontiers
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/rsi/">
+<span class="md-ellipsis">
+    RSI 递归自我改进
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/jev-system-one/">
+<span class="md-ellipsis">
+    Jev 与 System One
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/lrm/">
+<span class="md-ellipsis">
+    大型推理模型 LRM
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/rlm/">
+<span class="md-ellipsis">
+    递归语言模型 RLM
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/dlm/">
+<span class="md-ellipsis">
+    扩散语言模型 DLM
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/llm-watermarking/">
+<span class="md-ellipsis">
+    LLM 水印
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input checked="" class="md-nav__toggle md-toggle" id="__nav_4_8" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4_8" id="__nav_4_8_label" tabindex="">
+<span class="md-ellipsis">
+    Diffusion
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="true" aria-labelledby="__nav_4_8_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_4_8">
+<span class="md-nav__icon md-icon"></span>
+            Diffusion
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/generative-model-map/">
+<span class="md-ellipsis">
+    生成模型全景
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/probability-and-noise/">
+<span class="md-ellipsis">
+    概率分布与高斯噪声
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/forward-process-and-schedules/">
+<span class="md-ellipsis">
+    前向扩散与噪声调度
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/ddpm/">
+<span class="md-ellipsis">
+    DDPM：训练与反向采样
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/ddpm-from-scratch/">
+<span class="md-ellipsis">
+    从零实现最小 DDPM
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active">
+<input class="md-nav__toggle md-toggle" id="__toc" type="checkbox"/>
+<label class="md-nav__link md-nav__link--active" for="__toc">
+<span class="md-ellipsis">
+    ELBO 与扩散训练目标
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<a class="md-nav__link md-nav__link--active" href="/wiki/llm/diffusion/elbo-and-training-objectives/">
+<span class="md-ellipsis">
+    ELBO 与扩散训练目标
+  </span>
+</a>
+<nav aria-label="目录" class="md-nav md-nav--secondary">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#_1">
+<span class="md-ellipsis">
+      一、学习目标、问题与直觉
+    </span>
+</a>
+<nav aria-label="一、学习目标、问题与直觉" class="md-nav">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#11">
+<span class="md-ellipsis">
+      1.1 学习目标
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#12">
+<span class="md-ellipsis">
+      1.2 为什么不能直接最大化数据似然？
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#13-elbo">
+<span class="md-ellipsis">
+      1.3 引入前向分布：ELBO 的直觉
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#14-elbo">
+<span class="md-ellipsis">
+      1.4 ELBO 分解：三个损失项各自负责什么？
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#15">
+<span class="md-ellipsis">
+      1.5 从理论目标走向实际训练
+    </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#elbo_1">
+<span class="md-ellipsis">
+      二、机制与推导（一）：ELBO 与三项分解
+    </span>
+</a>
+<nav aria-label="二、机制与推导（一）：ELBO 与三项分解" class="md-nav">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#21">
+<span class="md-ellipsis">
+      2.1 从边缘似然到变分下界
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#22">
+<span class="md-ellipsis">
+      2.2 利用马尔可夫结构重新分解前向分布
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#23-elbo">
+<span class="md-ellipsis">
+      2.3 将负 ELBO 拆成三类训练项
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#24">
+<span class="md-ellipsis">
+      2.4 三项分解的适用边界
+    </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#kl">
+<span class="md-ellipsis">
+      三、机制与推导（二）：后验高斯与 KL 闭式
+    </span>
+</a>
+<nav aria-label="三、机制与推导（二）：后验高斯与 KL 闭式" class="md-nav">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#31-bayes">
+<span class="md-ellipsis">
+      3.1 从 Bayes 公式得到后验高斯
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#32-epsilon">
+<span class="md-ellipsis">
+      3.2 用噪声 \(\epsilon\) 改写后验均值
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#33-kl">
+<span class="md-ellipsis">
+      3.3 高斯 KL 的闭式表达
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#34-ddpm">
+<span class="md-ellipsis">
+      3.4 两种方差选择与 DDPM 原文
+    </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#epsilon-snr">
+<span class="md-ellipsis">
+      四、机制与推导（三）：简化 \(\epsilon\) 损失与 SNR 权重
+    </span>
+</a>
+<nav aria-label="四、机制与推导（三）：简化 \(\epsilon\) 损失与 SNR 权重" class="md-nav">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#41-kl-epsilon">
+<span class="md-ellipsis">
+      4.1 从高斯 KL 到加权 \(\epsilon\) 损失
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#42">
+<span class="md-ellipsis">
+      4.2 固定方差选择与权重化简
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#43-snr">
+<span class="md-ellipsis">
+      4.3 与 SNR 差分的联系
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#44-ddpm-l_mathrmsimple">
+<span class="md-ellipsis">
+      4.4 从加权目标到 DDPM 的 \(L_{\mathrm{simple}}\)
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#45">
+<span class="md-ellipsis">
+      4.5 时间步均匀采样与优化权衡
+    </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#_2">
+<span class="md-ellipsis">
+      五、手算算例
+    </span>
+</a>
+<nav aria-label="五、手算算例" class="md-nav">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#51">
+<span class="md-ellipsis">
+      5.1 给定条件与噪声调度参数
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#52">
+<span class="md-ellipsis">
+      5.2 计算前向加噪结果
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#53">
+<span class="md-ellipsis">
+      5.3 计算真实后验均值与方差
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#54">
+<span class="md-ellipsis">
+      5.4 由预测噪声计算模型反向均值
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#55-kl">
+<span class="md-ellipsis">
+      5.5 计算简化损失与带权重 KL 项
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#56">
+<span class="md-ellipsis">
+      5.6 量级比较与结论
+    </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#_3">
+<span class="md-ellipsis">
+      六、工程权衡、常见误解、自测与参考文献
+    </span>
+</a>
+<nav aria-label="六、工程权衡、常见误解、自测与参考文献" class="md-nav">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#61">
+<span class="md-ellipsis">
+      6.1 工程权衡：似然目标与生成质量
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#62">
+<span class="md-ellipsis">
+      6.2 方差学习与混合目标
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#63-l_0">
+<span class="md-ellipsis">
+      6.3 \(L_0\)：离散解码器何时重要？
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#64">
+<span class="md-ellipsis">
+      6.4 常见误解与纠正
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#65">
+<span class="md-ellipsis">
+      6.5 自测：五道理解与工程判断题
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#66">
+<span class="md-ellipsis">
+      6.6 一句话速记
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#67">
+<span class="md-ellipsis">
+      6.7 参考文献
+    </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/prediction-parameterizations/">
+<span class="md-ellipsis">
+    ε、x₀、v 预测参数化
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/score-matching/">
+<span class="md-ellipsis">
+    Score Matching 与去噪分数匹配
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/sde-ode/">
+<span class="md-ellipsis">
+    SDE、Probability Flow ODE
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/samplers/">
+<span class="md-ellipsis">
+    DDPM、DDIM 与数值采样器
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/guidance-and-cfg/">
+<span class="md-ellipsis">
+    Classifier Guidance 与 CFG
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/diffusion/paper/guide/">
+<span class="md-ellipsis">
+    论文导读
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/diffusion/code/">
+<span class="md-ellipsis">
+    代码实践
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+<span class="md-ellipsis">
+    Investing
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_label" class="md-nav" data-md-level="1">
+<label class="md-nav__title" for="__nav_5">
+<span class="md-nav__icon md-icon"></span>
+            Investing
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/">
+<span class="md-ellipsis">
+    概览
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5_2" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5_2" id="__nav_5_2_label" tabindex="0">
+<span class="md-ellipsis">
+    经典论文与理论
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_2_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_5_2">
+<span class="md-nav__icon md-icon"></span>
+            经典论文与理论
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/markowitz-capm.html">
+<span class="md-ellipsis">
+    均值方差配置与资产定价基线
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/prospect-ff3.html">
+<span class="md-ellipsis">
+    行为偏差和多因子解释
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5_3" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5_3" id="__nav_5_3_label" tabindex="0">
+<span class="md-ellipsis">
+    量化策略与回测
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_3_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_5_3">
+<span class="md-nav__icon md-icon"></span>
+            量化策略与回测
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/kaggle-momentum-review.html">
+<span class="md-ellipsis">
+    动量模型与安慰剂验收
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/quant-strategies-2020-2026.html">
+<span class="md-ellipsis">
+    现代策略和可复现证据
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/pyramid-v1.html">
+<span class="md-ellipsis">
+    建仓规则的预注册检验
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/gayed-lrs200.html">
+<span class="md-ellipsis">
+    均线轮动的成本与回测
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/defensive-legs.html">
+<span class="md-ellipsis">
+    防御资产选型与实证
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5_4" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5_4" id="__nav_5_4_label" tabindex="0">
+<span class="md-ellipsis">
+    趋势与行情分类
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_4_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_5_4">
+<span class="md-nav__icon md-icon"></span>
+            趋势与行情分类
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/dual-period-trend.html">
+<span class="md-ellipsis">
+    双周期趋势信号检验
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/regime-classification.html">
+<span class="md-ellipsis">
+    状态识别与样本外表现
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/trend-longshort-framework.html">
+<span class="md-ellipsis">
+    趋势多空规则和风控
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5_5" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5_5" id="__nav_5_5_label" tabindex="0">
+<span class="md-ellipsis">
+    行业研究
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_5_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_5_5">
+<span class="md-nav__icon md-icon"></span>
+            行业研究
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/abf-ccl-pcb.html">
+<span class="md-ellipsis">
+    供应链瓶颈与产业约束
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5_6" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5_6" id="__nav_5_6_label" tabindex="0">
+<span class="md-ellipsis">
+    宏观与市场
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_6_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_5_6">
+<span class="md-nav__icon md-icon"></span>
+            宏观与市场
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/fed-briefing-20261028.html">
+<span class="md-ellipsis">
+    政策事件与利率传导
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/midterm-sectors-2026.html">
+<span class="md-ellipsis">
+    选举情景与板块风险溢价
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/replicate-2018.html">
+<span class="md-ellipsis">
+    宏观路径类比与概率框架
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/spx-2026-12-10-selloff.html">
+<span class="md-ellipsis">
+    跨资产证据与市场回撤
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5_7" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5_7" id="__nav_5_7_label" tabindex="0">
+<span class="md-ellipsis">
+    个股研究
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_7_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_5_7">
+<span class="md-nav__icon md-icon"></span>
+            个股研究
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/intc-crash-case.html">
+<span class="md-ellipsis">
+    公司财报事件与跳空处置
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5_8" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5_8" id="__nav_5_8_label" tabindex="0">
+<span class="md-ellipsis">
+    投资体系
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_8_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_5_8">
+<span class="md-nav__icon md-icon"></span>
+            投资体系
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/value-investing-system.html">
+<span class="md-ellipsis">
+    估值、入场和组合流程
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/options/">
+<span class="md-ellipsis">
+    Options
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_7" type="checkbox"/>
+<label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+<span class="md-ellipsis">
+    Tools
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_7_label" class="md-nav" data-md-level="1">
+<label class="md-nav__title" for="__nav_7">
+<span class="md-nav__icon md-icon"></span>
+            Tools
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/tools/mkdocs/">
+<svg viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 2A10 10 0 0 0 2 12a10 10 0 0 0 10 10 10 10 0 0 0 10-10A10 10 0 0 0 12 2M7 9.5C7 8.7 7.7 8 8.5 8s1.5.7 1.5 1.5S9.3 11 8.5 11 7 10.3 7 9.5m5 7.73c-1.75 0-3.29-.73-4.19-1.81L9.23 14c.45.72 1.52 1.23 2.77 1.23s2.32-.51 2.77-1.23l1.42 1.42c-.9 1.08-2.44 1.81-4.19 1.81M15.5 11c-.8 0-1.5-.7-1.5-1.5S14.7 8 15.5 8s1.5.7 1.5 1.5-.7 1.5-1.5 1.5Z"></path></svg>
+<span class="md-ellipsis">
+    Mkdocs 使用
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_8" type="checkbox"/>
+<label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="0">
+<span class="md-ellipsis">
+    Misc
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_8_label" class="md-nav" data-md-level="1">
+<label class="md-nav__title" for="__nav_8">
+<span class="md-nav__icon md-icon"></span>
+            Misc
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/misc/anime/">
+<span class="md-ellipsis">
+    Anime
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/misc/game/">
+<span class="md-ellipsis">
+    Game
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/misc/interview/">
+<span class="md-ellipsis">
+    Interview
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/misc/music/">
+<span class="md-ellipsis">
+    Music
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+
+
+
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+
+
+<nav class="md-nav md-nav--secondary" aria-label="目录">
+
+
+
+
+
+
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+
+        <li class="md-nav__item">
+  <a href="#_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      一、学习目标、问题与直觉
+    </span>
+  </a>
+
+    <nav class="md-nav" aria-label="一、学习目标、问题与直觉">
+      <ul class="md-nav__list">
+
+          <li class="md-nav__item">
+  <a href="#11" class="md-nav__link">
+    <span class="md-ellipsis">
+      1.1 学习目标
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#12" class="md-nav__link">
+    <span class="md-ellipsis">
+      1.2 为什么不能直接最大化数据似然？
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#13-elbo" class="md-nav__link">
+    <span class="md-ellipsis">
+      1.3 引入前向分布：ELBO 的直觉
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#14-elbo" class="md-nav__link">
+    <span class="md-ellipsis">
+      1.4 ELBO 分解：三个损失项各自负责什么？
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#15" class="md-nav__link">
+    <span class="md-ellipsis">
+      1.5 从理论目标走向实际训练
+    </span>
+  </a>
+
+</li>
+
+      </ul>
+    </nav>
+
+</li>
+
+        <li class="md-nav__item">
+  <a href="#elbo_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      二、机制与推导（一）：ELBO 与三项分解
+    </span>
+  </a>
+
+    <nav class="md-nav" aria-label="二、机制与推导（一）：ELBO 与三项分解">
+      <ul class="md-nav__list">
+
+          <li class="md-nav__item">
+  <a href="#21" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.1 从边缘似然到变分下界
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#22" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.2 利用马尔可夫结构重新分解前向分布
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#23-elbo" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.3 将负 ELBO 拆成三类训练项
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#24" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.4 三项分解的适用边界
+    </span>
+  </a>
+
+</li>
+
+      </ul>
+    </nav>
+
+</li>
+
+        <li class="md-nav__item">
+  <a href="#kl" class="md-nav__link">
+    <span class="md-ellipsis">
+      三、机制与推导（二）：后验高斯与 KL 闭式
+    </span>
+  </a>
+
+    <nav class="md-nav" aria-label="三、机制与推导（二）：后验高斯与 KL 闭式">
+      <ul class="md-nav__list">
+
+          <li class="md-nav__item">
+  <a href="#31-bayes" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.1 从 Bayes 公式得到后验高斯
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#32-epsilon" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.2 用噪声 \(\epsilon\) 改写后验均值
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#33-kl" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.3 高斯 KL 的闭式表达
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#34-ddpm" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.4 两种方差选择与 DDPM 原文
+    </span>
+  </a>
+
+</li>
+
+      </ul>
+    </nav>
+
+</li>
+
+        <li class="md-nav__item">
+  <a href="#epsilon-snr" class="md-nav__link">
+    <span class="md-ellipsis">
+      四、机制与推导（三）：简化 \(\epsilon\) 损失与 SNR 权重
+    </span>
+  </a>
+
+    <nav class="md-nav" aria-label="四、机制与推导（三）：简化 \(\epsilon\) 损失与 SNR 权重">
+      <ul class="md-nav__list">
+
+          <li class="md-nav__item">
+  <a href="#41-kl-epsilon" class="md-nav__link">
+    <span class="md-ellipsis">
+      4.1 从高斯 KL 到加权 \(\epsilon\) 损失
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#42" class="md-nav__link">
+    <span class="md-ellipsis">
+      4.2 固定方差选择与权重化简
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#43-snr" class="md-nav__link">
+    <span class="md-ellipsis">
+      4.3 与 SNR 差分的联系
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#44-ddpm-l_mathrmsimple" class="md-nav__link">
+    <span class="md-ellipsis">
+      4.4 从加权目标到 DDPM 的 \(L_{\mathrm{simple}}\)
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#45" class="md-nav__link">
+    <span class="md-ellipsis">
+      4.5 时间步均匀采样与优化权衡
+    </span>
+  </a>
+
+</li>
+
+      </ul>
+    </nav>
+
+</li>
+
+        <li class="md-nav__item">
+  <a href="#_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      五、手算算例
+    </span>
+  </a>
+
+    <nav class="md-nav" aria-label="五、手算算例">
+      <ul class="md-nav__list">
+
+          <li class="md-nav__item">
+  <a href="#51" class="md-nav__link">
+    <span class="md-ellipsis">
+      5.1 给定条件与噪声调度参数
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#52" class="md-nav__link">
+    <span class="md-ellipsis">
+      5.2 计算前向加噪结果
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#53" class="md-nav__link">
+    <span class="md-ellipsis">
+      5.3 计算真实后验均值与方差
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#54" class="md-nav__link">
+    <span class="md-ellipsis">
+      5.4 由预测噪声计算模型反向均值
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#55-kl" class="md-nav__link">
+    <span class="md-ellipsis">
+      5.5 计算简化损失与带权重 KL 项
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#56" class="md-nav__link">
+    <span class="md-ellipsis">
+      5.6 量级比较与结论
+    </span>
+  </a>
+
+</li>
+
+      </ul>
+    </nav>
+
+</li>
+
+        <li class="md-nav__item">
+  <a href="#_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      六、工程权衡、常见误解、自测与参考文献
+    </span>
+  </a>
+
+    <nav class="md-nav" aria-label="六、工程权衡、常见误解、自测与参考文献">
+      <ul class="md-nav__list">
+
+          <li class="md-nav__item">
+  <a href="#61" class="md-nav__link">
+    <span class="md-ellipsis">
+      6.1 工程权衡：似然目标与生成质量
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#62" class="md-nav__link">
+    <span class="md-ellipsis">
+      6.2 方差学习与混合目标
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#63-l_0" class="md-nav__link">
+    <span class="md-ellipsis">
+      6.3 \(L_0\)：离散解码器何时重要？
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#64" class="md-nav__link">
+    <span class="md-ellipsis">
+      6.4 常见误解与纠正
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#65" class="md-nav__link">
+    <span class="md-ellipsis">
+      6.5 自测：五道理解与工程判断题
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#66" class="md-nav__link">
+    <span class="md-ellipsis">
+      6.6 一句话速记
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#67" class="md-nav__link">
+    <span class="md-ellipsis">
+      6.7 参考文献
+    </span>
+  </a>
+
+</li>
+
+      </ul>
+    </nav>
+
+</li>
+
+    </ul>
+
+</nav>
+                  </div>
+                </div>
+              </div>
+
+
+
+            <div class="md-content" data-md-component="content">
+              <article class="md-content__inner md-typeset">
+
+
+
+
+
+
+
+<p><a href="../">↑ 返回 Diffusion</a></p>
+<h1 id="elbo">ELBO 与扩散训练目标</h1>
+<p>课程阶段：L1 · Mathematical Foundations</p>
+<p>前置知识：<a href="../ddpm/">DDPM：训练与反向采样</a></p>
+<p>后续学习：<a href="../prediction-parameterizations/">ε、x₀、v 预测参数化</a></p>
+<p>核心问题：变分下界如何导出扩散训练目标？</p>
+<h2 id="_1">一、学习目标、问题与直觉</h2>
+<p>扩散模型的训练看起来非常简单：从数据 <span class="arithmatex">\(x_0\)</span> 出发，随机选择时间步 <span class="arithmatex">\(t\)</span>，加入高斯噪声得到 <span class="arithmatex">\(x_t\)</span>，再让神经网络 <span class="arithmatex">\(\epsilon_\theta(x_t,t)\)</span> 预测加入的噪声，用均方误差（Mean Squared Error，MSE）更新参数。</p>
+<p>但这里存在一个需要解释的理论问题：</p>
+<p>为什么训练一个预测噪声的网络，就能够得到一个学习数据分布的生成模型？</p>
+<p>从概率生成模型的角度看，我们真正希望最大化的是数据的对数似然 <span class="arithmatex">\(\log p_\theta(x_0)\)</span>，而不是直接最小化噪声预测误差。二者之间并非天然等价，中间需要经过变分推断、ELBO 分解、反向高斯参数化以及训练目标简化。</p>
+<p>本页的任务，就是建立这条从概率建模到实际训练代码的数学联系。</p>
+<h3 id="11">1.1 学习目标</h3>
+<p>完成本页后，应能够独立回答并推导以下问题：</p>
+<ul>
+<li>
+<p>从最大似然到 ELBO：解释为什么 <span class="arithmatex">\(\log p_\theta(x_0)\)</span> 通常难以直接计算，利用已知前向分布 <span class="arithmatex">\(q(x_{1:T}|x_0)\)</span> 推导证据下界（Evidence Lower Bound，ELBO），并明确下界成立的条件。</p>
+</li>
+<li>
+<p>从 ELBO 到逐步 KL：将负 ELBO 分解为 <span class="arithmatex">\(L_T\)</span>、<span class="arithmatex">\(L_{t-1}\)</span> 和 <span class="arithmatex">\(L_0\)</span>，说明每项比较的概率分布、对应的训练目标及其参数依赖关系。</p>
+</li>
+<li>
+<p>从 KL 到噪声预测 MSE：在反向高斯假设与指定方差参数化下，把逐步 KL 转换为带时间步权重的噪声预测误差，区分数学等价与人为简化。</p>
+</li>
+<li>
+<p>理解实际训练目标：解释为什么 DDPM 常使用 <span class="arithmatex">\(L_{\mathrm{simple}}\)</span>，它与原始 ELBO 有什么区别，以及为什么不能简单声称两者完全等价。</p>
+</li>
+</ul>
+<p>学习重点不在于记住最终的 MSE 公式，而在于能够从概率分布出发，逐步说明每一次变形使用了什么定义、假设或近似。</p>
+<h3 id="12">1.2 为什么不能直接最大化数据似然？</h3>
+<p>扩散模型是一个带有潜变量的概率生成模型。</p>
+<p>给定最终噪声 <span class="arithmatex">\(x_T\)</span>，模型通过一系列学习到的反向转移 <span class="arithmatex">\(p_\theta(x_{t-1}|x_t)\)</span>，逐步生成 <span class="arithmatex">\(x_{T-1}\)</span>、<span class="arithmatex">\(x_{T-2}\)</span>，直到得到数据 <span class="arithmatex">\(x_0\)</span>。</p>
+<p>因此，模型定义的是包含所有中间状态的联合概率分布：</p>
+<div class="arithmatex">\[
+p_\theta(x_{0:T})
+=
+p(x_T)
+\prod_{t=1}^{T}
+p_\theta(x_{t-1}\mid x_t)
+\]</div>
+<p>但训练数据只提供 <span class="arithmatex">\(x_0\)</span>，并没有提供其对应的完整反向生成轨迹。</p>
+<p>要计算 <span class="arithmatex">\(x_0\)</span> 的边缘概率，就必须对所有潜变量积分：</p>
+<div class="arithmatex">\[
+p_\theta(x_0)
+=
+\int
+p_\theta(x_{0:T})
+\,dx_1\cdots dx_T
+\]</div>
+<p>【数学恒等式】 这是根据边缘概率定义得到的表达式，并没有引入近似。</p>
+<p>困难在于，即使每个反向转移都使用容易计算密度的高斯分布，将所有潜变量积分消去以后，通常也无法得到容易计算的闭式结果。</p>
+<p>对于高维图像与大量时间步，直接计算边缘似然及其参数梯度一般不可行。</p>
+<p>这里需要区分两个概念：</p>
+<ul>
+<li>
+<p>联合概率容易计算：给定完整轨迹 <span class="arithmatex">\(x_{0:T}\)</span>，各个反向转移的概率密度可以逐项计算。</p>
+</li>
+<li>
+<p>边缘概率难以计算：只给定 <span class="arithmatex">\(x_0\)</span>，必须考虑所有可能的潜变量轨迹，不能直接用某一条轨迹的概率代替边缘概率。</p>
+</li>
+</ul>
+<p>因此，需要寻找一个能够计算、能够优化，而且与对数似然具有明确数学关系的替代目标。</p>
+<h3 id="13-elbo">1.3 引入前向分布：ELBO 的直觉</h3>
+<p>扩散模型具有一个特殊优势：前向加噪过程 <span class="arithmatex">\(q\)</span> 是人为定义的，而不是需要学习的。</p>
+<p>给定数据 <span class="arithmatex">\(x_0\)</span>，我们可以通过前向扩散得到完整轨迹，也可以使用已知的闭式分布直接采样任意时间步的 <span class="arithmatex">\(x_t\)</span>。</p>
+<p>于是，引入前向轨迹分布 <span class="arithmatex">\(q(x_{1:T}|x_0)\)</span>，作为辅助分布，构造：</p>
+<div class="arithmatex">\[
+\mathcal{L}_{\mathrm{ELBO}}(x_0)
+=
+\mathbb{E}_{q(x_{1:T}\mid x_0)}
+\left[
+\log
+\frac{
+p_\theta(x_{0:T})
+}{
+q(x_{1:T}\mid x_0)
+}
+\right]
+\]</div>
+<p>在分布支持集与相关期望满足通常的定义条件时，利用 Jensen 不等式得到：</p>
+<div class="arithmatex">\[
+\log p_\theta(x_0)
+\ge
+\mathcal{L}_{\mathrm{ELBO}}(x_0)
+\]</div>
+<p>【数学不等式】 ELBO 是对数边缘似然的下界，而不是对数似然本身。</p>
+<p>更重要的是，两者之间存在精确关系：</p>
+<div class="arithmatex">\[
+\log p_\theta(x_0)
+-
+\mathcal{L}_{\mathrm{ELBO}}(x_0)
+=
+D_{\mathrm{KL}}
+\left(
+q(x_{1:T}\mid x_0)
+\parallel
+p_\theta(x_{1:T}\mid x_0)
+\right)
+\ge 0
+\]</div>
+<p>【数学恒等式及非负性】 下界与真实对数似然的差距，是辅助分布与模型真实潜变量后验之间的 KL 散度。</p>
+<p>因此，最大化 ELBO 相当于最大化一个可处理的似然下界，同时缩小上述后验差距。需要注意，最大化 ELBO 不保证得到与直接最大化真实对数似然完全相同的参数，因为 KL 差距本身也可能随参数变化。</p>
+<p>这里的 <span class="arithmatex">\(q\)</span> 不是需要神经网络拟合的真实反向生成过程，而是已知的前向加噪分布。这一点构成了 DDPM 变分训练的基础。</p>
+<h3 id="14-elbo">1.4 ELBO 分解：三个损失项各自负责什么？</h3>
+<p>对扩散模型的概率分解进行整理，可以将负 ELBO 写为：</p>
+<div class="arithmatex">\[
+-\mathcal{L}_{\mathrm{ELBO}}(x_0)
+=
+L_T
++
+\sum_{t=2}^{T}L_{t-1}
++
+L_0
+\]</div>
+<p>【数学恒等式】 在标准 DDPM 的马尔可夫前向过程和反向联合分布定义下，这是一种精确分解，不是经验近似。</p>
+<p>三个部分分别承担不同职责。</p>
+<p>第一，<span class="arithmatex">\(L_T\)</span>：终点先验匹配。</p>
+<p>它衡量前向过程最终产生的 <span class="arithmatex">\(q(x_T|x_0)\)</span> 与模型预设先验 <span class="arithmatex">\(p(x_T)\)</span> 之间的 KL 散度。</p>
+<p>直觉上，前向过程经过足够多次加噪后，终点应接近用于反向生成的简单高斯先验。在标准 DDPM 中，前向调度与终点先验固定，因此这一项通常不依赖 <span class="arithmatex">\(\theta\)</span>，不会直接推动噪声预测网络更新。</p>
+<p>第二，<span class="arithmatex">\(L_{t-1}\)</span>：中间反向转移匹配。</p>
+<p>这是连接 ELBO 与噪声预测训练的核心。</p>
+<p>它比较真实前向后验 <span class="arithmatex">\(q(x_{t-1}|x_t,x_0)\)</span> 和模型反向转移 <span class="arithmatex">\(p_\theta(x_{t-1}|x_t)\)</span>。</p>
+<p>前者在给定 <span class="arithmatex">\(x_0\)</span> 与 <span class="arithmatex">\(x_t\)</span> 后具有可计算的高斯形式；后者由神经网络参数化。</p>
+<p>【特定假设下等价】 当两者采用高斯形式，并固定或指定反向方差时，其 KL 中与均值有关的部分可以化为加权平方误差；进一步采用噪声预测参数化后，就能得到带权重的噪声预测 MSE。</p>
+<p>第三，<span class="arithmatex">\(L_0\)</span>：数据重建或解码项。</p>
+<p>它对应从 <span class="arithmatex">\(x_1\)</span> 生成 <span class="arithmatex">\(x_0\)</span> 的最后一步，通常表现为负对数条件似然。</p>
+<p>这一项衡量最终反向输出对真实数据的解释能力。其具体形式取决于末步解码分布的选择，并不必然就是普通像素 MSE。</p>
+<h3 id="15">1.5 从理论目标走向实际训练</h3>
+<p>现在可以建立本页最重要的逻辑链：</p>
+<p>最大化数据对数似然 → 最大化 ELBO → 最小化负 ELBO → 分解为逐步 KL 与解码项 → 对高斯 KL 进行参数化 → 得到加权噪声预测 MSE → 构造简化训练目标。</p>
+<p>这条链上存在两类性质不同的操作：</p>
+<ul>
+<li>
+<p>严格推导：ELBO 下界、标准 DDPM 的负 ELBO 分解，以及满足指定条件时的高斯 KL 化简。</p>
+</li>
+<li>
+<p>训练设计选择：固定反向方差、采用噪声预测网络，以及在 <span class="arithmatex">\(L_{\mathrm{simple}}\)</span> 中取消原有时间步权重等。</p>
+</li>
+</ul>
+<p>尤其需要注意，实际训练中常见的均匀采样时间步、最小化未加权噪声 MSE，并不是原始 ELBO 在所有条件下的严格等价表达。</p>
+<p>【经验结论】 简化目标在经典 DDPM 实验中表现出良好的生成质量，但这属于目标设计及其实验效果，不能直接替代最大似然意义上的数学证明。</p>
+<p>理解这一边界后，才能正确比较 ELBO、加权 MSE 和 <span class="arithmatex">\(L_{\mathrm{simple}}\)</span>，也才能进一步分析为什么不同的预测参数化、时间步权重与噪声调度，会改变模型的训练行为。</p>
+<h2 id="elbo_1">二、机制与推导（一）：ELBO 与三项分解</h2>
+<h3 id="21">2.1 从边缘似然到变分下界</h3>
+<p>扩散模型的训练目标可以从最大似然估计（Maximum Likelihood Estimation, MLE）出发。给定真实数据 <span class="arithmatex">\(x_0\)</span>，希望最大化模型赋予它的对数概率 <span class="arithmatex">\(\log p_\theta(x_0)\)</span>。</p>
+<p>然而，DDPM 的生成过程包含 <span class="arithmatex">\(x_1\)</span> 至 <span class="arithmatex">\(x_T\)</span> 共 <span class="arithmatex">\(T\)</span> 个潜变量。根据边缘化定义：</p>
+<div class="arithmatex">\[
+\log p_\theta(x_0)
+=
+\log \int p_\theta(x_{0:T})\,dx_{1:T}
+\]</div>
+<p>其中，模型联合分布按照反向马尔可夫链分解为：</p>
+<div class="arithmatex">\[
+p_\theta(x_{0:T})
+=
+p(x_T)\prod_{t=1}^{T}
+p_\theta(x_{t-1}\mid x_t)
+\]</div>
+<p>通常设终点先验 <span class="arithmatex">\(p(x_T)\)</span> 为标准高斯分布，而反向转移 <span class="arithmatex">\(p_\theta(x_{t-1}|x_t)\)</span> 由神经网络参数化。</p>
+<p>直接计算上述高维积分通常不可行。解决思路是引入一个已知、可采样且可计算密度的前向分布：</p>
+<div class="arithmatex">\[
+q(x_{1:T}\mid x_0)
+=
+\prod_{t=1}^{T}q(x_t\mid x_{t-1})
+\]</div>
+<p>其中，<span class="arithmatex">\(q(x_t|x_{t-1})\)</span> 是由预先选定的 <span class="arithmatex">\(\beta_t\)</span> 控制的高斯加噪过程。</p>
+<p>在 <span class="arithmatex">\(q\)</span> 覆盖模型联合密度所需支持集、相关期望存在的条件下，将积分改写成关于 <span class="arithmatex">\(q\)</span> 的期望：</p>
+<div class="arithmatex">\[
+\begin{aligned}
+\log p_\theta(x_0)
+&amp;=
+\log\int
+q(x_{1:T}\mid x_0)
+\frac{p_\theta(x_{0:T})}
+{q(x_{1:T}\mid x_0)}
+\,dx_{1:T}\\
+&amp;=
+\log\mathbb E_{q(x_{1:T}\mid x_0)}
+\left[
+\frac{p_\theta(x_{0:T})}
+{q(x_{1:T}\mid x_0)}
+\right]
+\end{aligned}
+\]</div>
+<p>由于对数函数是凹函数，根据 Jensen 不等式：</p>
+<div class="arithmatex">\[
+\begin{aligned}
+\log p_\theta(x_0)
+&amp;\ge
+\mathbb E_{q(x_{1:T}\mid x_0)}
+\left[
+\log
+\frac{p_\theta(x_{0:T})}
+{q(x_{1:T}\mid x_0)}
+\right]\\
+&amp;\equiv
+\operatorname{ELBO}_\theta(x_0)
+\end{aligned}
+\]</div>
+<p>性质：数学不等式。 ELBO 是 Evidence Lower Bound，即对数边缘似然的下界。Jensen 不等式的方向是大于等于，因此最大化 ELBO 是在最大化一个可计算的似然下界，而非直接最大化真实对数似然。</p>
+<p>进一步，利用贝叶斯公式可以得到精确的间隙关系：</p>
+<div class="arithmatex">\[
+\log p_\theta(x_0)
+-
+\operatorname{ELBO}_\theta(x_0)
+=
+D_{\mathrm{KL}}
+\left(
+q(x_{1:T}\mid x_0)
+\;\|\;
+p_\theta(x_{1:T}\mid x_0)
+\right)
+\ge 0
+\]</div>
+<p>性质：数学恒等式与 KL 非负性。 等号成立当且仅当前向条件分布 <span class="arithmatex">\(q(x_{1:T}|x_0)\)</span> 与模型真实后验 <span class="arithmatex">\(p_\theta(x_{1:T}|x_0)\)</span> 几乎处处相等。这里的模型后验并不是单步反向转移，而是给定 <span class="arithmatex">\(x_0\)</span> 后整条潜变量轨迹的条件分布。</p>
+<p>因此，最小化负 ELBO 不仅鼓励模型提高数据似然，也涉及固定变分分布与模型后验之间的匹配。下界未必始终紧致，不能把 ELBO 与真实对数似然直接画等号。</p>
+<h3 id="22">2.2 利用马尔可夫结构重新分解前向分布</h3>
+<p>为了得到可以逐时间步计算的训练目标，需要把前向链改写为以 <span class="arithmatex">\(x_T\)</span> 为起点的条件分解。</p>
+<p>根据概率链式法则和前向过程的马尔可夫性质：</p>
+<div class="arithmatex">\[
+q(x_{1:T}\mid x_0)
+=
+q(x_T\mid x_0)
+\prod_{t=2}^{T}
+q(x_{t-1}\mid x_t,x_0)
+\]</div>
+<p>性质：在给定前向马尔可夫结构下的精确等式。 该式没有引入新的生成假设，而是重新排列同一个联合条件分布。</p>
+<p>其中，单步后验可由贝叶斯公式写成：</p>
+<div class="arithmatex">\[
+q(x_{t-1}\mid x_t,x_0)
+=
+\frac{
+q(x_t\mid x_{t-1})
+q(x_{t-1}\mid x_0)
+}{
+q(x_t\mid x_0)
+}
+\]</div>
+<p>注意，这里的后验 <span class="arithmatex">\(q(x_{t-1}|x_t,x_0)\)</span> 与模型反向分布 <span class="arithmatex">\(p_\theta(x_{t-1}|x_t)\)</span> 不同：前者额外知道真实数据 <span class="arithmatex">\(x_0\)</span>，可以作为训练时的目标分布；后者在实际生成时无法访问 <span class="arithmatex">\(x_0\)</span>。</p>
+<p>对于标准线性高斯前向过程，利用高斯分布的乘积与条件化性质，可以精确求得：</p>
+<div class="arithmatex">\[
+q(x_{t-1}\mid x_t,x_0)
+=
+\mathcal N\left(
+x_{t-1};
+\tilde{\mu}_t(x_t,x_0),
+\tilde{\beta}_t I
+\right)
+\]</div>
+<p>其中，对于 <span class="arithmatex">\(t=2\)</span>,...,<span class="arithmatex">\(T\)</span>：</p>
+<div class="arithmatex">\[
+\begin{aligned}
+\tilde{\mu}_t(x_t,x_0)
+&amp;=
+\frac{\sqrt{\bar{\alpha}_{t-1}}\beta_t}
+{1-\bar{\alpha}_t}x_0
++
+\frac{\sqrt{\alpha_t}(1-\bar{\alpha}_{t-1})}
+{1-\bar{\alpha}_t}x_t\\
+\tilde{\beta}_t
+&amp;=
+\frac{1-\bar{\alpha}_{t-1}}
+{1-\bar{\alpha}_t}\beta_t
+\end{aligned}
+\]</div>
+<p>这里 <span class="arithmatex">\(\alpha_t=1-\beta_t\)</span>，<span class="arithmatex">\(\bar{\alpha}_t\)</span> 是从第 1 步到第 <span class="arithmatex">\(t\)</span> 步的 <span class="arithmatex">\(\alpha_t\)</span> 连乘。</p>
+<p>性质：在线性高斯前向过程假设下的解析恒等式。 这意味着训练时不必模拟整条加噪轨迹：给定 <span class="arithmatex">\(x_0\)</span>、时间步 <span class="arithmatex">\(t\)</span> 和从标准高斯抽取的 <span class="arithmatex">\(\epsilon\)</span>，便可以直接构造 <span class="arithmatex">\(x_t\)</span>，进而计算后验参数。</p>
+<h3 id="23-elbo">2.3 将负 ELBO 拆成三类训练项</h3>
+<p>将两条马尔可夫分解式代入 ELBO，整理对数项：</p>
+<div class="arithmatex">\[
+\begin{aligned}
+\operatorname{ELBO}_\theta(x_0)
+=
+\mathbb E_q\Bigg[
+&amp;\log p_\theta(x_0\mid x_1)\\
+&amp;+\sum_{t=2}^{T}
+\log
+\frac{p_\theta(x_{t-1}\mid x_t)}
+{q(x_{t-1}\mid x_t,x_0)}\\
+&amp;+\log
+\frac{p(x_T)}{q(x_T\mid x_0)}
+\Bigg]
+\end{aligned}
+\]</div>
+<p>将条件期望整理为 KL 散度，并在真实数据分布 <span class="arithmatex">\(q_{\mathrm{data}}(x_0)\)</span> 上取平均，定义训练目标：</p>
+<div class="arithmatex">\[
+\mathcal L_{\mathrm{VLB}}
+=
+-\mathbb E_{q_{\mathrm{data}}(x_0)}
+\left[\operatorname{ELBO}_\theta(x_0)\right]
+=
+L_T+\sum_{t=2}^{T}L_{t-1}+L_0
+\]</div>
+<p>这里的 <span class="arithmatex">\(q_{\mathrm{data}}\)</span> 表示真实数据分布，实际训练用经验数据集近似。为简化记号，以下 <span class="arithmatex">\(E_q\)</span> 表示对相应的数据与前向随机变量联合取期望。</p>
+<p>第一项：终点先验匹配 <span class="arithmatex">\(L_T\)</span></p>
+<div class="arithmatex">\[
+L_T
+=
+\mathbb E_{q_{\mathrm{data}}(x_0)}
+\left[
+D_{\mathrm{KL}}
+\left(
+q(x_T\mid x_0)\|p(x_T)
+\right)
+\right]
+\]</div>
+<p>它衡量前向扩散终点与预设先验的差异。</p>
+<p>由于 <span class="arithmatex">\(q(x_T|x_0)\)</span> 和标准高斯先验均具有已知参数，KL 可解析计算。当前向过程固定、<span class="arithmatex">\(\beta_t\)</span> 不参与训练，且 <span class="arithmatex">\(p(x_T)\)</span> 不含 <span class="arithmatex">\(\theta\)</span> 时，<span class="arithmatex">\(L_T\)</span> 与模型参数无关：</p>
+<div class="arithmatex">\[
+\nabla_\theta L_T=0
+\]</div>
+<p>性质：给定参数独立性条件下的精确结论。 因此，在这些条件下，省略 <span class="arithmatex">\(L_T\)</span> 不改变优化目标对 <span class="arithmatex">\(\theta\)</span> 的梯度及最优解，但会改变目标的数值，不能在计算完整 ELBO 或似然界时随意删除。</p>
+<p>当 <span class="arithmatex">\(\bar{\alpha}_T\)</span> 足够接近零时，<span class="arithmatex">\(q(x_T|x_0)\)</span> 通常接近标准高斯；这只是由终点调度条件支持的近似结论，并不意味着有限 <span class="arithmatex">\(T\)</span> 时该 KL 必然严格为零。</p>
+<p>第二项：逐步反向分布匹配 <span class="arithmatex">\(L_{t-1}\)</span></p>
+<div class="arithmatex">\[
+L_{t-1}
+=
+\mathbb E_{q(x_0,x_t)}
+\left[
+D_{\mathrm{KL}}
+\left(
+q(x_{t-1}\mid x_t,x_0)
+\|
+p_\theta(x_{t-1}\mid x_t)
+\right)
+\right],
+\quad t=2,\ldots,T
+\]</div>
+<p>这是 DDPM 的核心训练项。它要求学习到的反向转移分布尽可能接近已知的前向后验。</p>
+<p>如果进一步采用高斯反向参数化：</p>
+<div class="arithmatex">\[
+p_\theta(x_{t-1}\mid x_t)
+=
+\mathcal N\left(
+x_{t-1};
+\mu_\theta(x_t,t),
+\Sigma_\theta(x_t,t)
+\right)
+\]</div>
+<p>那么两个非退化高斯分布之间的 KL 具有解析表达式。若反向协方差固定，且与 <span class="arithmatex">\(\theta\)</span> 无关，KL 中涉及协方差的部分便是参数无关项，剩余可训练部分表现为带权重的均值误差。</p>
+<p>性质：在高斯参数化及相应协方差假设下的精确化简。 这里尚未得到通常使用的无权重噪声预测 MSE；还需要将反向均值与 <span class="arithmatex">\(\epsilon_\theta(x_t,t)\)</span> 联系起来，并区分原始 ELBO 权重与简化训练目标。</p>
+<p>虽然内层 KL 可以解析计算，外层对数据和 <span class="arithmatex">\(x_t\)</span> 的期望通常仍通过随机抽样进行 Monte Carlo 估计，因此应区分“KL 有闭式表达式”和“整个训练期望可精确求值”。</p>
+<p>第三项：数据重建 <span class="arithmatex">\(L_0\)</span></p>
+<div class="arithmatex">\[
+L_0
+=
+-\mathbb E_{q(x_0,x_1)}
+\left[
+\log p_\theta(x_0\mid x_1)
+\right]
+\]</div>
+<p>这一项衡量模型从轻微加噪的 <span class="arithmatex">\(x_1\)</span> 恢复真实数据 <span class="arithmatex">\(x_0\)</span> 的条件负对数似然。</p>
+<p>其可计算性依赖于 <span class="arithmatex">\(p_\theta(x_0|x_1)\)</span> 的具体定义：连续数据可采用具有可计算密度的分布模型；离散像素数据则可以采用离散化似然等处理方式。不能仅凭前向过程为高斯，就认定 <span class="arithmatex">\(L_0\)</span> 必然等于普通像素 MSE。</p>
+<p>在部分简化训练实现中，<span class="arithmatex">\(L_0\)</span> 不再作为独立的精确似然项计算，而是由统一的预测误差目标间接替代。性质：训练目标的修改，而非严格数学等价。</p>
+<h3 id="24">2.4 三项分解的适用边界</h3>
+<p>至此，从边缘对数似然到训练目标，存在三个需要明确区分的层次：</p>
+<ul>
+<li>
+<p>严格数学关系： Jensen 不等式给出 ELBO 下界；利用马尔可夫分解和 KL 定义，负 ELBO 精确拆成 <span class="arithmatex">\(L_T\)</span>、逐步 <span class="arithmatex">\(L_{t-1}\)</span> 与 <span class="arithmatex">\(L_0\)</span>。</p>
+</li>
+<li>
+<p>依赖模型假设的可计算性： 固定线性高斯前向过程提供解析后验；高斯反向参数化使逐步 KL 可解析计算。若改用其他反向分布族，未必保留这些闭式结果。</p>
+</li>
+<li>
+<p>工程上的简化： 忽略与 <span class="arithmatex">\(\theta\)</span> 无关的 <span class="arithmatex">\(L_T\)</span> 不改变相应条件下的参数优化；改变逐步权重、替换 <span class="arithmatex">\(L_0\)</span> 或统一使用噪声预测 MSE，则通常是在优化经过修改的目标，不应称为与完整负 ELBO 无条件等价。</p>
+</li>
+</ul>
+<p>因此，ELBO 三项分解回答的是“最大似然下界怎样转化为逐步可训练的分布匹配任务”，而不是直接证明“预测噪声的 MSE 就是完整 ELBO”。 后一个结论还需要额外的反向均值参数化、方差假设及损失权重分析。</p>
+<h2 id="kl">三、机制与推导（二）：后验高斯与 KL 闭式</h2>
+<p>前一节将负对数似然的变分上界分解为多个 KL 散度项。其中，对任意 <span class="arithmatex">\(2 \le  t \le  T\)</span>，核心项比较的是前向过程的真实条件后验 <span class="arithmatex">\(q(x_{t-1}|x_t,x_0)\)</span> 与模型学习的反向分布 <span class="arithmatex">\(p_\theta(x_{t-1}|x_t)\)</span>。</p>
+<p>本节完成三个推导：求出真实后验的均值与方差，将后验均值改写为噪声形式，再利用高斯 KL 闭式把分布匹配问题转化为均值回归问题。</p>
+<h3 id="31-bayes">3.1 从 Bayes 公式得到后验高斯</h3>
+<p>【前提定义】 DDPM 的前向过程采用固定的高斯噪声调度，满足：</p>
+<div class="arithmatex">\[
+\begin{aligned}
+q(x_t\mid x_{t-1})
+&amp;=\mathcal N(x_t;\sqrt{\alpha_t}x_{t-1},\beta_t I),\\
+q(x_{t-1}\mid x_0)
+&amp;=\mathcal N(x_{t-1};
+\sqrt{\bar{\alpha}_{t-1}}x_0,
+(1-\bar{\alpha}_{t-1})I).
+\end{aligned}
+\]</div>
+<p>其中 <span class="arithmatex">\(\alpha_t=1-\beta_t\)</span>，并要求 <span class="arithmatex">\(0&lt;\beta_t&lt;1\)</span>。第二个分布来自前向扩散的多步闭式，而非额外假设。</p>
+<p>【数学恒等式：Bayes + Markov 性质】</p>
+<p>由前向 Markov 链的条件独立性，给定 <span class="arithmatex">\(x_{t-1}\)</span> 后，<span class="arithmatex">\(x_t\)</span> 不再依赖 <span class="arithmatex">\(x_0\)</span>，因此：</p>
+<div class="arithmatex">\[
+\begin{aligned}
+q(x_{t-1}\mid x_t,x_0)
+&amp;=\frac{q(x_t\mid x_{t-1},x_0)
+q(x_{t-1}\mid x_0)}
+{q(x_t\mid x_0)}\\
+&amp;=\frac{q(x_t\mid x_{t-1})
+q(x_{t-1}\mid x_0)}
+{q(x_t\mid x_0)}\\
+&amp;\propto q(x_t\mid x_{t-1})
+q(x_{t-1}\mid x_0).
+\end{aligned}
+\]</div>
+<p>分母与待求变量 <span class="arithmatex">\(x_{t-1}\)</span> 无关，只承担归一化作用。右侧是两个关于 <span class="arithmatex">\(x_{t-1}\)</span> 的高斯函数相乘，因此结果仍是高斯。</p>
+<p>为简化配方，暂记 <span class="arithmatex">\(z=x_{t-1}\)</span>。将两个高斯的指数部分相加：</p>
+<div class="arithmatex">\[
+\begin{aligned}
+-\log q(z\mid x_t,x_0)
+={}&amp;\frac{\|x_t-\sqrt{\alpha_t}z\|^2}
+{2\beta_t}\\
+&amp;+\frac{\|z-\sqrt{\bar{\alpha}_{t-1}}x_0\|^2}
+{2(1-\bar{\alpha}_{t-1})}
++C.
+\end{aligned}
+\]</div>
+<p>这里的 <span class="arithmatex">\(C\)</span> 与 <span class="arithmatex">\(z\)</span> 无关。展开平方并收集二次项、一次项：</p>
+<div class="arithmatex">\[
+-\log q(z\mid x_t,x_0)
+=\frac12 A_t\|z\|^2-b_t^\top z+C',
+\]</div>
+<p>其中：</p>
+<div class="arithmatex">\[
+\begin{aligned}
+A_t&amp;=\frac{\alpha_t}{\beta_t}
++\frac{1}{1-\bar{\alpha}_{t-1}},\\
+b_t&amp;=\frac{\sqrt{\alpha_t}}{\beta_t}x_t
++\frac{\sqrt{\bar{\alpha}_{t-1}}}
+{1-\bar{\alpha}_{t-1}}x_0.
+\end{aligned}
+\]</div>
+<p><span class="arithmatex">\(A_t\)</span> 是后验的标量精度，即方差的倒数；完整精度矩阵为 <span class="arithmatex">\(A_t I\)</span>。</p>
+<p>【数学恒等式：精度相加】</p>
+<p>利用：</p>
+<div class="arithmatex">\[
+\bar{\alpha}_t=\alpha_t\bar{\alpha}_{t-1},
+\qquad \alpha_t+\beta_t=1,
+\]</div>
+<p>整理得到：</p>
+<div class="arithmatex">\[
+\begin{aligned}
+A_t
+&amp;=\frac{\alpha_t(1-\bar{\alpha}_{t-1})+\beta_t}
+{\beta_t(1-\bar{\alpha}_{t-1})}\\
+&amp;=\frac{1-\bar{\alpha}_t}
+{\beta_t(1-\bar{\alpha}_{t-1})}.
+\end{aligned}
+\]</div>
+<p>因此，后验方差为：</p>
+<div class="arithmatex">\[
+\tilde{\beta}_t=A_t^{-1}
+=\frac{1-\bar{\alpha}_{t-1}}
+{1-\bar{\alpha}_t}\beta_t.
+\]</div>
+<p>这是精确结果，不是小噪声近似。</p>
+<p>继续配方：</p>
+<div class="arithmatex">\[
+\frac12 A_t\|z\|^2-b_t^\top z
+=\frac12 A_t\|z-A_t^{-1}b_t\|^2+C''.
+\]</div>
+<p>所以后验均值等于 <span class="arithmatex">\(A_t^{-1}b_t\)</span>。代入并化简：</p>
+<div class="arithmatex">\[
+\begin{aligned}
+\tilde{\mu}_t(x_t,x_0)
+={}&amp;\frac{\sqrt{\bar{\alpha}_{t-1}}\beta_t}
+{1-\bar{\alpha}_t}x_0\\
+&amp;+\frac{\sqrt{\alpha_t}(1-\bar{\alpha}_{t-1})}
+{1-\bar{\alpha}_t}x_t.
+\end{aligned}
+\]</div>
+<p>【结论：给定高斯前向过程下的精确后验】</p>
+<div class="arithmatex">\[
+q(x_{t-1}\mid x_t,x_0)
+=\mathcal N\left(
+x_{t-1};
+\tilde{\mu}_t(x_t,x_0),
+\tilde{\beta}_t I
+\right).
+\]</div>
+<ul>
+<li>
+<p>这个表达式说明：后验均值是由原始数据 <span class="arithmatex">\(x_0\)</span> 与当前带噪状态 <span class="arithmatex">\(x_t\)</span> 共同决定的线性组合；其协方差仅依赖预先设定的噪声调度，不依赖图像内容。</p>
+</li>
+<li>
+<p>需要特别区分：上述高斯结论针对已知 <span class="arithmatex">\(x_0\)</span> 的条件后验，并不意味着未知 <span class="arithmatex">\(x_0\)</span> 时的边缘反向分布 <span class="arithmatex">\(q(x_{t-1}|x_t)\)</span> 必然严格服从高斯。</p>
+</li>
+</ul>
+<h3 id="32-epsilon">3.2 用噪声 <span class="arithmatex">\(\epsilon\)</span> 改写后验均值</h3>
+<p>在训练阶段，可以直接从前向闭式采样任意时间步：</p>
+<div class="arithmatex">\[
+x_t=\sqrt{\bar{\alpha}_t}x_0
++\sqrt{1-\bar{\alpha}_t}\epsilon,
+\qquad \epsilon\sim\mathcal N(0,I).
+\]</div>
+<p>【数学恒等式：代数变换】</p>
+<p>由于 <span class="arithmatex">\(\bar{\alpha}_t&gt;0\)</span>，对给定的 <span class="arithmatex">\(x_t\)</span> 和采样噪声 <span class="arithmatex">\(\epsilon\)</span>，有：</p>
+<div class="arithmatex">\[
+x_0=\frac{x_t-\sqrt{1-\bar{\alpha}_t}\epsilon}
+{\sqrt{\bar{\alpha}_t}}.
+\]</div>
+<p>将其代入上一小节的后验均值：</p>
+<div class="arithmatex">\[
+\begin{aligned}
+\tilde{\mu}_t
+={}&amp;\frac{\sqrt{\bar{\alpha}_{t-1}}\beta_t}
+{(1-\bar{\alpha}_t)\sqrt{\bar{\alpha}_t}}
+\left(x_t-\sqrt{1-\bar{\alpha}_t}\epsilon\right)\\
+&amp;+\frac{\sqrt{\alpha_t}(1-\bar{\alpha}_{t-1})}
+{1-\bar{\alpha}_t}x_t.
+\end{aligned}
+\]</div>
+<p>利用 <span class="arithmatex">\(\bar{\alpha}_t=\alpha_t\ast \bar{\alpha}_{t-1}\)</span>，收集 <span class="arithmatex">\(x_t\)</span> 和 <span class="arithmatex">\(\epsilon\)</span> 的系数，得到：</p>
+<div class="arithmatex">\[
+\tilde{\mu}_t(x_t,x_0)
+=\frac{1}{\sqrt{\alpha_t}}
+\left(
+x_t-\frac{\beta_t}{\sqrt{1-\bar{\alpha}_t}}\epsilon
+\right).
+\]</div>
+<p>这是与上一小节均值表达式完全等价的形式，并非额外引入的近似。</p>
+<p>它揭示了一个关键事实：如果能够预测生成 <span class="arithmatex">\(x_t\)</span> 时使用的噪声 <span class="arithmatex">\(\epsilon\)</span>，就能计算对应的真实后验均值。</p>
+<p>然而，在实际生成时，模型只有 <span class="arithmatex">\(x_t\)</span> 和时间步 <span class="arithmatex">\(t\)</span>，并不知道真实 <span class="arithmatex">\(x_0\)</span> 或 <span class="arithmatex">\(\epsilon\)</span>。因此，引入噪声预测网络 <span class="arithmatex">\(\epsilon_\theta(x_t,t)\)</span>，定义模型反向均值：</p>
+<div class="arithmatex">\[
+\mu_\theta(x_t,t)
+=\frac{1}{\sqrt{\alpha_t}}
+\left(
+x_t-\frac{\beta_t}{\sqrt{1-\bar{\alpha}_t}}
+\epsilon_\theta(x_t,t)
+\right).
+\]</div>
+<p>【模型参数化选择】 这一公式是通过网络预测噪声来构造反向均值的参数化定义。只有当 <span class="arithmatex">\(\epsilon_\theta(x_t,t)\)</span> 恰好等于相应样本的真实 <span class="arithmatex">\(\epsilon\)</span> 时，模型均值才等于该样本的条件后验均值。</p>
+<p>因此，“预测噪声”和“预测后验均值”在给定时间步下存在可逆的线性映射，但不能据此断言有限容量网络一定能准确恢复每个样本的噪声。</p>
+<h3 id="33-kl">3.3 高斯 KL 的闭式表达</h3>
+<p>【反向分布假设】 DDPM 将模型反向转移设为各向同性高斯，并固定方差：</p>
+<div class="arithmatex">\[
+p_\theta(x_{t-1}\mid x_t)
+=\mathcal N(
+x_{t-1};\mu_\theta(x_t,t),\sigma_t^2 I).
+\]</div>
+<p>这里 <span class="arithmatex">\(\sigma_t^2\)</span> 是模型反向方差，不应与前向单步方差 <span class="arithmatex">\(\beta_t\)</span> 或真实后验方差 <span class="arithmatex">\(\tilde{\beta}_t\)</span> 自动混同。</p>
+<p>设数据维度为 <span class="arithmatex">\(d\)</span>。两个各向同性高斯分布的 KL 闭式为：</p>
+<p>【数学恒等式】</p>
+<div class="arithmatex">\[
+\begin{aligned}
+&amp;D_{\mathrm{KL}}\left(
+\mathcal N(\tilde{\mu}_t,\tilde{\beta}_t I)
+\parallel
+\mathcal N(\mu_\theta,\sigma_t^2 I)
+\right)\\
+&amp;=\frac{\|\tilde{\mu}_t-\mu_\theta\|^2}
+{2\sigma_t^2}\\
+&amp;\quad+\frac d2
+\left(
+\frac{\tilde{\beta}_t}{\sigma_t^2}
+-1+\log\frac{\sigma_t^2}{\tilde{\beta}_t}
+\right).
+\end{aligned}
+\]</div>
+<p>可以将它拆为均值误差与方差误差两部分。</p>
+<p>情形一：两者采用相同方差。</p>
+<p>若选择：</p>
+<div class="arithmatex">\[
+\sigma_t^2=\tilde{\beta}_t,
+\]</div>
+<p>方差相关项严格为零，得到：</p>
+<div class="arithmatex">\[
+D_{\mathrm{KL}}
+=\frac{1}{2\tilde{\beta}_t}
+\left\|
+\tilde{\mu}_t(x_t,x_0)
+-\mu_\theta(x_t,t)
+\right\|^2.
+\]</div>
+<ul>
+<li>
+<p>这是真正的数学恒等式：两个同方差高斯的 KL 散度恰好等于经过方差缩放的均值平方误差，没有遗漏常数。</p>
+</li>
+<li>
+<p>情形二：模型方差与真实后验不同。</p>
+</li>
+</ul>
+<p>若选择：</p>
+<div class="arithmatex">\[
+\sigma_t^2=\beta_t,
+\]</div>
+<p>则方差误差项一般不为零。但只要方差预先固定、不依赖模型参数 <span class="arithmatex">\(\theta\)</span>，该项就是训练中的常数。</p>
+<p>于是：</p>
+<div class="arithmatex">\[
+D_{\mathrm{KL}}
+=\frac{1}{2\sigma_t^2}
+\|\tilde{\mu}_t-\mu_\theta\|^2+C_t,
+\]</div>
+<p>其中 <span class="arithmatex">\(C_t\)</span> 与 <span class="arithmatex">\(\theta\)</span> 无关。</p>
+<p>【优化目标在假设下等价】 对固定时间步，在固定方差、仅学习均值的条件下，最小化上述 KL 与最小化对应的加权均值平方误差具有相同的参数依赖部分。但不能写成不含 <span class="arithmatex">\(C_t\)</span> 的严格相等式。</p>
+<p>若方差由网络学习，<span class="arithmatex">\(C_t\)</span> 可能依赖 <span class="arithmatex">\(\theta\)</span>，便不能直接舍弃。</p>
+<h3 id="34-ddpm">3.4 两种方差选择与 DDPM 原文</h3>
+<p>DDPM 原论文讨论了两种不训练方差的设定：</p>
+<p><span class="arithmatex">\(\sigma_t^2=\tilde{\beta}_t\)</span>：与已知 <span class="arithmatex">\(x_0\)</span> 的真实条件后验方差一致，因此同方差 KL 可以直接化简。</p>
+<p><span class="arithmatex">\(\sigma_t^2=\beta_t\)</span>：采用前向单步噪声方差，通常略大于 <span class="arithmatex">\(\tilde{\beta}_t\)</span>，KL 中会保留与网络参数无关的方差常数项。</p>
+<p>在 <span class="arithmatex">\(2\le t\le T\)</span> 且噪声调度满足前述条件时：</p>
+<div class="arithmatex">\[
+0&lt;\tilde{\beta}_t&lt;\beta_t.
+\]</div>
+<p>Ho、Jain 与 Abbeel（2020）指出，两种固定方差方案在其实验中获得相近结果。原论文的 CIFAR-10 实现使用 fixedlarge，即以 <span class="arithmatex">\(\beta_t\)</span> 为主的方差设定；实现中对最后一步的方差另有边界处理。因此，不应将原始 DDPM 简化成“始终令模型方差等于真实后验方差”。</p>
+<p>NeurIPS Proceedings</p>
+<p>+1</p>
+<p>还须注意 <span class="arithmatex">\(t=1\)</span> 的边界：定义 <span class="arithmatex">\(\bar{\alpha}_0=1\)</span> 后，有 <span class="arithmatex">\(\tilde{\beta}_1=0\)</span>，此时条件后验退化为集中在 <span class="arithmatex">\(x_0\)</span> 的点质量，不再是正定协方差高斯。因此，前述普通高斯 KL 推导适用于 <span class="arithmatex">\(t\ge 2\)</span>；ELBO 中的 <span class="arithmatex">\(t=1\)</span> 项应单独作为重建或解码项处理，不能直接把零方差代入 KL 公式。</p>
+<p>最后，将上一小节的噪声参数化代入均值差，可以得到：</p>
+<p>【数学恒等式：给定参数化下】</p>
+<div class="arithmatex">\[
+\begin{aligned}
+&amp;\frac{1}{2\sigma_t^2}
+\|\tilde{\mu}_t-\mu_\theta\|^2\\
+&amp;=\frac{\beta_t^2}
+{2\sigma_t^2\alpha_t(1-\bar{\alpha}_t)}
+\left\|
+\epsilon-\epsilon_\theta(x_t,t)
+\right\|^2.
+\end{aligned}
+\]</div>
+<p>这一步建立了关键联系：ELBO 中的逐步高斯 KL，在固定反向方差和噪声预测参数化下，其可训练部分精确对应带时间步权重的噪声预测 MSE。</p>
+<p>这里没有进行数值近似。真正需要额外说明的设计选择，是随后是否保留时间步权重、是否采用均匀时间步采样，以及是否改用简化噪声预测目标。它们决定了实际训练损失与原始变分上界之间是否仍保持严格的优化等价关系。</p>
+<h2 id="epsilon-snr">四、机制与推导（三）：简化 <span class="arithmatex">\(\epsilon\)</span> 损失与 SNR 权重</h2>
+<p>前面已经将 ELBO 中的反向转移 KL 散度化为两个高斯分布之间的距离，并建立了反向均值与噪声预测 <span class="arithmatex">\(\epsilon_\theta(x_t,t)\)</span> 的关系。本节继续回答一个关键问题：</p>
+<p>既然严格的 KL 推导会产生依赖时间步的权重，为什么实际训练 DDPM 时经常直接使用不带权重的噪声预测 MSE？</p>
+<p>核心结论是：加权 <span class="arithmatex">\(\epsilon\)</span> 损失来自固定方差高斯反向模型下的严格代数推导，而去掉权重的 <span class="arithmatex">\(L_{\mathrm{simple}}\)</span> 是 DDPM 为改善训练表现与样本质量采用的经验性目标修改，并非数学恒等变换。</p>
+<h3 id="41-kl-epsilon">4.1 从高斯 KL 到加权 <span class="arithmatex">\(\epsilon\)</span> 损失</h3>
+<p>对 <span class="arithmatex">\(t \ge  2\)</span>，考虑真实后验与模型反向转移：</p>
+<div class="arithmatex">\[
+q(x_{t-1}\mid x_t,x_0)
+=
+\mathcal{N}(\tilde{\mu}_t,\tilde{\beta}_t I)
+\]</div>
+<div class="arithmatex">\[
+p_\theta(x_{t-1}\mid x_t)
+=
+\mathcal{N}(\mu_\theta(x_t,t),\sigma_t^2 I)
+\]</div>
+<p>其中，假设模型方差 <span class="arithmatex">\(\sigma_t^2\)</span> 是预先指定、与 <span class="arithmatex">\(\theta\)</span> 无关的正数。</p>
+<p>两个各向同性高斯分布的 KL 散度可以拆成均值差项与方差相关项。由于方差固定，后者不依赖 <span class="arithmatex">\(\theta\)</span>，因此：</p>
+<div class="arithmatex">\[
+L_{t-1}
+=
+D_{\mathrm{KL}}
+\left(
+q(x_{t-1}\mid x_t,x_0)
+\Vert
+p_\theta(x_{t-1}\mid x_t)
+\right)
+\]</div>
+<div class="arithmatex">\[
+L_{t-1}
+=
+\frac{1}{2\sigma_t^2}
+\left\|
+\tilde{\mu}_t-\mu_\theta(x_t,t)
+\right\|_2^2
++
+C_t
+\]</div>
+<p>这里 <span class="arithmatex">\(C_t\)</span> 收集与模型参数无关的方差项。</p>
+<p>性质：假设下等价。 这一分解对于给定的固定方差高斯模型严格成立；忽略 <span class="arithmatex">\(C_t\)</span> 只是不影响关于 <span class="arithmatex">\(\theta\)</span> 的优化，而不是说 KL 散度本身等于 MSE。</p>
+<p>使用 <span class="arithmatex">\(\epsilon\)</span> 参数化：</p>
+<div class="arithmatex">\[
+\tilde{\mu}_t
+=
+\frac{1}{\sqrt{\alpha_t}}
+\left(
+x_t-
+\frac{\beta_t}{\sqrt{1-\bar{\alpha}_t}}
+\epsilon
+\right)
+\]</div>
+<div class="arithmatex">\[
+\mu_\theta(x_t,t)
+=
+\frac{1}{\sqrt{\alpha_t}}
+\left(
+x_t-
+\frac{\beta_t}{\sqrt{1-\bar{\alpha}_t}}
+\epsilon_\theta(x_t,t)
+\right)
+\]</div>
+<p>这里的 <span class="arithmatex">\(\epsilon\)</span> 是通过 <span class="arithmatex">\(x_t\)</span> 与 <span class="arithmatex">\(x_0\)</span> 的前向重参数化关系确定的标准高斯噪声，不是从后验再次独立采样的噪声。</p>
+<p>两式相减：</p>
+<div class="arithmatex">\[
+\tilde{\mu}_t-\mu_\theta(x_t,t)
+=
+\frac{\beta_t}
+{\sqrt{\alpha_t}\sqrt{1-\bar{\alpha}_t}}
+\left(
+\epsilon_\theta(x_t,t)-\epsilon
+\right)
+\]</div>
+<p>对差值取平方范数：</p>
+<div class="arithmatex">\[
+\left\|
+\tilde{\mu}_t-\mu_\theta(x_t,t)
+\right\|_2^2
+=
+\frac{\beta_t^2}
+{\alpha_t(1-\bar{\alpha}_t)}
+\left\|
+\epsilon-\epsilon_\theta(x_t,t)
+\right\|_2^2
+\]</div>
+<p>代回 KL 的均值差项，得到：</p>
+<div class="arithmatex">\[
+L_{t-1}
+=
+\underbrace{
+\frac{\beta_t^2}
+{2\sigma_t^2\alpha_t(1-\bar{\alpha}_t)}
+}_{w_t}
+\left\|
+\epsilon-\epsilon_\theta(x_t,t)
+\right\|_2^2
++
+C_t
+\]</div>
+<p>因此，时间步权重为：</p>
+<div class="arithmatex">\[
+w_t
+=
+\frac{\beta_t^2}
+{2\sigma_t^2\alpha_t(1-\bar{\alpha}_t)}
+\]</div>
+<p>性质：假设下等价。 在固定方差高斯反向模型与上述 <span class="arithmatex">\(\epsilon\)</span> 参数化下，KL 的可训练部分严格等于加权噪声预测 MSE。该推导没有引入数值近似。</p>
+<h3 id="42">4.2 固定方差选择与权重化简</h3>
+<p>DDPM 的一种常见固定方差选择为：</p>
+<div class="arithmatex">\[
+\sigma_t^2=\beta_t
+\]</div>
+<p>代入刚才的权重：</p>
+<div class="arithmatex">\[
+\begin{aligned}
+w_t
+&amp;=
+\frac{\beta_t^2}
+{2\beta_t\alpha_t(1-\bar{\alpha}_t)}
+\\
+&amp;=
+\frac{\beta_t}
+{2\alpha_t(1-\bar{\alpha}_t)}
+\end{aligned}
+\]</div>
+<p>所以对应的 KL 均值损失为：</p>
+<div class="arithmatex">\[
+L_{t-1}
+=
+\frac{\beta_t}
+{2\alpha_t(1-\bar{\alpha}_t)}
+\left\|
+\epsilon-\epsilon_\theta(x_t,t)
+\right\|_2^2
++
+C_t
+\]</div>
+<p>性质：假设下等价。 化简本身是严格代数运算，但 <span class="arithmatex">\(\sigma_t^2=\beta_t\)</span> 是模型方差的设计选择，不是由前向过程强制推出的恒等式。</p>
+<p>另一种选择是令模型方差等于真实后验方差：</p>
+<div class="arithmatex">\[
+\sigma_t^2
+=
+\tilde{\beta}_t
+=
+\frac{1-\bar{\alpha}_{t-1}}
+{1-\bar{\alpha}_t}
+\beta_t
+\]</div>
+<p>此时：</p>
+<div class="arithmatex">\[
+w_t
+=
+\frac{\beta_t}
+{2\alpha_t(1-\bar{\alpha}_{t-1})}
+\]</div>
+<p>两种方差设定给出的权重不同，因此讨论 ELBO 对不同噪声水平的重视程度时，必须同时说明方差假设。</p>
+<p>特别注意：<span class="arithmatex">\(t=1\)</span> 时真实后验方差退化为零，不能直接将上述后验 KL 公式照搬到第一步。完整 ELBO 对该步使用重建或解码项，需要单独处理。</p>
+<h3 id="43-snr">4.3 与 SNR 差分的联系</h3>
+<p>定义离散时间步的信噪比：</p>
+<div class="arithmatex">\[
+\operatorname{SNR}_t
+=
+\frac{\bar{\alpha}_t}
+{1-\bar{\alpha}_t}
+\]</div>
+<p>因为：</p>
+<div class="arithmatex">\[
+\bar{\alpha}_t
+=
+\alpha_t\bar{\alpha}_{t-1}
+\]</div>
+<p>对于 <span class="arithmatex">\(t \ge  2\)</span>，相邻时间步的 SNR 差为：</p>
+<div class="arithmatex">\[
+\begin{aligned}
+\Delta\operatorname{SNR}_t
+&amp;=
+\operatorname{SNR}_{t-1}
+-
+\operatorname{SNR}_t
+\\
+&amp;=
+\frac{\bar{\alpha}_{t-1}}
+{1-\bar{\alpha}_{t-1}}
+-
+\frac{\bar{\alpha}_t}
+{1-\bar{\alpha}_t}
+\\
+&amp;=
+\frac{\bar{\alpha}_{t-1}-\bar{\alpha}_t}
+{(1-\bar{\alpha}_{t-1})(1-\bar{\alpha}_t)}
+\\
+&amp;=
+\frac{\beta_t\bar{\alpha}_{t-1}}
+{(1-\bar{\alpha}_{t-1})(1-\bar{\alpha}_t)}
+\end{aligned}
+\]</div>
+<p>性质：数学恒等式。 最后一行只利用 <span class="arithmatex">\(\alpha_t=1-\beta_t\)</span> 和累计乘积定义。当 <span class="arithmatex">\(0 &lt; \beta_t &lt; 1\)</span> 时，前向加噪使 SNR 随时间下降，因此该差值为正。</p>
+<p>对于 <span class="arithmatex">\(\sigma_t^2=\beta_t\)</span>，将差分除以前一步 SNR：</p>
+<div class="arithmatex">\[
+\frac{\Delta\operatorname{SNR}_t}
+{\operatorname{SNR}_{t-1}}
+=
+\frac{\beta_t}
+{1-\bar{\alpha}_t}
+\]</div>
+<p>于是：</p>
+<div class="arithmatex">\[
+w_t
+=
+\frac{1}{2\alpha_t}
+\frac{\Delta\operatorname{SNR}_t}
+{\operatorname{SNR}_{t-1}}
+\]</div>
+<p>这说明固定方差下的 <span class="arithmatex">\(\epsilon\)</span> 损失权重，可以解释为与相邻时间步 SNR 的相对下降幅度有关，而不是简单等于 SNR 差分。</p>
+<p>对于 <span class="arithmatex">\(\sigma_t^2=\tilde{\beta}_t\)</span>，则有：</p>
+<div class="arithmatex">\[
+w_t
+=
+\frac{\Delta\operatorname{SNR}_t}
+{2\operatorname{SNR}_t}
+\]</div>
+<p>进一步利用 <span class="arithmatex">\(\epsilon\)</span> 预测与 <span class="arithmatex">\(x_0\)</span> 预测之间的关系：</p>
+<div class="arithmatex">\[
+\hat{x}_{0,\theta}
+=
+\frac{
+x_t-\sqrt{1-\bar{\alpha}_t}
+\epsilon_\theta(x_t,t)
+}{
+\sqrt{\bar{\alpha}_t}
+}
+\]</div>
+<p>可得：</p>
+<div class="arithmatex">\[
+\left\|
+x_0-\hat{x}_{0,\theta}
+\right\|_2^2
+=
+\frac{1}{\operatorname{SNR}_t}
+\left\|
+\epsilon-\epsilon_\theta(x_t,t)
+\right\|_2^2
+\]</div>
+<p>因此，使用真实后验方差时：</p>
+<div class="arithmatex">\[
+w_t
+\left\|
+\epsilon-\epsilon_\theta(x_t,t)
+\right\|_2^2
+=
+\frac{
+\Delta\operatorname{SNR}_t
+}{2}
+\left\|
+x_0-\hat{x}_{0,\theta}
+\right\|_2^2
+\]</div>
+<p>性质：假设下等价。 这一等式解释了为什么某些 ELBO 推导会出现 SNR 差分加权的 <span class="arithmatex">\(x_0\)</span> 预测损失。它不能不加区分地推广为“所有 <span class="arithmatex">\(\epsilon\)</span> 损失的权重都是 SNR 差分”。</p>
+<h3 id="44-ddpm-l_mathrmsimple">4.4 从加权目标到 DDPM 的 <span class="arithmatex">\(L_{\mathrm{simple}}\)</span></h3>
+<p>按照 ELBO 推导，固定方差下各中间 KL 项的可训练部分是：</p>
+<div class="arithmatex">\[
+\mathcal{L}_{\mathrm{weighted}}
+=
+\sum_{t=2}^{T}
+\mathbb{E}_{x_0,\epsilon}
+\left[
+w_t
+\left\|
+\epsilon-\epsilon_\theta(x_t,t)
+\right\|_2^2
+\right]
+\]</div>
+<p>其中 <span class="arithmatex">\(x_t\)</span> 使用前向重参数化生成：</p>
+<div class="arithmatex">\[
+x_t
+=
+\sqrt{\bar{\alpha}_t}x_0
++
+\sqrt{1-\bar{\alpha}_t}\epsilon
+\]</div>
+<p>DDPM 实践中常使用的简化目标则是：</p>
+<div class="arithmatex">\[
+\mathcal{L}_{\mathrm{simple}}
+=
+\mathbb{E}_{
+x_0\sim q(x_0),\,
+t\sim\mathcal{U}\{1,\ldots,T\},\,
+\epsilon\sim\mathcal{N}(0,I)
+}
+\left[
+\left\|
+\epsilon-\epsilon_\theta(x_t,t)
+\right\|_2^2
+\right]
+\]</div>
+<p>两者的关键区别是，<span class="arithmatex">\(L_{\mathrm{simple}}\)</span> 删除了显式的 <span class="arithmatex">\(w_t\)</span>，并将 <span class="arithmatex">\(t=1\)</span> 纳入统一的噪声预测训练。</p>
+<p>性质：经验性目标选择，而非数学恒等式。</p>
+<p>删除 <span class="arithmatex">\(w_t\)</span> 改变了不同时间步对总梯度的贡献。对于固定数据和采样时间步，单个损失项的梯度满足：</p>
+<div class="arithmatex">\[
+\nabla_\theta
+\left(
+w_t\|\epsilon-\epsilon_\theta\|_2^2
+\right)
+=
+w_t\nabla_\theta
+\|\epsilon-\epsilon_\theta\|_2^2
+\]</div>
+<p>所以加权训练会根据 <span class="arithmatex">\(w_t\)</span> 放大或缩小各时间步的梯度贡献；简化训练则不再施加这一显式系数。</p>
+<p>但不能据此认为所有时间步产生相同大小的梯度。不同噪声水平的预测误差、网络敏感度、样本分布和梯度方差都可能不同。</p>
+<h3 id="45">4.5 时间步均匀采样与优化权衡</h3>
+<p>实际训练通常不在每次迭代中遍历全部 <span class="arithmatex">\(T\)</span> 个时间步，而是对每个样本均匀随机抽取一个 <span class="arithmatex">\(t\)</span>。</p>
+<p>对于简化目标：</p>
+<div class="arithmatex">\[
+\mathcal{L}_{\mathrm{simple}}
+=
+\frac{1}{T}
+\sum_{t=1}^{T}
+\mathbb{E}_{x_0,\epsilon}
+\left[
+\|\epsilon-\epsilon_\theta(x_t,t)\|_2^2
+\right]
+\]</div>
+<p>性质：数学恒等式。 这是均匀离散分布期望的展开。随机采样时间步得到的是该平均目标的无偏 Monte Carlo 估计；它并非对完整时间步求和的数值积分近似。</p>
+<p>对于加权 KL 目标，同样可以均匀采样 <span class="arithmatex">\(t\)</span>，但必须保留相应 <span class="arithmatex">\(w_t\)</span>；若要无偏估计原始求和，还需要乘以采样时间步数量。仅优化该部分时，全局常数缩放通常不改变最优解，但与其他损失项混合时，其相对系数会影响优化。</p>
+<p>从训练效果看，有三个重要权衡：</p>
+<ul>
+<li>
+<p>样本质量： 原始 DDPM 实验发现，简化目标能够取得较好的生成样本质量。但这是特定模型和实验设置下的经验结果，不保证所有数据集与网络都适用。</p>
+</li>
+<li>
+<p>似然优化： 加权 KL 更直接对应固定方差模型的变分似然目标；删除权重后，不再保证是在优化原 ELBO。较好的噪声预测 MSE 也不必然意味着更好的对数似然。</p>
+</li>
+<li>
+<p>梯度分配： 显式 KL 权重可能让部分时间步在目标中占较大比重。简化目标改变这种分配，使不同噪声水平获得相同的采样概率与单位损失系数，但模型仍须在共享参数中协调不同难度的去噪任务。</p>
+</li>
+</ul>
+<p>此外，在理想化的无限模型容量、各时间步可独立达到条件均方误差最优解、且所有权重严格为正的条件下，不同正权重可以具有相同的逐时间步最优预测函数。</p>
+<p>性质：假设下等价。 现实中的有限容量网络共享参数，并且训练受到优化过程、数据规模和计算预算限制，因此不能用上述理想化结论认定加权与非加权训练完全等价。</p>
+<p>最终应区分两个问题：加权 <span class="arithmatex">\(\epsilon\)</span> MSE 解释了固定方差模型的 ELBO 从哪里来；<span class="arithmatex">\(L_{\mathrm{simple}}\)</span> 则解释了为什么工程实践允许偏离严格似然目标，以追求更合适的生成训练效果。 SNR 差分揭示的是权重与噪声调度之间的数学联系，并不自动决定哪一种训练权重在实践中最好。</p>
+<h2 id="_2">五、手算算例</h2>
+<p>本节构造一个一维标量 DDPM 算例，沿着“前向加噪 → 真实后验 → 噪声预测 → 均值误差 → KL 损失”的顺序，验证 ELBO 中的单步 KL 项如何转化为带权重的噪声预测 MSE。</p>
+<p>所有数值均为教学用虚构参数，并非实际训练结果。计算中保留足够精度，最终展示值适当四舍五入。</p>
+<h3 id="51">5.1 给定条件与噪声调度参数</h3>
+<p>设某个满足 <span class="arithmatex">\(t \ge  2\)</span> 的时间步具有以下累计信号保留系数：</p>
+<p><span class="arithmatex">\(\bar{\alpha}_{t-1} = 0.64\)</span></p>
+<p><span class="arithmatex">\(\bar{\alpha}_t = 0.60\)</span></p>
+<ul>
+<li>
+<p>原始数据：<span class="arithmatex">\(x_0 = 2\)</span></p>
+</li>
+<li>
+<p>实际采样噪声：<span class="arithmatex">\(\epsilon = 0.5\)</span></p>
+</li>
+<li>
+<p>网络预测噪声：<span class="arithmatex">\(\epsilon_\theta(x_t,t) = 0.4\)</span></p>
+</li>
+</ul>
+<p>这里的 <span class="arithmatex">\(\epsilon = 0.5\)</span> 是从标准高斯噪声中人为选取的一次可能实现值，不代表噪声分布的均值。</p>
+<p>步骤一：计算 <span class="arithmatex">\(\alpha_t\)</span> 与 <span class="arithmatex">\(\beta_t\)</span>。</p>
+<p>由累计乘积定义：</p>
+<div class="arithmatex">\[
+\bar{\alpha}_t=\bar{\alpha}_{t-1}\alpha_t
+\]</div>
+<p>因此：</p>
+<div class="arithmatex">\[
+\alpha_t
+=\frac{\bar{\alpha}_t}{\bar{\alpha}_{t-1}}
+=\frac{0.60}{0.64}
+=0.9375
+\]</div>
+<div class="arithmatex">\[
+\beta_t=1-\alpha_t=0.0625
+\]</div>
+<p>结果说明：该步保留上一状态约 93.75% 的方差系数，同时引入对应于 <span class="arithmatex">\(\beta_t = 0.0625\)</span> 的新噪声方差。</p>
+<p>性质：数学恒等式。 来源：§三·前向扩散定义。注意 <span class="arithmatex">\(\beta_t\)</span> 是条件噪声的方差，而非标准差。</p>
+<h3 id="52">5.2 计算前向加噪结果</h3>
+<p>步骤二：从 <span class="arithmatex">\(x_0\)</span> 直接采样 <span class="arithmatex">\(x_t\)</span>。</p>
+<p>使用前向过程的闭式重参数化：</p>
+<div class="arithmatex">\[
+x_t
+=\sqrt{\bar{\alpha}_t}x_0
++\sqrt{1-\bar{\alpha}_t}\epsilon
+\]</div>
+<p>代入数据：</p>
+<div class="arithmatex">\[
+\begin{aligned}
+x_t
+&amp;=\sqrt{0.60}\times2+\sqrt{0.40}\times0.5\\
+&amp;\approx0.7745967\times2+0.6324555\times0.5\\
+&amp;\approx1.5491933+0.3162278\\
+&amp;\approx1.8654211
+\end{aligned}
+\]</div>
+<p>因此本次加噪后的状态为：</p>
+<p><span class="arithmatex">\(x_t \approx  1.8654211\)</span>。</p>
+<p>这里信号贡献约为 1.54919，本次噪声实现的贡献约为 0.31623。不能将它们的数值平方直接解释为信号与噪声方差；方差分解依赖随机变量的分布及独立性假设。</p>
+<p>性质：前向高斯定义下的重参数化等价，代入结果为数值近似。 来源：§三·前向闭式分布。</p>
+<h3 id="53">5.3 计算真实后验均值与方差</h3>
+<p>步骤三：计算 <span class="arithmatex">\(\tilde{\beta}_t\)</span>。</p>
+<p>已知真实后验：</p>
+<div class="arithmatex">\[
+q(x_{t-1}\mid x_t,x_0)
+=\mathcal{N}(x_{t-1};\tilde{\mu}_t,\tilde{\beta}_t)
+\]</div>
+<p>其方差为：</p>
+<div class="arithmatex">\[
+\tilde{\beta}_t
+=\frac{1-\bar{\alpha}_{t-1}}{1-\bar{\alpha}_t}\beta_t
+\]</div>
+<p>代入：</p>
+<div class="arithmatex">\[
+\begin{aligned}
+\tilde{\beta}_t
+&amp;=\frac{1-0.64}{1-0.60}\times0.0625\\
+&amp;=\frac{0.36}{0.40}\times0.0625\\
+&amp;=0.05625
+\end{aligned}
+\]</div>
+<p>这里 <span class="arithmatex">\(\tilde{\beta}_t = 0.05625\)</span> 小于 <span class="arithmatex">\(\beta_t = 0.0625\)</span>，因为真实后验同时利用了 <span class="arithmatex">\(x_t\)</span> 和 <span class="arithmatex">\(x_0\)</span> 的信息。</p>
+<p>性质：线性高斯前向假设下的精确后验。 来源：§三·真实后验推导。</p>
+<p>步骤四：计算真实后验均值 <span class="arithmatex">\(\tilde{\mu}_t\)</span>。</p>
+<p>根据后验均值公式：</p>
+<div class="arithmatex">\[
+\tilde{\mu}_t
+=
+\frac{\sqrt{\bar{\alpha}_{t-1}}\beta_t}
+{1-\bar{\alpha}_t}x_0
++
+\frac{\sqrt{\alpha_t}(1-\bar{\alpha}_{t-1})}
+{1-\bar{\alpha}_t}x_t
+\]</div>
+<p>分别计算两个系数：</p>
+<div class="arithmatex">\[
+\frac{\sqrt{0.64}\times0.0625}{0.40}=0.125
+\]</div>
+<div class="arithmatex">\[
+\frac{\sqrt{0.9375}\times0.36}{0.40}
+\approx0.8714213
+\]</div>
+<p>因此：</p>
+<div class="arithmatex">\[
+\begin{aligned}
+\tilde{\mu}_t
+&amp;=0.125\times2
++0.8714213\times1.8654211\\
+&amp;\approx1.8755676
+\end{aligned}
+\]</div>
+<p>得到：</p>
+<ul>
+<li>
+<p>真实后验均值：<span class="arithmatex">\(\tilde{\mu}_t \approx  1.8755676\)</span></p>
+</li>
+<li>
+<p>真实后验方差：<span class="arithmatex">\(\tilde{\beta}_t = 0.05625\)</span></p>
+</li>
+</ul>
+<p>性质：高斯后验解析公式，展示值为数值近似。 来源：§三·真实后验均值。</p>
+<h3 id="54">5.4 由预测噪声计算模型反向均值</h3>
+<p>步骤五：计算 <span class="arithmatex">\(\mu_\theta\)</span>。</p>
+<p>假设网络输出 <span class="arithmatex">\(\epsilon_\theta(x_t,t) = 0.4\)</span>，而真实加噪值为 <span class="arithmatex">\(\epsilon = 0.5\)</span>。</p>
+<p>采用噪声预测参数化：</p>
+<div class="arithmatex">\[
+\mu_\theta(x_t,t)
+=
+\frac{1}{\sqrt{\alpha_t}}
+\left(
+x_t-
+\frac{\beta_t}{\sqrt{1-\bar{\alpha}_t}}
+\epsilon_\theta(x_t,t)
+\right)
+\]</div>
+<p>代入：</p>
+<div class="arithmatex">\[
+\begin{aligned}
+\mu_\theta
+&amp;=\frac{1}{\sqrt{0.9375}}
+\left(
+1.8654211-\frac{0.0625}{\sqrt{0.40}}\times0.4
+\right)\\
+&amp;\approx1.8857738
+\end{aligned}
+\]</div>
+<p>于是：</p>
+<div class="arithmatex">\[
+\mu_\theta-\tilde{\mu}_t
+\approx1.8857738-1.8755676
+=0.0102062
+\]</div>
+<p>由于网络低估了实际噪声，反推得到的均值高于真实后验均值。</p>
+<p>性质：选定噪声预测参数化后的代数结果。 来源：§四·噪声预测与反向均值的关系。</p>
+<h3 id="55-kl">5.5 计算简化损失与带权重 KL 项</h3>
+<p>步骤六：计算简化噪声预测损失。</p>
+<p>单个样本的简化 MSE 为：</p>
+<div class="arithmatex">\[
+\begin{aligned}
+\ell_{\mathrm{simple}}
+&amp;=\left(\epsilon-\epsilon_\theta(x_t,t)\right)^2\\
+&amp;=(0.5-0.4)^2\\
+&amp;=0.01
+\end{aligned}
+\]</div>
+<p>注意，这里计算的是一次采样的损失值，不是对数据、噪声和时间步取期望后的完整训练目标。</p>
+<p>性质：简化训练目标的定义。 来源：§四·简化噪声预测损失。</p>
+<p>步骤七：计算带权重的单步 KL。</p>
+<p>为保证能够直接使用均值平方误差公式，额外假设模型反向方差固定为真实后验方差：</p>
+<div class="arithmatex">\[
+p_\theta(x_{t-1}\mid x_t)
+=
+\mathcal{N}
+\left(
+x_{t-1};\mu_\theta,\tilde{\beta}_t
+\right)
+\]</div>
+<p>两个一维高斯具有相同且为正的方差时，KL 精确化为：</p>
+<div class="arithmatex">\[
+D_{\mathrm{KL}}
+\left(
+q(x_{t-1}\mid x_t,x_0)
+\Vert
+p_\theta(x_{t-1}\mid x_t)
+\right)
+=
+\frac{(\tilde{\mu}_t-\mu_\theta)^2}
+{2\tilde{\beta}_t}
+\]</div>
+<p>代入：</p>
+<div class="arithmatex">\[
+\begin{aligned}
+D_{\mathrm{KL}}
+&amp;=\frac{(1.8857738-1.8755676)^2}{2\times0.05625}\\
+&amp;\approx0.00092593
+\end{aligned}
+\]</div>
+<p>也可以使用噪声误差的等价形式：</p>
+<div class="arithmatex">\[
+D_{\mathrm{KL}}
+=
+\underbrace{
+\frac{\beta_t^2}
+{2\tilde{\beta}_t\alpha_t(1-\bar{\alpha}_t)}
+}_{w_t}
+\left(\epsilon-\epsilon_\theta(x_t,t)\right)^2
+\]</div>
+<p>计算权重：</p>
+<div class="arithmatex">\[
+\begin{aligned}
+w_t
+&amp;=\frac{0.0625^2}
+{2\times0.05625\times0.9375\times0.40}\\
+&amp;=\frac{5}{54}\\
+&amp;\approx0.0925926
+\end{aligned}
+\]</div>
+<p>所以：</p>
+<div class="arithmatex">\[
+w_t\ell_{\mathrm{simple}}
+=0.0925926\times0.01
+\approx0.00092593
+\]</div>
+<p>与直接计算高斯 KL 完全一致，差异仅来自显示精度。</p>
+<p>性质：在固定方差相等、噪声参数化一致的假设下精确等价。 来源：§四·高斯 KL 到加权噪声 MSE 的推导。</p>
+<h3 id="56">5.6 量级比较与结论</h3>
+<p>本例最终得到：</p>
+<ul>
+<li>
+<p>前向状态：<span class="arithmatex">\(x_t \approx  1.8654211\)</span></p>
+</li>
+<li>
+<p>后验均值：<span class="arithmatex">\(\tilde{\mu}_t \approx  1.8755676\)</span></p>
+</li>
+<li>
+<p>后验方差：<span class="arithmatex">\(\tilde{\beta}_t = 0.05625\)</span></p>
+</li>
+<li>
+<p>模型均值：<span class="arithmatex">\(\mu_\theta \approx  1.8857738\)</span></p>
+</li>
+<li>
+<p>简化 MSE：0.01</p>
+</li>
+<li>
+<p>KL 权重：<span class="arithmatex">\(w_t \approx  0.0925926\)</span></p>
+</li>
+<li>
+<p>单步 KL：0.00092593</p>
+</li>
+</ul>
+<p>两种损失的数值比约为 10.8，但不能据此认为简化 MSE 一定更差：在本例的固定时间步与方差假设下，二者只差一个与网络参数无关的正权重，因此对该时间步的最优预测相同。</p>
+<p>关键区别在跨时间步聚合。 ELBO 保留各时间步不同的 <span class="arithmatex">\(w_t\)</span>，简化目标则通常去掉这些权重。当权重随 <span class="arithmatex">\(t\)</span> 改变时，两种总体目标一般不再具有相同的优化结果。去权重可能改善训练表现属于经验结论，而非数学恒等式。</p>
+<p>最后，本例仅验证了 <span class="arithmatex">\(t \ge  2\)</span> 的一个中间 KL 项，并未覆盖 ELBO 的终端先验项与重建项，也没有证明整套 ELBO 与简化损失完全等价。</p>
+<h2 id="_3">六、工程权衡、常见误解、自测与参考文献</h2>
+<h3 id="61">6.1 工程权衡：似然目标与生成质量</h3>
+<p>ELBO 提供了概率模型的训练依据，但优化变分下界与获得更好的生成样本并不是完全相同的目标。</p>
+<p><strong>1. 完整似然目标与简化噪声预测目标</strong></p>
+<p>完整变分目标通常写作：</p>
+<div class="arithmatex">\[
+\mathcal{L}_{\mathrm{vlb}}
+=
+L_T+\sum_{t=2}^{T}L_{t-1}+L_0
+\]</div>
+<p>在固定方差的高斯反向模型及噪声预测参数化下，中间 KL 项可化为带时间步权重的噪声预测误差。实际训练经常采用：</p>
+<div class="arithmatex">\[
+\mathcal{L}_{\mathrm{simple}}
+=
+\mathbb{E}_{x_0,t,\epsilon}
+\left[
+\left\|
+\epsilon-
+\epsilon_\theta(
+\sqrt{\bar{\alpha}_t}x_0+
+\sqrt{1-\bar{\alpha}_t}\epsilon,t
+)
+\right\|_2^2
+\right]
+\]</div>
+<p>两者的核心差别如下：</p>
+<ul>
+<li>
+<p>完整 VLB：保留由概率模型确定的权重与边界项，适合优化和评估负对数似然；但不同时间步的损失尺度可能导致梯度方差较大。</p>
+</li>
+<li>
+<p>简化目标：去掉中间 KL 项对应的时间步权重，并通常不直接优化完整边界项；实现简单，往往更有利于感知质量，但不再是原始 ELBO 的严格等价形式。</p>
+</li>
+<li>
+<p>经验结论：Ho 等人（2020）观察到，简化目标能够改善样本质量；Nichol 与 Dhariwal（2021）进一步研究了似然与样本质量之间的权衡。</p>
+</li>
+<li>
+<p>需要区分：KL 到加权 MSE 的转换是特定高斯假设下的等价；主动去除权重则属于目标函数修改，不是数学恒等式。</p>
+</li>
+<li>
+<p>工程选择应从评估目标倒推：若关注负对数似然、bits/dim 或概率压缩，不能只依靠 <span class="arithmatex">\(L_{\mathrm{simple}}\)</span>；若主要关注视觉生成质量，应同时考察 FID 等样本指标，而非只比较训练 MSE。</p>
+</li>
+</ul>
+<h3 id="62">6.2 方差学习与混合目标</h3>
+<p>基础 DDPM 通常预先指定反向过程的协方差。Improved DDPM 提出学习反向方差（learned variance），让模型同时描述反向分布的位置与不确定性。</p>
+<p>对于各向同性形式，可写为：</p>
+<div class="arithmatex">\[
+p_\theta(x_{t-1}\mid x_t)
+=
+\mathcal{N}\left(
+x_{t-1};
+\mu_\theta(x_t,t),
+\sigma_\theta^2(x_t,t)I
+\right)
+\]</div>
+<p>关键限制：<span class="arithmatex">\(L_{\mathrm{simple}}\)</span> 主要监督均值对应的噪声预测网络，本身不包含对反向方差的直接监督。因此，仅增加方差输出分支而继续单独优化 <span class="arithmatex">\(L_{\mathrm{simple}}\)</span>，无法保证该分支获得有效训练信号。</p>
+<p>Nichol 与 Dhariwal（2021）使用混合损失：</p>
+<div class="arithmatex">\[
+\mathcal{L}_{\mathrm{hybrid}}
+=
+\mathcal{L}_{\mathrm{simple}}
++
+\lambda\mathcal{L}_{\mathrm{vlb}}
+\]</div>
+<p>其中 <span class="arithmatex">\(\lambda\)</span> 控制概率目标的额外贡献。原论文采用较小的系数，并在相关 VLB 项中对均值预测使用 stop-gradient，使这些项主要训练方差参数。</p>
+<p>这里存在两项不同性质的设计：</p>
+<ul>
+<li>
+<p>建模假设：选择学习反向方差及其参数化方式。</p>
+</li>
+<li>
+<p>经验设计：混合目标的系数和梯度处理策略。</p>
+</li>
+</ul>
+<p>论文报告，学习方差能够改善似然，并允许使用更少的采样步骤而保持较好的生成质量。该结果并不意味着任意方差参数化都能稳定提升性能。</p>
+<h3 id="63-l_0">6.3 <span class="arithmatex">\(L_0\)</span>：离散解码器何时重要？</h3>
+<p><span class="arithmatex">\(L_0\)</span> 对应最后一步从 <span class="arithmatex">\(x_1\)</span> 重建观测数据 <span class="arithmatex">\(x_0\)</span> 的负对数概率：</p>
+<div class="arithmatex">\[
+L_0
+=
+-\log p_\theta(x_0\mid x_1)
+\]</div>
+<p>对于连续变量，可以选用连续概率密度模型；但对于 8-bit RGB 等离散观测，需要明确离散数据的概率质量如何定义。</p>
+<p>DDPM 可以使用离散化高斯解码器（discretized Gaussian decoder），对像素量化区间内的连续概率密度积分，获得该离散像素值的概率。</p>
+<p>工程判断：</p>
+<ul>
+<li>
+<p>重要：计算严格的离散图像似然、报告 bits/dim、比较概率编码性能时，必须明确 <span class="arithmatex">\(L_0\)</span> 的离散观测模型。</p>
+</li>
+<li>
+<p>相对次要：只训练噪声预测网络并以感知质量为核心指标时，通常不需要单独实现精细的离散解码器。</p>
+</li>
+<li>
+<p>不能混淆：Latent Diffusion 中连续 latent 的重建建模，与原始 8-bit RGB 像素的离散似然评估不是同一问题。</p>
+</li>
+</ul>
+<p>忽略 <span class="arithmatex">\(L_0\)</span> 可能仍然得到视觉效果良好的样本，但不能据此声称已经完整优化或准确评估原始数据的似然。</p>
+<h3 id="64">6.4 常见误解与纠正</h3>
+<ul>
+<li>
+<p>误解：ELBO 就是对数似然。</p>
+</li>
+<li>
+<p>纠正（数学性质）：ELBO 是对数似然的下界。两者之差为变分后验与真实模型后验之间的 KL 散度；只有该 KL 为零时才相等。</p>
+</li>
+<li>
+<p>误解：<span class="arithmatex">\(L_{\mathrm{simple}}\)</span> 是 ELBO 推导出的严格最终形式。</p>
+</li>
+<li>
+<p>纠正（假设与设计）：推导首先获得加权噪声 MSE；取消时间步权重并省略其他项，是额外的训练目标设计。</p>
+</li>
+<li>
+<p>误解：去掉权重不影响优化结果。</p>
+</li>
+<li>
+<p>纠正（数学性质）：不同时间步共享网络参数。改变权重通常改变总体目标及其最优解；只有在特殊条件下才可能保持相同最优解。</p>
+</li>
+<li>
+<p>误解：训练 MSE 越低，生成图像一定越好。</p>
+</li>
+<li>
+<p>纠正（经验性质）：噪声 MSE、负对数似然和感知质量反映不同方面。低 MSE 不保证更低 FID，也不保证更高的人类偏好评分。</p>
+</li>
+<li>
+<p>误解：学习方差可以替代噪声预测。</p>
+</li>
+<li>
+<p>纠正（建模性质）：均值预测决定主要去噪方向，方差刻画反向转移的不确定性；两者承担不同职责。</p>
+</li>
+<li>
+<p>误解：所有扩散模型都必须采用离散时间 ELBO。</p>
+</li>
+<li>
+<p>纠正（模型边界）：Score-Based SDE 提供连续时间的 score-based 建模框架；不同训练目标与采样方法需要分别说明其成立条件，不能直接视为同一个离散 ELBO。</p>
+</li>
+</ul>
+<h3 id="65">6.5 自测：五道理解与工程判断题</h3>
+<ul>
+<li>
+<p>题 1：为什么 ELBO 只能给出对数似然下界？</p>
+</li>
+<li>
+<p>参考答案：通过引入变分后验和 Jensen 不等式得到下界。下界与真实对数似然的差为非负 KL 散度；当变分后验与模型真实后验一致时，界才取等号。</p>
+</li>
+<li>
+<p>题 2：从中间 KL 项到 <span class="arithmatex">\(L_{\mathrm{simple}}\)</span>，哪一步不是严格等价？</p>
+</li>
+<li>
+<p>参考答案：在固定高斯方差等假设下，KL 关于均值的部分可以转换成带权重噪声 MSE；取消随 <span class="arithmatex">\(t\)</span> 变化的权重是人为修改目标，且 <span class="arithmatex">\(L_{\mathrm{simple}}\)</span> 不包含完整 VLB 的全部项。</p>
+</li>
+<li>
+<p>题 3：为什么单独优化 <span class="arithmatex">\(L_{\mathrm{simple}}\)</span> 不能充分训练 learned variance？</p>
+</li>
+<li>
+<p>参考答案：其表达式不直接依赖反向方差输出，因而无法为独立方差分支提供相应梯度。可引入 VLB 项或其他明确监督方差的目标。</p>
+</li>
+<li>
+<p>题 4：需要报告 8-bit 图像 bits/dim 时，是否可以直接把噪声 MSE 换算成该指标？</p>
+</li>
+<li>
+<p>参考答案：不可以。必须明确离散观测概率模型，使用对数似然或其变分界进行评估，并考虑 <span class="arithmatex">\(L_0\)</span>、先验项及中间 KL 项。单独的去噪 MSE 不具备直接换算所需的概率归一化信息。</p>
+</li>
+<li>
+<p>题 5：两个模型 <span class="arithmatex">\(A\)</span>、<span class="arithmatex">\(B\)</span>，<span class="arithmatex">\(A\)</span> 的 <span class="arithmatex">\(L_{\mathrm{simple}}\)</span> 更低，但 <span class="arithmatex">\(B\)</span> 的 FID 更好。能否认定实验矛盾？</p>
+</li>
+<li>
+<p>参考答案：不能。这是不同评价指标之间可能出现的差异。应检查相同数据、采样器、采样步数、评估样本数等条件，并根据研究目标确定主要指标。单一 MSE 无法充分说明生成质量。</p>
+</li>
+</ul>
+<h3 id="66">6.6 一句话速记</h3>
+<p>ELBO 下界 → KL 分解 → 高斯假设下的加权噪声 MSE → 主动去权重得到 <span class="arithmatex">\(L_{\mathrm{simple}} \to\)</span> 通过 <span class="arithmatex">\(L_{\mathrm{hybrid}}\)</span> 与 learned variance 兼顾概率建模需求；始终区分严格等价与工程目标修改。</p>
+<h3 id="67">6.7 参考文献</h3>
+<ol>
+<li>
+<p>Ho, Jonathan; Jain, Ajay; Abbeel, Pieter. (2020). Denoising Diffusion Probabilistic Models. Advances in Neural Information Processing Systems 33（NeurIPS 2020）. <a href="https://arxiv.org/abs/2006.11239">arXiv:2006.11239</a>. 论文。用于 DDPM 的变分训练目标、噪声预测参数化及简化目标。 NeurIPS Proceedings</p>
+</li>
+<li>
+<p>Nichol, Alexander Quinn; Dhariwal, Prafulla. (2021). Improved Denoising Diffusion Probabilistic Models. Proceedings of the 38th International Conference on Machine Learning（ICML 2021）, PMLR 139, pp. 8162–8171. <a href="https://arxiv.org/abs/2102.09672">arXiv:2102.09672</a>. 论文。用于 learned variance、混合目标及似然与采样效率的权衡。 Proceedings of Machine Learning Research</p>
+</li>
+<li>
+<p>Kingma, Diederik P.; Salimans, Tim; Poole, Ben; Ho, Jonathan. (2021). Variational Diffusion Models. Advances in Neural Information Processing Systems 34（NeurIPS 2021）. <a href="https://arxiv.org/abs/2107.00630">arXiv:2107.00630</a>. 论文。用于变分扩散模型的似然优化、SNR 表达及噪声调度分析。 NeurIPS Proceedings</p>
+</li>
+<li>
+<p>Song, Yang; Sohl-Dickstein, Jascha; Kingma, Diederik P.; Kumar, Abhishek; Ermon, Stefano; Poole, Ben. (2021). Score-Based Generative Modeling through Stochastic Differential Equations. International Conference on Learning Representations（ICLR 2021）. <a href="https://arxiv.org/abs/2011.13456">arXiv:2011.13456</a>. 论文。用于理解离散扩散模型与连续时间 Score-Based SDE 框架之间的联系及边界。 ML Anthology</p>
+</li>
+</ol>
+<hr />
+<p>来源：<a href="https://chatgpt.com/c/6b1fe86e-d9bc-83e9-b6df-ba6fdb9b6fb8">第1节</a>、<a href="https://chatgpt.com/c/6b1fe8de-592c-83e9-8baf-9ad58aa0012d">第2节</a>、<a href="https://chatgpt.com/c/6b1fe969-e044-83ea-88b6-d0e36141b7b6">第3节</a>、<a href="https://chatgpt.com/c/6b1fea05-25c8-83ea-83fb-b2d528db4fe5">第4节</a>、<a href="https://chatgpt.com/c/6b1fea8f-4dd4-83ea-bf5c-abdb04779803">第5节</a>、<a href="https://chatgpt.com/c/6b1feb1a-ae4c-83e9-9376-6a7eb184e10d">第6节</a> · 实际模型：GPT-6 High（6.2 Locked）。分节独立 session 拼接，公式由 LaTeX 代码块转为 MathJax。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+              </article>
+            </div>
+
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12Z"/></svg>
+  回到页面顶部
+</button>
+
+      </main>
+
+
+        <footer class="md-footer">
+
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+
+
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+
+</div>
+
+        <div class="md-social">
+
+
+
+
+
+
+
+
+    <a href="https://github.com/antgwy" target="_blank" rel="noopener" title="github.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg>
+    </a>
+
+</div>
+
+    </div>
+  </div>
+</footer>
+
+  <!--agw:foot--><nav class="agw agw-foot" aria-label="全站导航（页脚）"><a href="/">主页</a><a href="/blog/">博客</a><a href="/note/">笔记</a><a href="/wiki/">知识库</a></nav><!--/agw:foot-->
+
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+
+
+    <script id="__config" type="application/json">{"base": "../../..", "features": ["navigation.tabs", "navigation.sections", "navigation.top", "search.highlight", "search.share", "content.code.copy"], "search": "../../../assets/javascripts/workers/search.b8dbb3d2.min.js", "translations": {"clipboard.copied": "\u5df2\u590d\u5236", "clipboard.copy": "\u590d\u5236", "search.result.more.one": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.more.other": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 # \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.none": "\u6ca1\u6709\u627e\u5230\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.one": "\u627e\u5230 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.other": "# \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.placeholder": "\u952e\u5165\u4ee5\u5f00\u59cb\u641c\u7d22", "search.result.term.missing": "\u7f3a\u5c11", "select.version": "\u9009\u62e9\u5f53\u524d\u7248\u672c"}}</script>
+
+
+      <script src="../../../assets/javascripts/bundle.fe8b6f2b.min.js"></script>
+
+        <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+
+  </body>
+</html>

@@ -1,0 +1,3211 @@
+
+<!doctype html>
+<html lang="zh" class="no-js">
+  <head>
+
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+
+        <meta name="description" content="不同预测目标之间如何转换？">
+
+
+        <meta name="author" content="antgwy">
+
+
+        <link rel="canonical" href="https://antgwy.top/wiki/llm/diffusion/prediction-parameterizations/">
+
+
+        <link rel="prev" href="../elbo-and-training-objectives/">
+
+
+        <link rel="next" href="../score-matching/">
+
+
+      <link rel="icon" href="../../../img/favicon.ico">
+      <meta name="generator" content="mkdocs-1.6.0, mkdocs-material-9.5.30">
+
+
+
+
+
+        <title>ε、x₀、v 预测参数化 - wtyang's wiki</title>
+
+
+
+
+
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.3cba04c6.min.css">
+
+
+        <link rel="stylesheet" href="../../../assets/stylesheets/palette.06af60db.min.css">
+
+
+
+
+
+
+
+
+
+
+
+
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Ubuntu:300,300i,400,400i,700,700i%7CUbuntu+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Ubuntu";--md-code-font:"Ubuntu Mono"}</style>
+
+
+
+      <link rel="stylesheet" href="/agw/nav.css?v=20261204c">
+
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+
+
+
+
+
+
+
+
+  <meta property="og:title" content="ε、x₀、v 预测参数化 - wtyang's wiki">
+  <meta property="og:description" content="不同预测目标之间如何转换？">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://antgwy.top/wiki/llm/diffusion/prediction-parameterizations/">
+
+
+  </head>
+
+
+
+
+
+
+
+
+
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+
+
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+
+
+        <a href="#x0v" class="md-skip">
+          跳转至
+        </a>
+
+    </div>
+    <div data-md-component="announce">
+
+    </div>
+
+
+  <!--agw:top--><nav class="agw" aria-label="全站导航"><a class="agw-brand" href="/">antgwy.top</a><a href="/">主页</a><a href="/blog/">博客</a><a href="/note/">笔记</a><a href="/wiki/" aria-current="true">知识库</a></nav>
+
+    <!--agw:up--><nav class="agw-up" aria-label="返回上一级"><a href="/wiki/">← 知识库首页</a></nav><!--/agw:up-->
+
+  <!--/agw:top-->
+
+
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="页眉">
+    <a href="../../.." title="wtyang&#39;s wiki" class="md-header__button md-logo" aria-label="wtyang's wiki" data-md-component="logo"><img src="../../../img/favicon.ico" alt="" width="24" height="24" style="width:24px;height:24px;max-width:2.4rem;max-height:2.4rem;object-fit:contain"></a>
+    <label class="md-header__button md-icon" for="__drawer">
+
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3V6m0 5h18v2H3v-2m0 5h18v2H3v-2Z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            wtyang's wiki
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+
+              ε、x₀、v 预测参数化
+
+          </span>
+        </div>
+      </div>
+    </div>
+
+
+        <form class="md-header__option" data-md-component="palette">
+
+
+
+
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12 20 8.69Z"/></svg>
+      </label>
+
+
+
+
+
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12c0-2.42-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12 20 8.69Z"/></svg>
+      </label>
+
+
+</form>
+
+
+
+      <script>var media,input,key,value,palette=__md_get("__palette");if(palette&&palette.color){"(prefers-color-scheme)"===palette.color.media&&(media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']"),palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent"));for([key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+
+
+
+      <label class="md-header__button md-icon" for="__search">
+
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.516 6.516 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5Z"/></svg>
+      </label>
+      <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="搜索" placeholder="搜索" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.516 6.516 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5Z"/></svg>
+
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11h12Z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="查找">
+
+          <a href="javascript:void(0)" class="md-search__icon md-icon" title="分享" aria-label="分享" data-clipboard data-clipboard-text="" data-md-component="search-share" tabindex="-1">
+
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7 0-.24-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9a3 3 0 0 0-3 3 3 3 0 0 0 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.15c-.05.21-.08.43-.08.66 0 1.61 1.31 2.91 2.92 2.91 1.61 0 2.92-1.3 2.92-2.91A2.92 2.92 0 0 0 18 16.08Z"/></svg>
+          </a>
+
+        <button type="reset" class="md-search__icon md-icon" title="清空当前内容" aria-label="清空当前内容" tabindex="-1">
+
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12 19 6.41Z"/></svg>
+        </button>
+      </nav>
+
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            正在初始化搜索引擎
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+      <div class="md-header__source">
+        <a href="https://github.com/antgwy/wiki" title="前往仓库" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M439.55 236.05 244 40.45a28.87 28.87 0 0 0-40.81 0l-40.66 40.63 51.52 51.52c27.06-9.14 52.68 16.77 43.39 43.68l49.66 49.66c34.23-11.8 61.18 31 35.47 56.69-26.49 26.49-70.21-2.87-56-37.34L240.22 199v121.85c25.3 12.54 22.26 41.85 9.08 55a34.34 34.34 0 0 1-48.55 0c-17.57-17.6-11.07-46.91 11.25-56v-123c-20.8-8.51-24.6-30.74-18.64-45L142.57 101 8.45 235.14a28.86 28.86 0 0 0 0 40.81l195.61 195.6a28.86 28.86 0 0 0 40.8 0l194.69-194.69a28.86 28.86 0 0 0 0-40.81z"/></svg>
+  </div>
+  <div class="md-source__repository">
+    antgwy/wiki
+  </div>
+</a>
+      </div>
+
+  </nav>
+
+</header>
+
+
+    <div class="md-container" data-md-component="container">
+
+
+
+
+
+<nav aria-label="分类" class="md-tabs" data-md-component="tabs"><div class="md-grid"><ul class="md-tabs__list">
+<li class="md-tabs__item"><a class="md-tabs__link" href="/wiki/">Home</a></li>
+<li class="md-tabs__item"><a class="md-tabs__link" href="/wiki/cs-basics/">CS Basics</a></li>
+<li class="md-tabs__item"><a class="md-tabs__link" href="/wiki/cpp/">Coding Languages</a></li>
+<li class="md-tabs__item md-tabs__item--active"><a class="md-tabs__link" href="/wiki/llm/" aria-current="true">LLM</a></li>
+<li class="md-tabs__item"><a class="md-tabs__link" href="/wiki/ai-knowledge/">Investing</a></li>
+<li class="md-tabs__item"><a class="md-tabs__link" href="/wiki/options/">Options</a></li>
+<li class="md-tabs__item"><a class="md-tabs__link" href="/wiki/tools/mkdocs/">Tools</a></li>
+<li class="md-tabs__item"><a class="md-tabs__link" href="/wiki/misc/anime/">Misc</a></li>
+</ul></div></nav>
+
+
+
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+
+
+
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+
+
+
+
+
+
+<nav aria-label="导航栏" class="md-nav md-nav--primary md-nav--lifted" data-md-level="0">
+<label class="md-nav__title" for="__drawer">
+<a aria-label="wtyang's wiki" class="md-nav__button md-logo" data-md-component="logo" href="/wiki/" title="wtyang's wiki"><img src="../../../img/favicon.ico" alt="" width="24" height="24" style="width:24px;height:24px;max-width:2.4rem;max-height:2.4rem;object-fit:contain"></a>
+    wtyang's wiki
+  </label>
+<div class="md-nav__source">
+<a class="md-source" data-md-component="source" href="https://github.com/antgwy/wiki" title="前往仓库">
+<div class="md-source__icon md-icon">
+<svg viewbox="0 0 448 512" xmlns="http://www.w3.org/2000/svg"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M439.55 236.05 244 40.45a28.87 28.87 0 0 0-40.81 0l-40.66 40.63 51.52 51.52c27.06-9.14 52.68 16.77 43.39 43.68l49.66 49.66c34.23-11.8 61.18 31 35.47 56.69-26.49 26.49-70.21-2.87-56-37.34L240.22 199v121.85c25.3 12.54 22.26 41.85 9.08 55a34.34 34.34 0 0 1-48.55 0c-17.57-17.6-11.07-46.91 11.25-56v-123c-20.8-8.51-24.6-30.74-18.64-45L142.57 101 8.45 235.14a28.86 28.86 0 0 0 0 40.81l195.61 195.6a28.86 28.86 0 0 0 40.8 0l194.69-194.69a28.86 28.86 0 0 0 0-40.81z"></path></svg>
+</div>
+<div class="md-source__repository">
+    antgwy/wiki
+  </div>
+</a>
+</div>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/">
+<span class="md-ellipsis">
+    Home
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+<span class="md-ellipsis">
+    CS Basics
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_label" class="md-nav" data-md-level="1">
+<label class="md-nav__title" for="__nav_2">
+<span class="md-nav__icon md-icon"></span>
+            CS Basics
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2_2" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2_2" id="__nav_2_2_label" tabindex="0">
+<span class="md-ellipsis">
+    Operating System
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_2_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_2_2">
+<span class="md-nav__icon md-icon"></span>
+            Operating System
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/os/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/os/process-thread/">
+<span class="md-ellipsis">
+    进程与线程
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/os/virtual-memory/">
+<span class="md-ellipsis">
+    虚拟内存、分页与地址转换
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/os/concurrency/">
+<span class="md-ellipsis">
+    并发同步、条件等待与死锁
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/os/interview/">
+<span class="md-ellipsis">
+    面试题
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2_3" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2_3" id="__nav_2_3_label" tabindex="0">
+<span class="md-ellipsis">
+    Computer Network
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_3_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_2_3">
+<span class="md-nav__icon md-icon"></span>
+            Computer Network
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/network/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/network/basic/">
+<span class="md-ellipsis">
+    基础知识
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/network/tcp-reliability/">
+<span class="md-ellipsis">
+    TCP 可靠传输、窗口与拥塞控制
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/network/http-tls/">
+<span class="md-ellipsis">
+    HTTP 语义、缓存与 TLS 安全连接
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/network/interview/">
+<span class="md-ellipsis">
+    面试题
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2_4" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2_4" id="__nav_2_4_label" tabindex="0">
+<span class="md-ellipsis">
+    Machine Learning
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_4_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_2_4">
+<span class="md-nav__icon md-icon"></span>
+            Machine Learning
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/ML/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/ML/learning-framework/">
+<span class="md-ellipsis">
+    机器学习的问题、损失与优化
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/ML/generalization-evaluation/">
+<span class="md-ellipsis">
+    过拟合、数据切分与模型评估
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/ML/interview/">
+<span class="md-ellipsis">
+    面试题
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2_5" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2_5" id="__nav_2_5_label" tabindex="0">
+<span class="md-ellipsis">
+    Database &amp; Storage
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_5_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_2_5">
+<span class="md-nav__icon md-icon"></span>
+            Database &amp; Storage
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/sql-basics.html">
+<span class="md-ellipsis">
+    关系模型与 SQL 基础
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/index-btree.html">
+<span class="md-ellipsis">
+    索引与 B+ 树
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/transactions-mvcc.html">
+<span class="md-ellipsis">
+    事务、隔离级别与 MVCC
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/locks-concurrency.html">
+<span class="md-ellipsis">
+    锁与并发控制
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/wal-recovery.html">
+<span class="md-ellipsis">
+    WAL 与崩溃恢复
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/redis-cache.html">
+<span class="md-ellipsis">
+    Redis 与缓存一致性
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/interview.html">
+<span class="md-ellipsis">
+    数据库面试题速查
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2_6" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2_6" id="__nav_2_6_label" tabindex="0">
+<span class="md-ellipsis">
+    Data Structures &amp; Algorithms
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_6_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_2_6">
+<span class="md-nav__icon md-icon"></span>
+            Data Structures &amp; Algorithms
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/algorithms/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/algorithms/complexity-structures.html">
+<span class="md-ellipsis">
+    复杂度与基础结构（哈希表主干）
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/algorithms/trees-heaps.html">
+<span class="md-ellipsis">
+    树与堆
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/algorithms/sorting.html">
+<span class="md-ellipsis">
+    排序与选择
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/algorithms/dynamic-programming.html">
+<span class="md-ellipsis">
+    动态规划
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/algorithms/graphs-search.html">
+<span class="md-ellipsis">
+    图与搜索
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/algorithms/interview-patterns.html">
+<span class="md-ellipsis">
+    模式识别与高频题型（旗舰 · 速查）
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2_7" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2_7" id="__nav_2_7_label" tabindex="0">
+<span class="md-ellipsis">
+    System Design
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_7_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_2_7">
+<span class="md-nav__icon md-icon"></span>
+            System Design
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/system-design/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/system-design/cinema-booking/">
+<span class="md-ellipsis">
+    如何构建一个电影院购票系统（Optiver 一面）
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_3" type="checkbox"/>
+<label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+<span class="md-ellipsis">
+    Coding Languages
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_3_label" class="md-nav" data-md-level="1">
+<label class="md-nav__title" for="__nav_3">
+<span class="md-nav__icon md-icon"></span>
+            Coding Languages
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cpp/">
+<span class="md-ellipsis">
+    C++
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/java/">
+<span class="md-ellipsis">
+    Java
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input checked="" class="md-nav__toggle md-toggle" id="__nav_4" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+<span class="md-ellipsis">
+    LLM
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="true" aria-labelledby="__nav_4_label" class="md-nav" data-md-level="1">
+<label class="md-nav__title" for="__nav_4">
+<span class="md-nav__icon md-icon"></span>
+            LLM
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/">
+<span class="md-ellipsis">
+    AI 工程面试地图
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_4_3" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4_3" id="__nav_4_3_label" tabindex="">
+<span class="md-ellipsis">
+    Foundations
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_4_3_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_4_3">
+<span class="md-nav__icon md-icon"></span>
+            Foundations
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/">
+<span class="md-ellipsis">
+    索引
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/overview-and-taxonomy/">
+<span class="md-ellipsis">
+    概览与分类
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/tokenization-and-embeddings/">
+<span class="md-ellipsis">
+    分词与嵌入
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/attention/">
+<span class="md-ellipsis">
+    注意力机制
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/transformer-block/">
+<span class="md-ellipsis">
+    Transformer 模块
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/long-context-and-efficient-attention/">
+<span class="md-ellipsis">
+    长上下文与高效注意力
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/scaling-moe-and-model-families/">
+<span class="md-ellipsis">
+    缩放、MoE 与模型家族
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_4_4" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4_4" id="__nav_4_4_label" tabindex="">
+<span class="md-ellipsis">
+    Training &amp; Alignment
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_4_4_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_4_4">
+<span class="md-nav__icon md-icon"></span>
+            Training &amp; Alignment
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/training-and-alignment-algorithms/">
+<span class="md-ellipsis">
+    训练与对齐算法
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/fine-tuning/">
+<span class="md-ellipsis">
+    P9a 微调
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/on-policy-distillation/">
+<span class="md-ellipsis">
+    OPD 在策略知识蒸馏
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/opd-gkd/">
+<span class="md-ellipsis">
+    GKD
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/opd-minillm/">
+<span class="md-ellipsis">
+    MiniLLM
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/opd-distillm/">
+<span class="md-ellipsis">
+    DistiLLM
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/opd-opsd/">
+<span class="md-ellipsis">
+    OPSD
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/opd-sdpo/">
+<span class="md-ellipsis">
+    SDPO
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/opd-sdft/">
+<span class="md-ellipsis">
+    SDFT
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/opd-mopd/">
+<span class="md-ellipsis">
+    MOPD
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/opd-eopd/">
+<span class="md-ellipsis">
+    EOPD
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/opd-topk/">
+<span class="md-ellipsis">
+    Top-K OPD
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/opd-grpo-hybrid/">
+<span class="md-ellipsis">
+    OPD+GRPO / G-OPD
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/rl-infra/">
+<span class="md-ellipsis">
+    RL Infra 强化学习基础设施
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_4_5" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4_5" id="__nav_4_5_label" tabindex="">
+<span class="md-ellipsis">
+    Inference Systems
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_4_5_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_4_5">
+<span class="md-nav__icon md-icon"></span>
+            Inference Systems
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/decoding-and-sampling/">
+<span class="md-ellipsis">
+    解码与采样
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/kv-cache-and-prefill/">
+<span class="md-ellipsis">
+    KV 缓存与预填充
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/quantization/">
+<span class="md-ellipsis">
+    P7a 量化
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/prefix-caching/">
+<span class="md-ellipsis">
+    Prefix Caching 前缀缓存
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/decode-infra/">
+<span class="md-ellipsis">
+    Decode Infra 解码基础设施
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/kv-cache-infra/">
+<span class="md-ellipsis">
+    KV Cache Infra
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/speculative-decoding/">
+<span class="md-ellipsis">
+    推测解码
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/distributed-inference-parallelism/">
+<span class="md-ellipsis">
+    分布式推理并行
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/dspark/">
+<span class="md-ellipsis">
+    DSpark
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_4_6" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4_6" id="__nav_4_6_label" tabindex="">
+<span class="md-ellipsis">
+    Agents &amp; Applications
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_4_6_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_4_6">
+<span class="md-nav__icon md-icon"></span>
+            Agents &amp; Applications
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/rag/">
+<span class="md-ellipsis">
+    P11 检索增强生成
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_4_6_2" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4_6_2" id="__nav_4_6_2_label" tabindex="0">
+<span class="md-ellipsis">
+    P12 智能体
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_4_6_2_label" class="md-nav" data-md-level="3">
+<label class="md-nav__title" for="__nav_4_6_2">
+<span class="md-nav__icon md-icon"></span>
+            P12 智能体
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/agent/">
+<span class="md-ellipsis">
+    索引
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/agent/principles/">
+<span class="md-ellipsis">
+    决策闭环
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/agent/minimal-loop/">
+<span class="md-ellipsis">
+    最小循环与增量演进
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/agent/tool-schema/">
+<span class="md-ellipsis">
+    工具契约与函数调用
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/agent/mcp-integration/">
+<span class="md-ellipsis">
+    接入 MCP 工具
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/agent/tool-runtime/">
+<span class="md-ellipsis">
+    工具异常与恢复
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/agent/state-planning/">
+<span class="md-ellipsis">
+    状态、记忆与规划
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/agent/evaluation-safety/">
+<span class="md-ellipsis">
+    可观测性、评估与安全
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/agent/multi-agent/">
+<span class="md-ellipsis">
+    多智能体与架构选择
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/mcp/">
+<span class="md-ellipsis">
+    P13 模型上下文协议
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/harness-infra/">
+<span class="md-ellipsis">
+    Harness Infra
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_4_6_5" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4_6_5" id="__nav_4_6_5_label" tabindex="0">
+<span class="md-ellipsis">
+    场景排障
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_4_6_5_label" class="md-nav" data-md-level="3">
+<label class="md-nav__title" for="__nav_4_6_5">
+<span class="md-nav__icon md-icon"></span>
+            场景排障
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/scenarios/">
+<span class="md-ellipsis">
+    索引
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/scenarios/output-control-and-limits/">
+<span class="md-ellipsis">
+    输出控制与限制
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/scenarios/reliability-state-and-training/">
+<span class="md-ellipsis">
+    可靠性、状态与训练
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_4_7" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4_7" id="__nav_4_7_label" tabindex="">
+<span class="md-ellipsis">
+    Advanced Topics
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_4_7_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_4_7">
+<span class="md-nav__icon md-icon"></span>
+            Advanced Topics
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/frontier-models-and-topics/">
+<span class="md-ellipsis">
+    前沿模型与话题
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/">
+<span class="md-ellipsis">
+    LLM Systems &amp; Frontiers
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/rsi/">
+<span class="md-ellipsis">
+    RSI 递归自我改进
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/jev-system-one/">
+<span class="md-ellipsis">
+    Jev 与 System One
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/lrm/">
+<span class="md-ellipsis">
+    大型推理模型 LRM
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/rlm/">
+<span class="md-ellipsis">
+    递归语言模型 RLM
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/dlm/">
+<span class="md-ellipsis">
+    扩散语言模型 DLM
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/llm-watermarking/">
+<span class="md-ellipsis">
+    LLM 水印
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input checked="" class="md-nav__toggle md-toggle" id="__nav_4_8" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4_8" id="__nav_4_8_label" tabindex="">
+<span class="md-ellipsis">
+    Diffusion
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="true" aria-labelledby="__nav_4_8_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_4_8">
+<span class="md-nav__icon md-icon"></span>
+            Diffusion
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/generative-model-map/">
+<span class="md-ellipsis">
+    生成模型全景
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/probability-and-noise/">
+<span class="md-ellipsis">
+    概率分布与高斯噪声
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/forward-process-and-schedules/">
+<span class="md-ellipsis">
+    前向扩散与噪声调度
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/ddpm/">
+<span class="md-ellipsis">
+    DDPM：训练与反向采样
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/ddpm-from-scratch/">
+<span class="md-ellipsis">
+    从零实现最小 DDPM
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/elbo-and-training-objectives/">
+<span class="md-ellipsis">
+    ELBO 与扩散训练目标
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active">
+<input class="md-nav__toggle md-toggle" id="__toc" type="checkbox"/>
+<label class="md-nav__link md-nav__link--active" for="__toc">
+<span class="md-ellipsis">
+    ε、x₀、v 预测参数化
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<a class="md-nav__link md-nav__link--active" href="/wiki/llm/diffusion/prediction-parameterizations/">
+<span class="md-ellipsis">
+    ε、x₀、v 预测参数化
+  </span>
+</a>
+<nav aria-label="目录" class="md-nav md-nav--secondary">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#_1">
+<span class="md-ellipsis">
+      一、学习目标、问题与直觉
+    </span>
+</a>
+<nav aria-label="一、学习目标、问题与直觉" class="md-nav">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#11">
+<span class="md-ellipsis">
+      1.1 学习目标
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#12">
+<span class="md-ellipsis">
+      1.2 三种预测，实际上在回答同一个问题
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#13">
+<span class="md-ellipsis">
+      1.3 数学等价，为什么还要选择参数化？
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#14">
+<span class="md-ellipsis">
+      1.4 参数化选择是一项优化与工程决策
+    </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#epsilon-x_0">
+<span class="md-ellipsis">
+      二、机制与公式（一）：\(\epsilon\) 与 \(x_0\) 互换
+    </span>
+</a>
+<nav aria-label="二、机制与公式（一）：\(\epsilon\) 与 \(x_0\) 互换" class="md-nav">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#21">
+<span class="md-ellipsis">
+      2.1 从前向加噪公式出发
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#22-epsilon-x_0">
+<span class="md-ellipsis">
+      2.2 从 \(\epsilon\) 推导 \(x_0\)
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#23-x_0-epsilon">
+<span class="md-ellipsis">
+      2.3 从 \(x_0\) 反推 \(\epsilon\)
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#24-epsilon-x_0">
+<span class="md-ellipsis">
+      2.4 \(\epsilon\) 预测误差如何传递到 \(x_0\)
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#25-x_0-epsilon">
+<span class="md-ellipsis">
+      2.5 反向误差传播：\(x_0\) 预测误差如何影响 \(\epsilon\)
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#26">
+<span class="md-ellipsis">
+      2.6 从误差关系理解两种训练目标
+    </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#v">
+<span class="md-ellipsis">
+      三、机制与公式（二）：\(v\) 预测的定义与几何
+    </span>
+</a>
+<nav aria-label="三、机制与公式（二）：\(v\) 预测的定义与几何" class="md-nav">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#31-v">
+<span class="md-ellipsis">
+      3.1 \(v\) 预测的定义与动机
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#32-x_t-v">
+<span class="md-ellipsis">
+      3.2 旋转几何：\(x_t\) 与 \(v\) 是一组正交坐标
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#33-v-x0">
+<span class="md-ellipsis">
+      3.3 \(v\)、ε 与 \(x\)₀ 的双向转换
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#34-v">
+<span class="md-ellipsis">
+      3.4 两个端点：\(v\) 的方向如何变化
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#35-v">
+<span class="md-ellipsis">
+      3.5 为什么说 \(v\) 的量级相对稳定
+    </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#snr">
+<span class="md-ellipsis">
+      四、工程选择：损失权重、SNR 与适用场景
+    </span>
+</a>
+<nav aria-label="四、工程选择：损失权重、SNR 与适用场景" class="md-nav">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#41-mse">
+<span class="md-ellipsis">
+      4.1 同样使用 MSE，为什么不等价？
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#42-epsilon">
+<span class="md-ellipsis">
+      4.2 为什么 \(\epsilon\) 预测成为经典默认方案？
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#43-x_0">
+<span class="md-ellipsis">
+      4.3 \(x_0\) 预测：少步生成、蒸馏与一致性模型
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#44-v-snr">
+<span class="md-ellipsis">
+      4.4 \(v\) 预测：高分辨率训练与零终端 SNR
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#45">
+<span class="md-ellipsis">
+      4.5 损失权重与工程选型原则
+    </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#_2">
+<span class="md-ellipsis">
+      五、手算算例、常见误解、自测与参考文献
+    </span>
+</a>
+<nav aria-label="五、手算算例、常见误解、自测与参考文献" class="md-nav">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#51-snr">
+<span class="md-ellipsis">
+      5.1 手算算例：相同预测误差在不同 SNR 下的影响
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#52">
+<span class="md-ellipsis">
+      5.2 常见误解
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#53">
+<span class="md-ellipsis">
+      5.3 自测题与答案要点
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#54">
+<span class="md-ellipsis">
+      5.4 速记卡
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#55">
+<span class="md-ellipsis">
+      5.5 参考文献
+    </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/score-matching/">
+<span class="md-ellipsis">
+    Score Matching 与去噪分数匹配
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/sde-ode/">
+<span class="md-ellipsis">
+    SDE、Probability Flow ODE
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/samplers/">
+<span class="md-ellipsis">
+    DDPM、DDIM 与数值采样器
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/guidance-and-cfg/">
+<span class="md-ellipsis">
+    Classifier Guidance 与 CFG
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/diffusion/paper/guide/">
+<span class="md-ellipsis">
+    论文导读
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/diffusion/code/">
+<span class="md-ellipsis">
+    代码实践
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+<span class="md-ellipsis">
+    Investing
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_label" class="md-nav" data-md-level="1">
+<label class="md-nav__title" for="__nav_5">
+<span class="md-nav__icon md-icon"></span>
+            Investing
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/">
+<span class="md-ellipsis">
+    概览
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5_2" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5_2" id="__nav_5_2_label" tabindex="0">
+<span class="md-ellipsis">
+    经典论文与理论
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_2_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_5_2">
+<span class="md-nav__icon md-icon"></span>
+            经典论文与理论
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/markowitz-capm.html">
+<span class="md-ellipsis">
+    均值方差配置与资产定价基线
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/prospect-ff3.html">
+<span class="md-ellipsis">
+    行为偏差和多因子解释
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5_3" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5_3" id="__nav_5_3_label" tabindex="0">
+<span class="md-ellipsis">
+    量化策略与回测
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_3_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_5_3">
+<span class="md-nav__icon md-icon"></span>
+            量化策略与回测
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/kaggle-momentum-review.html">
+<span class="md-ellipsis">
+    动量模型与安慰剂验收
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/quant-strategies-2020-2026.html">
+<span class="md-ellipsis">
+    现代策略和可复现证据
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/pyramid-v1.html">
+<span class="md-ellipsis">
+    建仓规则的预注册检验
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/gayed-lrs200.html">
+<span class="md-ellipsis">
+    均线轮动的成本与回测
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/defensive-legs.html">
+<span class="md-ellipsis">
+    防御资产选型与实证
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5_4" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5_4" id="__nav_5_4_label" tabindex="0">
+<span class="md-ellipsis">
+    趋势与行情分类
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_4_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_5_4">
+<span class="md-nav__icon md-icon"></span>
+            趋势与行情分类
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/dual-period-trend.html">
+<span class="md-ellipsis">
+    双周期趋势信号检验
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/regime-classification.html">
+<span class="md-ellipsis">
+    状态识别与样本外表现
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/trend-longshort-framework.html">
+<span class="md-ellipsis">
+    趋势多空规则和风控
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5_5" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5_5" id="__nav_5_5_label" tabindex="0">
+<span class="md-ellipsis">
+    行业研究
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_5_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_5_5">
+<span class="md-nav__icon md-icon"></span>
+            行业研究
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/abf-ccl-pcb.html">
+<span class="md-ellipsis">
+    供应链瓶颈与产业约束
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5_6" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5_6" id="__nav_5_6_label" tabindex="0">
+<span class="md-ellipsis">
+    宏观与市场
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_6_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_5_6">
+<span class="md-nav__icon md-icon"></span>
+            宏观与市场
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/fed-briefing-20261028.html">
+<span class="md-ellipsis">
+    政策事件与利率传导
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/midterm-sectors-2026.html">
+<span class="md-ellipsis">
+    选举情景与板块风险溢价
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/replicate-2018.html">
+<span class="md-ellipsis">
+    宏观路径类比与概率框架
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/spx-2026-12-10-selloff.html">
+<span class="md-ellipsis">
+    跨资产证据与市场回撤
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5_7" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5_7" id="__nav_5_7_label" tabindex="0">
+<span class="md-ellipsis">
+    个股研究
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_7_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_5_7">
+<span class="md-nav__icon md-icon"></span>
+            个股研究
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/intc-crash-case.html">
+<span class="md-ellipsis">
+    公司财报事件与跳空处置
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5_8" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5_8" id="__nav_5_8_label" tabindex="0">
+<span class="md-ellipsis">
+    投资体系
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_8_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_5_8">
+<span class="md-nav__icon md-icon"></span>
+            投资体系
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/value-investing-system.html">
+<span class="md-ellipsis">
+    估值、入场和组合流程
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/options/">
+<span class="md-ellipsis">
+    Options
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_7" type="checkbox"/>
+<label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+<span class="md-ellipsis">
+    Tools
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_7_label" class="md-nav" data-md-level="1">
+<label class="md-nav__title" for="__nav_7">
+<span class="md-nav__icon md-icon"></span>
+            Tools
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/tools/mkdocs/">
+<svg viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 2A10 10 0 0 0 2 12a10 10 0 0 0 10 10 10 10 0 0 0 10-10A10 10 0 0 0 12 2M7 9.5C7 8.7 7.7 8 8.5 8s1.5.7 1.5 1.5S9.3 11 8.5 11 7 10.3 7 9.5m5 7.73c-1.75 0-3.29-.73-4.19-1.81L9.23 14c.45.72 1.52 1.23 2.77 1.23s2.32-.51 2.77-1.23l1.42 1.42c-.9 1.08-2.44 1.81-4.19 1.81M15.5 11c-.8 0-1.5-.7-1.5-1.5S14.7 8 15.5 8s1.5.7 1.5 1.5-.7 1.5-1.5 1.5Z"></path></svg>
+<span class="md-ellipsis">
+    Mkdocs 使用
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_8" type="checkbox"/>
+<label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="0">
+<span class="md-ellipsis">
+    Misc
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_8_label" class="md-nav" data-md-level="1">
+<label class="md-nav__title" for="__nav_8">
+<span class="md-nav__icon md-icon"></span>
+            Misc
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/misc/anime/">
+<span class="md-ellipsis">
+    Anime
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/misc/game/">
+<span class="md-ellipsis">
+    Game
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/misc/interview/">
+<span class="md-ellipsis">
+    Interview
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/misc/music/">
+<span class="md-ellipsis">
+    Music
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+
+
+
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+
+
+<nav class="md-nav md-nav--secondary" aria-label="目录">
+
+
+
+
+
+
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+
+        <li class="md-nav__item">
+  <a href="#_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      一、学习目标、问题与直觉
+    </span>
+  </a>
+
+    <nav class="md-nav" aria-label="一、学习目标、问题与直觉">
+      <ul class="md-nav__list">
+
+          <li class="md-nav__item">
+  <a href="#11" class="md-nav__link">
+    <span class="md-ellipsis">
+      1.1 学习目标
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#12" class="md-nav__link">
+    <span class="md-ellipsis">
+      1.2 三种预测，实际上在回答同一个问题
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#13" class="md-nav__link">
+    <span class="md-ellipsis">
+      1.3 数学等价，为什么还要选择参数化？
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#14" class="md-nav__link">
+    <span class="md-ellipsis">
+      1.4 参数化选择是一项优化与工程决策
+    </span>
+  </a>
+
+</li>
+
+      </ul>
+    </nav>
+
+</li>
+
+        <li class="md-nav__item">
+  <a href="#epsilon-x_0" class="md-nav__link">
+    <span class="md-ellipsis">
+      二、机制与公式（一）：\(\epsilon\) 与 \(x_0\) 互换
+    </span>
+  </a>
+
+    <nav class="md-nav" aria-label="二、机制与公式（一）：\(\epsilon\) 与 \(x_0\) 互换">
+      <ul class="md-nav__list">
+
+          <li class="md-nav__item">
+  <a href="#21" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.1 从前向加噪公式出发
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#22-epsilon-x_0" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.2 从 \(\epsilon\) 推导 \(x_0\)
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#23-x_0-epsilon" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.3 从 \(x_0\) 反推 \(\epsilon\)
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#24-epsilon-x_0" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.4 \(\epsilon\) 预测误差如何传递到 \(x_0\)
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#25-x_0-epsilon" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.5 反向误差传播：\(x_0\) 预测误差如何影响 \(\epsilon\)
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#26" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.6 从误差关系理解两种训练目标
+    </span>
+  </a>
+
+</li>
+
+      </ul>
+    </nav>
+
+</li>
+
+        <li class="md-nav__item">
+  <a href="#v" class="md-nav__link">
+    <span class="md-ellipsis">
+      三、机制与公式（二）：\(v\) 预测的定义与几何
+    </span>
+  </a>
+
+    <nav class="md-nav" aria-label="三、机制与公式（二）：\(v\) 预测的定义与几何">
+      <ul class="md-nav__list">
+
+          <li class="md-nav__item">
+  <a href="#31-v" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.1 \(v\) 预测的定义与动机
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#32-x_t-v" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.2 旋转几何：\(x_t\) 与 \(v\) 是一组正交坐标
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#33-v-x0" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.3 \(v\)、ε 与 \(x\)₀ 的双向转换
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#34-v" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.4 两个端点：\(v\) 的方向如何变化
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#35-v" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.5 为什么说 \(v\) 的量级相对稳定
+    </span>
+  </a>
+
+</li>
+
+      </ul>
+    </nav>
+
+</li>
+
+        <li class="md-nav__item">
+  <a href="#snr" class="md-nav__link">
+    <span class="md-ellipsis">
+      四、工程选择：损失权重、SNR 与适用场景
+    </span>
+  </a>
+
+    <nav class="md-nav" aria-label="四、工程选择：损失权重、SNR 与适用场景">
+      <ul class="md-nav__list">
+
+          <li class="md-nav__item">
+  <a href="#41-mse" class="md-nav__link">
+    <span class="md-ellipsis">
+      4.1 同样使用 MSE，为什么不等价？
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#42-epsilon" class="md-nav__link">
+    <span class="md-ellipsis">
+      4.2 为什么 \(\epsilon\) 预测成为经典默认方案？
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#43-x_0" class="md-nav__link">
+    <span class="md-ellipsis">
+      4.3 \(x_0\) 预测：少步生成、蒸馏与一致性模型
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#44-v-snr" class="md-nav__link">
+    <span class="md-ellipsis">
+      4.4 \(v\) 预测：高分辨率训练与零终端 SNR
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#45" class="md-nav__link">
+    <span class="md-ellipsis">
+      4.5 损失权重与工程选型原则
+    </span>
+  </a>
+
+</li>
+
+      </ul>
+    </nav>
+
+</li>
+
+        <li class="md-nav__item">
+  <a href="#_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      五、手算算例、常见误解、自测与参考文献
+    </span>
+  </a>
+
+    <nav class="md-nav" aria-label="五、手算算例、常见误解、自测与参考文献">
+      <ul class="md-nav__list">
+
+          <li class="md-nav__item">
+  <a href="#51-snr" class="md-nav__link">
+    <span class="md-ellipsis">
+      5.1 手算算例：相同预测误差在不同 SNR 下的影响
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#52" class="md-nav__link">
+    <span class="md-ellipsis">
+      5.2 常见误解
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#53" class="md-nav__link">
+    <span class="md-ellipsis">
+      5.3 自测题与答案要点
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#54" class="md-nav__link">
+    <span class="md-ellipsis">
+      5.4 速记卡
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#55" class="md-nav__link">
+    <span class="md-ellipsis">
+      5.5 参考文献
+    </span>
+  </a>
+
+</li>
+
+      </ul>
+    </nav>
+
+</li>
+
+    </ul>
+
+</nav>
+                  </div>
+                </div>
+              </div>
+
+
+
+            <div class="md-content" data-md-component="content">
+              <article class="md-content__inner md-typeset">
+
+
+
+
+
+
+
+<p><a href="../">↑ 返回 Diffusion</a></p>
+<h1 id="x0v">ε、x₀、v 预测参数化</h1>
+<p>课程阶段：L1 · Mathematical Foundations</p>
+<p>前置知识：<a href="../elbo-and-training-objectives/">ELBO 与扩散训练目标</a></p>
+<p>后续学习：<a href="../score-matching/">Score Matching 与去噪分数匹配</a></p>
+<p>核心问题：不同预测目标之间如何转换？</p>
+<h2 id="_1">一、学习目标、问题与直觉</h2>
+<p>在 DDPM 中，最常见的训练方式是让神经网络预测加入数据的高斯噪声 <span class="arithmatex">\(\epsilon\)</span>。但扩散模型并不只能预测噪声：它也可以直接预测干净数据 <span class="arithmatex">\(x_0\)</span>，或者预测由数据与噪声线性组合得到的 <span class="arithmatex">\(v\)</span>（velocity）。</p>
+<p>这三种方式分别称为 ε-prediction、<span class="arithmatex">\(x\)</span>₀-prediction 和 <span class="arithmatex">\(v\)</span>-prediction。它们描述的是同一个去噪问题，却可能表现出不同的训练稳定性、误差传播特征与采样质量。</p>
+<p>本节需要建立的核心认识是：三种参数化在数学信息上可以等价，但在有限精度、有限模型容量和实际优化条件下，并不一定具有相同的效果。</p>
+<h3 id="11">1.1 学习目标</h3>
+<p>完成本页学习后，应当能够：</p>
+<ul>
+<li>
+<p>理解三种预测目标的含义：区分预测噪声 <span class="arithmatex">\(\epsilon\)</span>、预测干净数据 <span class="arithmatex">\(x_0\)</span>，以及预测混合变量 <span class="arithmatex">\(v\)</span>，解释它们各自回答的问题。</p>
+</li>
+<li>
+<p>掌握参数化之间的转换关系：给定当前状态 <span class="arithmatex">\(x_t\)</span>、时间步 <span class="arithmatex">\(t\)</span> 和一个预测结果，推导其余两个预测量，并识别转换中的数值不稳定来源。</p>
+</li>
+<li>
+<p>根据噪声水平选择预测目标：结合 SNR、误差放大系数与采样器需求，理解为什么工程实现需要显式指定 <code>prediction_type</code>。</p>
+</li>
+</ul>
+<h3 id="12">1.2 三种预测，实际上在回答同一个问题</h3>
+<p>考虑扩散模型的前向加噪过程：</p>
+<div class="arithmatex">\[
+x_t=\sqrt{\bar{\alpha}_t}x_0
++\sqrt{1-\bar{\alpha}_t}\epsilon,
+\qquad
+\epsilon\sim\mathcal{N}(0,I)
+\]</div>
+<p>其中，<span class="arithmatex">\(x_0\)</span> 是原始数据，<span class="arithmatex">\(x_t\)</span> 是第 <span class="arithmatex">\(t\)</span> 步的带噪数据，<span class="arithmatex">\(\bar{\alpha}_t\)</span> 决定信号保留比例，而 <span class="arithmatex">\(\epsilon\)</span> 表示标准高斯噪声。</p>
+<p>面对同一个输入 <span class="arithmatex">\(x_t\)</span> 和时间步 <span class="arithmatex">\(t\)</span>，模型可以选择三种不同的输出：</p>
+<ul>
+<li>
+<p>ε-prediction：预测当前样本中包含了什么噪声，再利用噪声估计恢复干净数据。</p>
+</li>
+<li>
+<p><span class="arithmatex">\(x\)</span>₀-prediction：直接预测原始干净样本，相当于要求网络回答“去噪后的结果应该是什么”。</p>
+</li>
+<li>
+<p><span class="arithmatex">\(v\)</span>-prediction：预测信号与噪声的特定线性组合，通过这一变量间接恢复干净数据和噪声。</p>
+</li>
+</ul>
+<p>在标准 variance-preserving（VP）参数化下，定义：</p>
+<div class="arithmatex">\[
+v_t=
+\sqrt{\bar{\alpha}_t}\epsilon
+-\sqrt{1-\bar{\alpha}_t}x_0
+\]</div>
+<p>这一组合并非随意设计。前向加噪表达式与 <span class="arithmatex">\(v_t\)</span> 的定义可以共同构成二维旋转变换：</p>
+<div class="arithmatex">\[
+\begin{pmatrix}
+x_t\\
+v_t
+\end{pmatrix}
+=
+\begin{pmatrix}
+\sqrt{\bar{\alpha}_t} &amp; \sqrt{1-\bar{\alpha}_t}\\
+-\sqrt{1-\bar{\alpha}_t} &amp; \sqrt{\bar{\alpha}_t}
+\end{pmatrix}
+\begin{pmatrix}
+x_0\\
+\epsilon
+\end{pmatrix}
+\]</div>
+<p>性质：数学恒等式。 由于两个系数的平方和为 1，这个矩阵是正交矩阵，且行列式为 1，因此可以直接求逆：</p>
+<div class="arithmatex">\[
+x_0=
+\sqrt{\bar{\alpha}_t}x_t
+-\sqrt{1-\bar{\alpha}_t}v_t
+\]</div>
+<div class="arithmatex">\[
+\epsilon=
+\sqrt{1-\bar{\alpha}_t}x_t
++\sqrt{\bar{\alpha}_t}v_t
+\]</div>
+<p>这意味着：如果已经知道 <span class="arithmatex">\(x_t\)</span>、<span class="arithmatex">\(t\)</span>，并准确获得 <span class="arithmatex">\(v_t\)</span>，就能够确定 <span class="arithmatex">\(x_0\)</span> 和 <span class="arithmatex">\(\epsilon\)</span>。</p>
+<p>同样，在相应系数非零的条件下，已知 <span class="arithmatex">\(\epsilon\)</span> 可以恢复 <span class="arithmatex">\(x_0\)</span>，已知 <span class="arithmatex">\(x_0\)</span> 也可以恢复 <span class="arithmatex">\(\epsilon\)</span>。</p>
+<p>需要特别区分两个命题：</p>
+<ul>
+<li>
+<p>命题 <span class="arithmatex">\(A\)</span>： 给定 <span class="arithmatex">\(x_t\)</span>、<span class="arithmatex">\(t\)</span> 和三个目标中的一个，可以通过数学关系恢复另外两个。在非退化噪声水平下成立。</p>
+</li>
+<li>
+<p>命题 <span class="arithmatex">\(B\)</span>： 只知道 <span class="arithmatex">\(x_t\)</span> 和 <span class="arithmatex">\(t\)</span>，就能唯一确定真实的 <span class="arithmatex">\(x_0\)</span> 和 <span class="arithmatex">\(\epsilon\)</span>。一般不成立。</p>
+</li>
+</ul>
+<p>原因是加噪过程将未知信号与随机噪声混合在一起。模型仍然需要从训练数据中学习如何估计其中一个未知量。</p>
+<p>因此，三种参数化并没有消除去噪问题的不确定性，只是改变了网络学习和表达答案的方式。</p>
+<h3 id="13">1.3 数学等价，为什么还要选择参数化？</h3>
+<p>关键区别来自数值条件数与预测误差传播。</p>
+<p>假设网络预测的噪声存在误差 <span class="arithmatex">\(\delta\epsilon\)</span>，利用 ε-prediction 恢复 <span class="arithmatex">\(x_0\)</span> 时，对应误差为：</p>
+<div class="arithmatex">\[
+\Delta x_0
+=
+-\sqrt{\frac{1-\bar{\alpha}_t}{\bar{\alpha}_t}}
+\Delta\epsilon
+\]</div>
+<p>性质：数学恒等式。 这是在固定 <span class="arithmatex">\(x_t\)</span> 和 <span class="arithmatex">\(t\)</span> 时，由线性转换得到的误差关系。</p>
+<p>当 <span class="arithmatex">\(t\)</span> 较大、噪声较强时，<span class="arithmatex">\(\bar{\alpha}_t\)</span> 很小，上式中的系数可能非常大。即使噪声预测只有微小偏差，恢复出的干净样本也可能出现明显误差。</p>
+<p>反过来，如果模型直接预测 <span class="arithmatex">\(x_0\)</span>，再利用它反推噪声，那么在接近无噪声的区域，由于噪声标准差接近零，也可能产生严重的误差放大。</p>
+<p>这种现象说明：一个参数化在某个噪声区间数值稳定，并不代表它在全部时间步都同样稳定。</p>
+<p>相比之下，从 <span class="arithmatex">\(v\)</span> 恢复 <span class="arithmatex">\(x_0\)</span> 或 <span class="arithmatex">\(\epsilon\)</span> 时，误差的线性转换系数分别为 <span class="arithmatex">\(\sqrt{1-\bar{\alpha}_t}\)</span> 和 <span class="arithmatex">\(\sqrt{\bar{\alpha}_t}\)</span>，其绝对值都不超过 1。</p>
+<p>性质：数学恒等式，但结论有边界。 这说明在固定 <span class="arithmatex">\(x_t\)</span> 下，单独由 <span class="arithmatex">\(v\)</span> 的预测误差引起的重建误差不会被这些系数放大；并不意味着网络预测 <span class="arithmatex">\(v\)</span> 本身必然更准确，也不保证完整采样过程更加稳定。</p>
+<h3 id="14">1.4 参数化选择是一项优化与工程决策</h3>
+<p>实际训练中，网络容量有限，不可能在所有时间步上完全准确地预测目标。</p>
+<p>更重要的是，三个目标虽然可以互相转换，但其数值尺度、条件分布、损失函数中的误差权重，以及梯度分布都可能不同。</p>
+<p>例如，使用均方误差训练 ε-prediction，与使用相同形式的均方误差训练 <span class="arithmatex">\(x\)</span>₀-prediction，通常并不等价于对同一个优化目标进行简单换元。它们会对不同噪声水平的重建误差赋予不同的有效权重。</p>
+<p>性质：优化层面的区别。 在理想的无限容量、充分优化和适当假设下，三者可以表示对应的最优条件估计；但在实际训练中，模型结构、训练数据、时间步采样和损失加权都会影响最终表现。</p>
+<p>从工程直觉出发，ε-prediction 是经典 DDPM 的自然基线；<span class="arithmatex">\(x\)</span>₀-prediction 提供直接的干净数据估计；<span class="arithmatex">\(v\)</span>-prediction 则利用正交参数化，在不同噪声水平之间提供有利的数值转换性质。</p>
+<p>性质：经验结论。 不存在脱离噪声调度、训练目标和采样器设置的绝对最优参数化。</p>
+<p>因此，选择 <code>prediction_type</code> 时，不应只问“哪一种预测目标更先进”，还应问：当前 SNR 区间是什么、预测误差如何传播、损失函数实际强调什么，以及采样器最终需要哪一种模型输出。</p>
+<p>下一节将从统一的线性变换出发，完整推导三种预测参数化的转换公式与适用条件，为后续 Score Matching 和采样器分析建立共同基础。</p>
+<h2 id="epsilon-x_0">二、机制与公式（一）：<span class="arithmatex">\(\epsilon\)</span> 与 <span class="arithmatex">\(x_0\)</span> 互换</h2>
+<h3 id="21">2.1 从前向加噪公式出发</h3>
+<p>DDPM 的前向扩散过程满足以下闭式表达：</p>
+<div class="arithmatex">\[
+x_t=\sqrt{\bar{\alpha}_t}\,x_0+
+\sqrt{1-\bar{\alpha}_t}\,\epsilon,
+\qquad \epsilon\sim\mathcal N(0,I)
+\]</div>
+<p>其中：</p>
+<ul>
+<li>
+<p><span class="arithmatex">\(x_0\)</span>：原始数据，即需要恢复的干净图像。</p>
+</li>
+<li>
+<p><span class="arithmatex">\(x_t\)</span>：第 <span class="arithmatex">\(t\)</span> 步的带噪数据。</p>
+</li>
+<li>
+<p><span class="arithmatex">\(\bar{\alpha}_t\)</span>：从第 1 步到第 <span class="arithmatex">\(t\)</span> 步的信号保留系数连乘。</p>
+</li>
+<li>
+<p><span class="arithmatex">\(\epsilon\)</span>：标准高斯噪声，表示本次前向采样使用的噪声。</p>
+</li>
+</ul>
+<p>性质：前向分布的重参数化表示。 在给定 <span class="arithmatex">\(x_0\)</span>、<span class="arithmatex">\(t\)</span> 和采样噪声 <span class="arithmatex">\(\epsilon\)</span> 后，上式是确定性的代数关系，不涉及神经网络近似。</p>
+<p>它也说明：<span class="arithmatex">\(x_t\)</span> 并非一种独立于 <span class="arithmatex">\(x_0\)</span> 和 <span class="arithmatex">\(\epsilon\)</span> 的新信息，而是两者按照噪声调度系数构成的线性组合。</p>
+<p>因此，只要已知 <span class="arithmatex">\(x_t\)</span>，再知道 <span class="arithmatex">\(x_0\)</span> 或 <span class="arithmatex">\(\epsilon\)</span> 中的任意一个，原则上就可以通过代数运算恢复另一个。</p>
+<p>这正是 <span class="arithmatex">\(\epsilon\)</span>-prediction 与 <span class="arithmatex">\(x_0\)</span>-prediction 能够相互转换的数学基础。</p>
+<h3 id="22-epsilon-x_0">2.2 从 <span class="arithmatex">\(\epsilon\)</span> 推导 <span class="arithmatex">\(x_0\)</span></h3>
+<p>首先考虑噪声预测网络 <span class="arithmatex">\(\epsilon_\theta(x_t,t)\)</span>。</p>
+<p>由前向表达式移项：</p>
+<div class="arithmatex">\[
+\sqrt{\bar{\alpha}_t}\,x_0
+=
+x_t-\sqrt{1-\bar{\alpha}_t}\,\epsilon
+\]</div>
+<p>当 <span class="arithmatex">\(\bar{\alpha}_t &gt; 0\)</span> 时，两边除以信号系数，得到：</p>
+<div class="arithmatex">\[
+x_0=
+\frac{
+x_t-\sqrt{1-\bar{\alpha}_t}\,\epsilon
+}{
+\sqrt{\bar{\alpha}_t}
+}
+\]</div>
+<p>性质：数学恒等式。 该结果是前向加噪公式的代数变形，不要求 <span class="arithmatex">\(\epsilon\)</span> 服从特定分布；高斯假设用于定义扩散过程，但不是上述代数转换成立的必要条件。</p>
+<p>实际推理时，真实 <span class="arithmatex">\(\epsilon\)</span> 未知，需要使用网络预测：</p>
+<div class="arithmatex">\[
+\hat{x}_0=
+\frac{
+x_t-\sqrt{1-\bar{\alpha}_t}\,
+\epsilon_\theta(x_t,t)
+}{
+\sqrt{\bar{\alpha}_t}
+}
+\]</div>
+<p>性质：基于模型预测的估计式。</p>
+<p>这里必须区分两个层次：</p>
+<p>从真实 <span class="arithmatex">\(\epsilon\)</span> 恢复 <span class="arithmatex">\(x_0\)</span>：在系数非退化时是精确恒等式。</p>
+<p>从 <span class="arithmatex">\(\epsilon_\theta(x_t,t)\)</span> 恢复 <span class="arithmatex">\(x_0\)</span>：计算过程仍然精确，但结果只是对真实 <span class="arithmatex">\(x_0\)</span> 的估计。</p>
+<p>换言之，参数化转换没有引入额外的代数近似，但网络预测误差会传递到转换结果中。</p>
+<h3 id="23-x_0-epsilon">2.3 从 <span class="arithmatex">\(x_0\)</span> 反推 <span class="arithmatex">\(\epsilon\)</span></h3>
+<p>同样地，对前向公式进行另一方向的移项：</p>
+<div class="arithmatex">\[
+\sqrt{1-\bar{\alpha}_t}\,\epsilon
+=
+x_t-\sqrt{\bar{\alpha}_t}\,x_0
+\]</div>
+<p>当 <span class="arithmatex">\(\bar{\alpha}_t &lt; 1\)</span> 时：</p>
+<div class="arithmatex">\[
+\epsilon=
+\frac{
+x_t-\sqrt{\bar{\alpha}_t}\,x_0
+}{
+\sqrt{1-\bar{\alpha}_t}
+}
+\]</div>
+<p>性质：数学恒等式。</p>
+<p>若网络直接输出干净数据估计 <span class="arithmatex">\(x_{0,\theta}(x_t,t)\)</span>，可以构造对应的噪声估计：</p>
+<div class="arithmatex">\[
+\hat{\epsilon}=
+\frac{
+x_t-\sqrt{\bar{\alpha}_t}\,
+x_{0,\theta}(x_t,t)
+}{
+\sqrt{1-\bar{\alpha}_t}
+}
+\]</div>
+<p>性质：基于模型预测的估计式。</p>
+<p>由此，<span class="arithmatex">\(\epsilon\)</span>-prediction 与 <span class="arithmatex">\(x_0\)</span>-prediction 可以采用统一的采样接口：网络可以预测不同目标，采样器再将其转换为更新所需的变量。</p>
+<p>需要注意，输出能够互换不意味着两种网络训练后一定具有相同精度。训练损失、梯度权重和模型误差分布仍可能不同。</p>
+<h3 id="24-epsilon-x_0">2.4 <span class="arithmatex">\(\epsilon\)</span> 预测误差如何传递到 <span class="arithmatex">\(x_0\)</span></h3>
+<p>假设网络预测存在加性误差：</p>
+<div class="arithmatex">\[
+\epsilon_\theta(x_t,t)=\epsilon+\delta_\epsilon
+\]</div>
+<p>其中 <span class="arithmatex">\(\delta\epsilon\)</span> 是预测误差，可以是与图像形状相同的向量或张量，不要求服从高斯分布。</p>
+<p>将其代入 <span class="arithmatex">\(x_0\)</span> 的估计式：</p>
+<div class="arithmatex">\[
+\begin{aligned}
+\hat{x}_0
+&amp;=
+\frac{x_t-\sqrt{1-\bar{\alpha}_t}
+(\epsilon+\delta_\epsilon)}
+{\sqrt{\bar{\alpha}_t}}\\
+&amp;=
+x_0-
+\sqrt{\frac{1-\bar{\alpha}_t}{\bar{\alpha}_t}}
+\,\delta_\epsilon
+\end{aligned}
+\]</div>
+<p>于是：</p>
+<div class="arithmatex">\[
+\hat{x}_0-x_0
+=
+-\sqrt{\frac{1-\bar{\alpha}_t}{\bar{\alpha}_t}}
+\,\delta_\epsilon
+\]</div>
+<p>定义当前时间步的信噪比：</p>
+<div class="arithmatex">\[
+\mathrm{SNR}_t=
+\frac{\bar{\alpha}_t}{1-\bar{\alpha}_t}
+\]</div>
+<p>即可得到：</p>
+<div class="arithmatex">\[
+\hat{x}_0-x_0
+=
+-\frac{1}{\sqrt{\mathrm{SNR}_t}}
+\,\delta_\epsilon
+\]</div>
+<p>取欧氏范数：</p>
+<div class="arithmatex">\[
+\|\hat{x}_0-x_0\|_2
+=
+\frac{1}{\sqrt{\mathrm{SNR}_t}}
+\|\delta_\epsilon\|_2
+\]</div>
+<p>性质：数学恒等式。 这里的误差放大倍数严格等于 <span class="arithmatex">\(1/\sqrt{SNR_t}\)</span>，不是经验拟合关系。</p>
+<p>由此可以区分两种情况：</p>
+<ul>
+<li>
+<p>高 SNR（通常对应较小的 <span class="arithmatex">\(t\)</span>）：<span class="arithmatex">\(1/\sqrt{SNR_t}\)</span> 较小，给定幅度的噪声预测误差在 <span class="arithmatex">\(x_0\)</span> 空间中被抑制。</p>
+</li>
+<li>
+<p>低 SNR（通常对应较大的 <span class="arithmatex">\(t\)</span>）：<span class="arithmatex">\(1/\sqrt{SNR_t}\)</span> 较大，同样幅度的噪声预测误差会在 <span class="arithmatex">\(x_0\)</span> 空间中显著放大。</p>
+</li>
+</ul>
+<p>例如，当 <span class="arithmatex">\(SNR_t=0.01\)</span> 时，误差放大系数为 10。若噪声预测误差的范数为 0.02，对应的 <span class="arithmatex">\(x_0\)</span> 重建误差范数就是 0.2。</p>
+<p>这说明在高噪声时间步，使用预测噪声反推干净图像可能具有较强的误差敏感性。</p>
+<h3 id="25-x_0-epsilon">2.5 反向误差传播：<span class="arithmatex">\(x_0\)</span> 预测误差如何影响 <span class="arithmatex">\(\epsilon\)</span></h3>
+<p>现在假设网络直接预测 <span class="arithmatex">\(x_0\)</span>，其输出误差为：</p>
+<div class="arithmatex">\[
+x_{0,\theta}(x_t,t)=x_0+\delta_{x_0}
+\]</div>
+<p>代入噪声恢复公式：</p>
+<div class="arithmatex">\[
+\begin{aligned}
+\hat{\epsilon}-\epsilon
+&amp;=
+-\sqrt{\frac{\bar{\alpha}_t}
+{1-\bar{\alpha}_t}}\,
+\delta_{x_0}\\
+&amp;=
+-\sqrt{\mathrm{SNR}_t}\,
+\delta_{x_0}
+\end{aligned}
+\]</div>
+<p>因此：</p>
+<div class="arithmatex">\[
+\|\hat{\epsilon}-\epsilon\|_2
+=
+\sqrt{\mathrm{SNR}_t}
+\|\delta_{x_0}\|_2
+\]</div>
+<p>性质：数学恒等式。</p>
+<p>这与上一方向形成对称关系：</p>
+<p>低 SNR 时，<span class="arithmatex">\(x_0\)</span> 预测误差传递到 <span class="arithmatex">\(\epsilon\)</span> 空间会被抑制。</p>
+<p>高 SNR 时，<span class="arithmatex">\(x_0\)</span> 预测误差传递到 <span class="arithmatex">\(\epsilon\)</span> 空间可能被放大。</p>
+<p><span class="arithmatex">\(\epsilon\)</span> 误差转换到 <span class="arithmatex">\(x_0\)</span> 空间，则具有相反的 SNR 依赖关系。</p>
+<ul>
+<li>
+<p>从重建 <span class="arithmatex">\(x_t\)</span> 的角度也能看到相同趋势：固定真实噪声，<span class="arithmatex">\(x_0\)</span> 误差对重建结果的贡献是 <span class="arithmatex">\(\sqrt{\bar{\alpha}_t} \ast  \delta_x0\)</span>；固定真实数据，噪声误差的贡献是 <span class="arithmatex">\(\sqrt{1-\bar{\alpha}_t} \ast  \delta\epsilon\)</span>。因此，低 SNR 时前者被较小的信号系数抑制，后者的系数则接近 1。</p>
+</li>
+<li>
+<p>但必须明确：这里的“抑制”针对误差在特定空间之间的传播，不代表低 SNR 时模型天然更容易准确预测 <span class="arithmatex">\(x_0\)</span>。 在低 SNR 区域，<span class="arithmatex">\(x_t\)</span> 中保留的原始数据信息本来就较少，直接估计干净数据仍可能非常困难。</p>
+</li>
+</ul>
+<h3 id="26">2.6 从误差关系理解两种训练目标</h3>
+<p>如果固定同一组 <span class="arithmatex">\(x_t\)</span> 与真实目标，并通过上述恒等式将两个预测相互转换，则对应的平方误差满足：</p>
+<div class="arithmatex">\[
+\|\hat{\epsilon}-\epsilon\|_2^2
+=
+\mathrm{SNR}_t
+\|\hat{x}_0-x_0\|_2^2
+\]</div>
+<p>反过来：</p>
+<div class="arithmatex">\[
+\|\hat{x}_0-x_0\|_2^2
+=
+\frac{1}{\mathrm{SNR}_t}
+\|\hat{\epsilon}-\epsilon\|_2^2
+\]</div>
+<p>性质：逐样本、逐时间步的数学恒等式。</p>
+<p>因此，对于同一个经过精确转换的预测结果，<span class="arithmatex">\(\epsilon\)</span>-MSE 相当于对 <span class="arithmatex">\(x_0\)</span>-MSE 施加与 SNR 成正比的权重。</p>
+<p>这揭示了两种参数化的重要区别：虽然它们表达的是同一个前向加噪关系，但采用未加权 MSE 进行训练时，实际上会对不同噪声区间赋予不同的优化权重。</p>
+<p>在相同时间步采样分布、非退化系数、可精确转换的模型输出以及相应损失权重调整的条件下，两种训练目标可以构造为逐样本等价；但未经权重调整的两种 MSE 通常并不相等。</p>
+<p>工程结论（基于上述恒等式）： <span class="arithmatex">\(\epsilon\)</span> 与 <span class="arithmatex">\(x_0\)</span> 之间的转换应结合 SNR 理解。低 SNR 下，从 <span class="arithmatex">\(\epsilon\)</span> 恢复 <span class="arithmatex">\(x_0\)</span> 对预测误差高度敏感；从 <span class="arithmatex">\(x_0\)</span> 恢复 <span class="arithmatex">\(\epsilon\)</span> 则相对稳定。高 SNR 下，敏感性方向反转。</p>
+<p>这里讨论的是确定的误差传播规律，而非哪种预测目标生成质量更好的经验结论。实际选择还取决于训练权重、数据分布、模型结构及采样器的数值行为。</p>
+<p>最后，两个分母也提示了边界问题：当 <span class="arithmatex">\(\bar{\alpha}_t\)</span> 趋近 0 时，<span class="arithmatex">\(\epsilon\)</span> 到 <span class="arithmatex">\(x_0\)</span> 的转换趋于病态；当 <span class="arithmatex">\(\bar{\alpha}_t\)</span> 趋近 1 时，反向转换趋于病态。实现中应使用有效时间步范围，并避免在退化端点直接执行相应除法。</p>
+<h2 id="v">三、机制与公式（二）：<span class="arithmatex">\(v\)</span> 预测的定义与几何</h2>
+<h3 id="31-v">3.1 <span class="arithmatex">\(v\)</span> 预测的定义与动机</h3>
+<p>在 DDPM 的前向过程中，给定干净数据 <span class="arithmatex">\(x_0\)</span>、时间步 <span class="arithmatex">\(t\)</span> 和标准高斯噪声 <span class="arithmatex">\(\epsilon\)</span>，可以通过闭式重参数化直接构造带噪样本：</p>
+<div class="arithmatex">\[
+x_t
+=
+\sqrt{\bar{\alpha}_t}\,x_0
++
+\sqrt{1-\bar{\alpha}_t}\,\epsilon,
+\qquad
+\epsilon\sim\mathcal{N}(0,I)
+\]</div>
+<p>传统的 ε-prediction 让网络预测噪声，<span class="arithmatex">\(x\)</span>₀-prediction 则直接预测干净数据。第三种选择是 <span class="arithmatex">\(v\)</span>-prediction（速度参数化），其定义为：</p>
+<div class="arithmatex">\[
+v_t
+=
+\sqrt{\bar{\alpha}_t}\,\epsilon
+-
+\sqrt{1-\bar{\alpha}_t}\,x_0
+\]</div>
+<p>性质：定义。 这里的 <span class="arithmatex">\(v_t\)</span> 是由 <span class="arithmatex">\(x_0\)</span>、<span class="arithmatex">\(\epsilon\)</span> 和噪声调度共同确定的监督目标，并非额外采样的随机变量，也不是网络自行学习得到的独立物理量。</p>
+<p>该参数化由 Salimans 与 Ho 在 2022 年的 Progressive Distillation for Fast Sampling of Diffusion Models 中提出，用于改善少步采样及渐进蒸馏中的预测稳定性。</p>
+<p>OpenReview</p>
+<p>其核心动机是：直接通过 ε 预测恢复 <span class="arithmatex">\(x_0\)</span> 时，需要除以 <span class="arithmatex">\(\sqrt{\bar{\alpha}_t}\)</span>。当噪声水平很高、<span class="arithmatex">\(\bar{\alpha}_t\)</span> 接近零时，微小的噪声预测误差可能被显著放大。</p>
+<p><span class="arithmatex">\(v\)</span>-prediction 将数据与噪声组合成新的预测目标，使 <span class="arithmatex">\(x_0\)</span> 和 <span class="arithmatex">\(\epsilon\)</span> 都可以通过有界系数恢复，而不必在转换公式中除以趋近零的信号或噪声系数。</p>
+<p>这是一项参数化设计上的优势，并不意味着 <span class="arithmatex">\(v\)</span>-prediction 在所有任务上都优于另外两种目标。</p>
+<h3 id="32-x_t-v">3.2 旋转几何：<span class="arithmatex">\(x_t\)</span> 与 <span class="arithmatex">\(v\)</span> 是一组正交坐标</h3>
+<p>为了理解 <span class="arithmatex">\(v\)</span>-prediction 的几何意义，引入角度 <span class="arithmatex">\(\phi_t\)</span>，定义：</p>
+<div class="arithmatex">\[
+\bar{\alpha}_t=\cos^2\phi_t,
+\qquad
+1-\bar{\alpha}_t=\sin^2\phi_t,
+\qquad
+0\leq\phi_t\leq\frac{\pi}{2}
+\]</div>
+<p>因此，信号系数和噪声系数分别为：</p>
+<div class="arithmatex">\[
+\sqrt{\bar{\alpha}_t}=\cos\phi_t,
+\qquad
+\sqrt{1-\bar{\alpha}_t}=\sin\phi_t
+\]</div>
+<p>将其代入前向采样式与 <span class="arithmatex">\(v\)</span> 定义：</p>
+<div class="arithmatex">\[
+\begin{aligned}
+x_t
+&amp;=
+\cos\phi_t\,x_0
++
+\sin\phi_t\,\epsilon,\\
+v_t
+&amp;=
+-\sin\phi_t\,x_0
++
+\cos\phi_t\,\epsilon
+\end{aligned}
+\]</div>
+<p>这两个公式可以合写为矩阵形式：</p>
+<div class="arithmatex">\[
+\begin{bmatrix}
+x_t\\
+v_t
+\end{bmatrix}
+=
+\begin{bmatrix}
+\cos\phi_t &amp; \sin\phi_t\\
+-\sin\phi_t &amp; \cos\phi_t
+\end{bmatrix}
+\begin{bmatrix}
+x_0\\
+\epsilon
+\end{bmatrix}
+\]</div>
+<p>性质：数学恒等式。 右侧矩阵是正交旋转矩阵，其转置等于逆矩阵，行列式为 1。</p>
+<p>这意味着 <span class="arithmatex">\(v\)</span>-prediction 并未引入新的信息，而是对原始的干净数据与噪声进行了一次坐标旋转。</p>
+<p>可以从两个方向理解：</p>
+<ul>
+<li>
+<p>位置分量 <span class="arithmatex">\(x_t\)</span>：描述当前噪声水平下，数据和噪声混合后的位置。</p>
+</li>
+<li>
+<p>切向分量 <span class="arithmatex">\(v_t\)</span>：描述当混合角度 <span class="arithmatex">\(\phi_t\)</span> 变化时，位置沿轨迹的变化方向。</p>
+</li>
+</ul>
+<p>固定同一组 <span class="arithmatex">\(x_0\)</span> 与 <span class="arithmatex">\(\epsilon\)</span>，对角度求导：</p>
+<div class="arithmatex">\[
+\frac{\partial x_t}{\partial\phi_t}
+=
+-\sin\phi_t\,x_0
++
+\cos\phi_t\,\epsilon
+=
+v_t
+\]</div>
+<p>性质：数学恒等式。 因此，<span class="arithmatex">\(v_t\)</span> 恰好是这条旋转插值轨迹相对于角度的导数。</p>
+<p>不过，这一解释有明确前提：固定 <span class="arithmatex">\(x_0\)</span> 和 <span class="arithmatex">\(\epsilon\)</span>，并沿同一条确定性插值轨迹改变角度。它不等同于随机 DDPM 马尔可夫前向过程的逐步样本导数。</p>
+<p>如果角度随连续时间变化，则还需使用链式法则：</p>
+<div class="arithmatex">\[
+\frac{dx_t}{dt}
+=
+\frac{d\phi_t}{dt}\,v_t
+\]</div>
+<p>因此，<span class="arithmatex">\(v_t\)</span> 是相对于角度的切向量，而不一定是相对于真实时间或离散步号的速度。</p>
+<h3 id="33-v-x0">3.3 <span class="arithmatex">\(v\)</span>、ε 与 <span class="arithmatex">\(x\)</span>₀ 的双向转换</h3>
+<p>由于旋转矩阵正交，其逆矩阵就是转置矩阵。对上一节的矩阵关系求逆：</p>
+<div class="arithmatex">\[
+\begin{bmatrix}
+x_0\\
+\epsilon
+\end{bmatrix}
+=
+\begin{bmatrix}
+\cos\phi_t &amp; -\sin\phi_t\\
+\sin\phi_t &amp; \cos\phi_t
+\end{bmatrix}
+\begin{bmatrix}
+x_t\\
+v_t
+\end{bmatrix}
+\]</div>
+<p>展开后得到两条最重要的转换公式。</p>
+<p>由 <span class="arithmatex">\(v\)</span> 预测恢复 <span class="arithmatex">\(x\)</span>₀：</p>
+<div class="arithmatex">\[
+\hat{x}_0
+=
+\sqrt{\bar{\alpha}_t}\,x_t
+-
+\sqrt{1-\bar{\alpha}_t}\,
+v_\theta(x_t,t)
+\]</div>
+<p>由 <span class="arithmatex">\(v\)</span> 预测恢复 ε：</p>
+<div class="arithmatex">\[
+\hat{\epsilon}
+=
+\sqrt{1-\bar{\alpha}_t}\,x_t
++
+\sqrt{\bar{\alpha}_t}\,
+v_\theta(x_t,t)
+\]</div>
+<p>其中 <span class="arithmatex">\(v_\theta(x_t,t)\)</span> 表示网络输出的 <span class="arithmatex">\(v\)</span> 预测值，<span class="arithmatex">\(\hat{x}_0\)</span> 和 <span class="arithmatex">\(\hat{\epsilon}\)</span> 表示由该预测重建的结果。</p>
+<p>性质：代数恒等式。 对真实 <span class="arithmatex">\(v_t\)</span> 而言，转换精确成立；对网络输出而言，公式仍然精确，但恢复结果通常只是估计值，误差取决于网络预测精度。</p>
+<p>反过来，如果已有 ε-prediction 模型，可以由 <span class="arithmatex">\(x_t\)</span> 和噪声预测计算：</p>
+<div class="arithmatex">\[
+\hat{v}
+=
+\frac{
+\hat{\epsilon}
+-
+\sqrt{1-\bar{\alpha}_t}\,x_t
+}{
+\sqrt{\bar{\alpha}_t}
+}
+\]</div>
+<p>如果已有 <span class="arithmatex">\(x\)</span>₀-prediction 模型，则有：</p>
+<div class="arithmatex">\[
+\hat{v}
+=
+\frac{
+\sqrt{\bar{\alpha}_t}\,x_t-\hat{x}_0
+}{
+\sqrt{1-\bar{\alpha}_t}
+}
+\]</div>
+<p>性质：数学恒等式，存在端点限制。 第一式要求 <span class="arithmatex">\(\bar{\alpha}_t\)</span> 大于零，第二式要求 <span class="arithmatex">\(\bar{\alpha}_t\)</span> 小于一。</p>
+<p>这说明三种目标在非退化噪声水平下可以代数互换，但转换的数值条件并不相同。</p>
+<p>特别需要注意：</p>
+<p>从 <span class="arithmatex">\(v\)</span> 恢复 <span class="arithmatex">\(x_0\)</span> 和 <span class="arithmatex">\(\epsilon\)</span>，只涉及绝对值不超过 1 的乘法系数。</p>
+<p>从 ε 或 <span class="arithmatex">\(x_0\)</span> 单独转换为 <span class="arithmatex">\(v\)</span>，可能涉及除以很小的系数。</p>
+<p>因此，数学上可以互换，不意味着在有限精度计算和存在预测误差时同样稳定。</p>
+<h3 id="34-v">3.4 两个端点：<span class="arithmatex">\(v\)</span> 的方向如何变化</h3>
+<p>按照本页的前向时间定义，<span class="arithmatex">\(t\)</span> 越大，噪声越强。因此两个端点的方向应严格写为：</p>
+<p>低噪声端：<span class="arithmatex">\(t\)</span> 较小，<span class="arithmatex">\(v\)</span> 接近 ε。</p>
+<p>当 <span class="arithmatex">\(\bar{\alpha}_t\)</span> 接近 1 时：</p>
+<div class="arithmatex">\[
+x_t\approx x_0,
+\qquad
+v_t\approx\epsilon
+\]</div>
+<p>此时位置主要由原始数据决定，<span class="arithmatex">\(v\)</span> 主要指向噪声方向。</p>
+<p>高噪声端：<span class="arithmatex">\(t\)</span> 较大，<span class="arithmatex">\(v\)</span> 接近 −<span class="arithmatex">\(x\)</span>₀。</p>
+<p>当 <span class="arithmatex">\(\bar{\alpha}_t\)</span> 接近 0 时：</p>
+<div class="arithmatex">\[
+x_t\approx\epsilon,
+\qquad
+v_t\approx-x_0
+\]</div>
+<p>此时输入几乎完全由噪声组成，而 <span class="arithmatex">\(v\)</span> 主要包含负的干净数据分量。</p>
+<p>性质：端点极限。 以上方向对应 <span class="arithmatex">\(t\)</span> 从 0 向 <span class="arithmatex">\(T\)</span> 增加的前向加噪约定。若讨论从 <span class="arithmatex">\(T\)</span> 到 0 的反向采样，经过端点的顺序恰好相反，但 <span class="arithmatex">\(v\)</span> 的定义不变。</p>
+<p>这一特性说明：<span class="arithmatex">\(v\)</span>-prediction 会随着噪声水平变化，平滑地从噪声预测过渡到负的数据预测，而非始终偏向其中一种目标。</p>
+<h3 id="35-v">3.5 为什么说 <span class="arithmatex">\(v\)</span> 的量级相对稳定</h3>
+<p>旋转矩阵的正交性还带来一个重要性质：</p>
+<div class="arithmatex">\[
+\|x_t\|_2^2+\|v_t\|_2^2
+=
+\|x_0\|_2^2+\|\epsilon\|_2^2
+\]</div>
+<p>性质：数学恒等式。 旋转保持组合向量的总平方范数不变。</p>
+<p>但这并不意味着 <span class="arithmatex">\(v_t\)</span> 自身的范数在所有时间步完全相同。它只说明旋转过程不会引入额外的整体尺度放大。</p>
+<p>由于 <span class="arithmatex">\(\epsilon\)</span> 与 <span class="arithmatex">\(x_0\)</span> 独立，并且噪声均值为零，可以得到：</p>
+<div class="arithmatex">\[
+\mathbb{E}\|v_t\|_2^2
+=
+\bar{\alpha}_t\,\mathbb{E}\|\epsilon\|_2^2
++
+(1-\bar{\alpha}_t)\,\mathbb{E}\|x_0\|_2^2
+\]</div>
+<p>性质：独立性假设下的恒等式。</p>
+<p>如果数据经过适当归一化，使数据与标准高斯噪声具有相近的二阶矩，则 <span class="arithmatex">\(v\)</span> 的期望平方范数在不同噪声水平下也相对接近。</p>
+<p>性质：附加条件下的结论。 因而所谓“量级稳定”，指旋转系数有界，并且在合理的数据尺度下，预测目标通常不会因为噪声水平变化而发生剧烈的尺度漂移；不能无条件保证每个样本的 <span class="arithmatex">\(v\)</span> 范数恒定。</p>
+<p>在工程上，这种设计有助于降低极端 SNR 下的重建放大问题，尤其适合需要从高噪声状态直接估计干净数据的少步采样与蒸馏场景。但最终效果还取决于训练损失、时间步采样策略和模型能力。</p>
+<p>最后需要区分：<span class="arithmatex">\(v\)</span>-prediction 中的 <span class="arithmatex">\(v\)</span> 是扩散旋转轨迹对角度的导数，而 Flow Matching 中的速度场通常定义为概率路径对时间的导数；两者在特定路径与时间参数化下可以建立联系，但不能直接视为相同的预测目标。</p>
+<h2 id="snr">四、工程选择：损失权重、SNR 与适用场景</h2>
+<p>三种预测参数化在数学上可以相互转换，但预测目标的数值尺度、不同时间步的损失权重以及实际优化难度并不相同。工程上选择 <span class="arithmatex">\(\epsilon\)</span>、<span class="arithmatex">\(x_0\)</span> 或 <span class="arithmatex">\(v\)</span>，本质上是在选择模型如何分配不同噪声水平下的学习能力。</p>
+<h3 id="41-mse">4.1 同样使用 MSE，为什么不等价？</h3>
+<p>首先定义第 <span class="arithmatex">\(t\)</span> 步的信噪比（Signal-to-Noise Ratio，SNR）：</p>
+<div class="arithmatex">\[
+\operatorname{SNR}(t)
+=
+\frac{\bar{\alpha}_t}{1-\bar{\alpha}_t}
+\]</div>
+<p>以下假设三种预测结果对应同一个 <span class="arithmatex">\(x_t\)</span>，能够通过前述参数化公式精确转换，并且采用未归一化的逐样本平方误差。</p>
+<p>由前向加噪关系：</p>
+<div class="arithmatex">\[
+x_t
+=
+\sqrt{\bar{\alpha}_t}x_0
++
+\sqrt{1-\bar{\alpha}_t}\epsilon
+\]</div>
+<p>可以得到噪声预测误差与数据预测误差的关系：</p>
+<div class="arithmatex">\[
+\hat{\epsilon}-\epsilon
+=
+-\sqrt{\frac{\bar{\alpha}_t}{1-\bar{\alpha}_t}}
+(\hat{x}_0-x_0)
+\]</div>
+<p>两边取平方范数：</p>
+<div class="arithmatex">\[
+\mathcal{L}_{\epsilon}(t)
+=
+\|\hat{\epsilon}-\epsilon\|_2^2
+=
+\operatorname{SNR}(t)
+\|\hat{x}_0-x_0\|_2^2
+\]</div>
+<p>再考虑标准 velocity 参数化：</p>
+<div class="arithmatex">\[
+v_t
+=
+\sqrt{\bar{\alpha}_t}\epsilon
+-
+\sqrt{1-\bar{\alpha}_t}x_0
+\]</div>
+<p>通过 <span class="arithmatex">\(x_0\)</span> 与 <span class="arithmatex">\(v\)</span> 的反向转换，可以得到：</p>
+<div class="arithmatex">\[
+\hat{v}-v_t
+=
+-\frac{\hat{x}_0-x_0}
+{\sqrt{1-\bar{\alpha}_t}}
+\]</div>
+<p>因此：</p>
+<div class="arithmatex">\[
+\mathcal{L}_v(t)
+=
+\frac{1}{1-\bar{\alpha}_t}
+\mathcal{L}_{x_0}(t)
+=
+\left(1+\operatorname{SNR}(t)\right)
+\mathcal{L}_{x_0}(t)
+\]</div>
+<p>将三种损失统一到 <span class="arithmatex">\(x_0\)</span> 预测误差：</p>
+<div class="arithmatex">\[
+\begin{aligned}
+\mathcal{L}_{x_0}(t)
+&amp;=\|\hat{x}_0-x_0\|_2^2,\\
+\mathcal{L}_{\epsilon}(t)
+&amp;=\operatorname{SNR}(t)\mathcal{L}_{x_0}(t),\\
+\mathcal{L}_v(t)
+&amp;=(1+\operatorname{SNR}(t))\mathcal{L}_{x_0}(t).
+\end{aligned}
+\]</div>
+<p>性质：数学恒等式。 上述关系在相同样本、相同 <span class="arithmatex">\(x_t\)</span>、预测结果一致转换以及转换分母非零时精确成立，不是数值近似。</p>
+<p>也可以将 <span class="arithmatex">\(\epsilon\)</span> 预测作为基准：</p>
+<div class="arithmatex">\[
+\begin{aligned}
+\mathcal{L}_{x_0}(t)
+&amp;=\frac{1}{\operatorname{SNR}(t)}
+\mathcal{L}_{\epsilon}(t),\\
+\mathcal{L}_v(t)
+&amp;=\frac{1}{\bar{\alpha}_t}
+\mathcal{L}_{\epsilon}(t).
+\end{aligned}
+\]</div>
+<p>这说明，未加权 MSE 并不存在参数化无关的统一含义。</p>
+<ul>
+<li>
+<p>高 SNR（低噪声）： 相对于同等 <span class="arithmatex">\(x_0\)</span> 误差，<span class="arithmatex">\(\epsilon\)</span> 与 <span class="arithmatex">\(v\)</span> 损失具有较大权重。</p>
+</li>
+<li>
+<p>低 SNR（高噪声）： <span class="arithmatex">\(\epsilon\)</span> 损失对应的 <span class="arithmatex">\(x_0\)</span> 误差权重趋近零，而 <span class="arithmatex">\(v\)</span> 损失的对应权重趋近一。</p>
+</li>
+<li>
+<p>中间 SNR： 三者对不同时间步的关注程度连续变化。</p>
+</li>
+</ul>
+<p>性质：假设下等价。 如果以同一组可转换的预测函数为比较对象，改变预测参数化并保持 MSE 系数不变，相当于改变了基于 SNR 的时间步损失权重。</p>
+<p>但这不意味着三种网络训练完全等价。有限模型容量、输出层设计、梯度尺度、优化器状态和损失裁剪均可能改变实际训练轨迹。权重恒等式并不能保证训练收敛速度或最终生成质量相同。</p>
+<h3 id="42-epsilon">4.2 为什么 <span class="arithmatex">\(\epsilon\)</span> 预测成为经典默认方案？</h3>
+<p><span class="arithmatex">\(\epsilon\)</span> 预测是经典 DDPM 和大量后续扩散实现的常见基线，主要具有以下优势：</p>
+<p>监督目标容易构造。 前向加噪时直接采样标准高斯噪声 <span class="arithmatex">\(\epsilon\)</span>，无需额外构造复杂标签。</p>
+<p>目标尺度相对统一。 不同时间步的噪声目标均服从标准高斯分布，便于采用统一形式的 MSE。</p>
+<p>训练和采样接口成熟。 DDPM、DDIM 等采样公式可以直接使用 <span class="arithmatex">\(\epsilon_\theta(x_t,t)\)</span> 计算去噪方向。</p>
+<p>兼容既有模型与工具链。 大量预训练权重、Scheduler 和训练代码采用这一约定。</p>
+<p>性质：经验结论。 <span class="arithmatex">\(\epsilon\)</span> 预测是成熟、稳定且易于复现的默认基线，但不能由数学恒等式推出它在任何数据集、噪声调度或采样预算下都最优。</p>
+<p>尤其在终端 SNR 接近零时，输入 <span class="arithmatex">\(x_t\)</span> 几乎就是噪声本身。模型容易预测 <span class="arithmatex">\(\epsilon\)</span>，却不一定因此学习到足够的数据分布信息。</p>
+<h3 id="43-x_0">4.3 <span class="arithmatex">\(x_0\)</span> 预测：少步生成、蒸馏与一致性模型</h3>
+<p>直接预测 <span class="arithmatex">\(x_0\)</span> 的核心优势是输出具有明确的数据空间语义：模型直接估计干净图像或干净潜变量。</p>
+<p>这种表示在以下场景尤其方便：</p>
+<p>少步采样： 可以直接利用预测的干净结果构造较大跨度的更新，而不必始终将模型输出解释为噪声。</p>
+<p>Progressive Distillation： 教师模型多步采样产生的目标结果，可以转换为学生模型的 <span class="arithmatex">\(x_0\)</span> 预测目标，便于表达跨步映射。</p>
+<ul>
+<li>
+<p>Consistency Models： 一致性函数通常需要将不同噪声水平的状态映射到同一干净数据端点，<span class="arithmatex">\(x_0\)</span> 形式具有自然的接口优势。</p>
+</li>
+<li>
+<p>重建类任务： 输出端可以直接施加数据空间约束、边界条件或重建损失。</p>
+</li>
+</ul>
+<p>不过，少步蒸馏并不要求网络必须直接输出 <span class="arithmatex">\(x_0\)</span>。例如，Progressive Distillation 也可以采用 <span class="arithmatex">\(v\)</span> 参数化。关键是学生预测能够被转换为所需的去噪结果。</p>
+<p>性质：经验结论。 <span class="arithmatex">\(x_0\)</span> 预测在直接重建和端点映射任务中较为直观，但在高噪声状态下，从几乎纯噪声估计干净数据本身具有较大的不确定性，不能仅凭输出语义判断训练更容易。</p>
+<h3 id="44-v-snr">4.4 <span class="arithmatex">\(v\)</span> 预测：高分辨率训练与零终端 SNR</h3>
+<p><span class="arithmatex">\(v\)</span> 预测通过旋转式参数化同时结合数据与噪声信息，常被用于需要兼顾不同噪声水平的扩散训练。</p>
+<p>在高分辨率图像生成中，模型需要同时学习整体亮度、布局和局部纹理。<span class="arithmatex">\(v\)</span> 预测提供了一种重新平衡不同时间步损失的方式，因而值得与 <span class="arithmatex">\(\epsilon\)</span> 基线比较。</p>
+<p>但高分辨率本身并不构成 <span class="arithmatex">\(v\)</span> 必然优于 <span class="arithmatex">\(\epsilon\)</span> 的数学证明。实际效果还依赖数据分布、分辨率、模型结构、SNR 调度和损失设计。</p>
+<p>更明确的应用背景是 zero terminal SNR，即要求扩散末端完全没有原始数据信号：</p>
+<div class="arithmatex">\[
+\bar{\alpha}_T=0,
+\qquad
+\operatorname{SNR}(T)=0
+\]</div>
+<p>此时：</p>
+<div class="arithmatex">\[
+x_T=\epsilon,
+\qquad
+v_T=-x_0
+\]</div>
+<p>性质：数学恒等式。 在零终端 SNR 下，<span class="arithmatex">\(\epsilon\)</span> 的训练目标等于输入 <span class="arithmatex">\(x_T\)</span>，因此末端噪声预测成为平凡任务；而 <span class="arithmatex">\(v\)</span> 的目标仍与数据分布有关。</p>
+<p>但这并不意味着 <span class="arithmatex">\(v\)</span> 网络能够从单个纯噪声样本恢复对应的真实 <span class="arithmatex">\(x_0\)</span>。由于二者独立，MSE 最优预测仍受条件期望和数据分布不确定性的限制。</p>
+<p>零终端 SNR 训练还需要处理训练与推理的一致性，尤其是：</p>
+<p>使噪声调度真正达到零终端 SNR。</p>
+<p>采样时从最后一个时间步开始。</p>
+<p>使用与训练目标匹配的预测参数化。</p>
+<p>必要时对 Classifier-Free Guidance（CFG）进行 guidance rescaling，缓解过强引导造成的过曝或亮度失衡。</p>
+<p>这些措施属于相互配合的工程设计，而不是 <span class="arithmatex">\(v\)</span> 预测自动提供的全部能力。相关方法可参阅 Common Diffusion Noise Schedules and Sample Steps are Flawed。</p>
+<p>性质：经验结论。 <span class="arithmatex">\(v\)</span> 预测与零终端 SNR 调度具有较好的配合基础，但并不保证在所有高分辨率模型中改善生成质量。</p>
+<h3 id="45">4.5 损失权重与工程选型原则</h3>
+<p>除了直接切换预测目标，也可以保留原参数化并调整时间步损失权重。</p>
+<p>例如，Min-SNR weighting 将 SNR 相关权重限制在预设阈值内，以缓解不同噪声时间步之间的优化冲突；具体权重公式需要根据 <span class="arithmatex">\(\epsilon\)</span>、<span class="arithmatex">\(x_0\)</span> 或 <span class="arithmatex">\(v\)</span> 预测目标分别换算。</p>
+<p>因此，工程上可以遵循以下原则：</p>
+<p>通用 DDPM 基线、已有 <span class="arithmatex">\(\epsilon\)</span> 预训练权重： 优先沿用 <span class="arithmatex">\(\epsilon\)</span> 预测，减少不必要的训练和采样接口变化。</p>
+<p>直接重建、少步蒸馏、一致性端点建模： 优先评估 <span class="arithmatex">\(x_0\)</span> 预测或显式的 <span class="arithmatex">\(x_0\)</span> 输出接口。</p>
+<p>零终端 SNR、亮度动态范围要求较高的生成系统： 优先将 <span class="arithmatex">\(v\)</span> 预测纳入实验，并与噪声调度及 CFG 重缩放联合评估。</p>
+<p>不同时间步训练失衡： 先检查 SNR 分布与损失权重，再决定是否需要切换参数化。</p>
+<p>性质：工程建议，而非数学定理。 最终选择应基于相同数据、模型容量、训练预算和采样步数的对照实验，比较收敛速度、生成质量、动态范围及数值稳定性。</p>
+<p>本节的核心结论是：三种参数化之间存在精确的代数转换，但相同系数的 MSE 对不同 SNR 区域赋予了不同的有效权重。预测目标的选择，必须与噪声调度、损失权重和采样方法共同设计。</p>
+<p>Do you like this personality?</p>
+<h2 id="_2">五、手算算例、常见误解、自测与参考文献</h2>
+<h3 id="51-snr">5.1 手算算例：相同预测误差在不同 SNR 下的影响</h3>
+<p>通过两个虚构的单维数值案例，观察 <span class="arithmatex">\(\epsilon\)</span>、<span class="arithmatex">\(x_0\)</span>、<span class="arithmatex">\(v\)</span> 之间的转换，以及噪声预测误差如何影响最终重建。</p>
+<p>第一步：设定高、中噪声水平</p>
+<p>给定：</p>
+<p><span class="arithmatex">\(\bar{\alpha}_t = 0.36\)</span></p>
+<p><span class="arithmatex">\(x_0 = 2\)</span></p>
+<p><span class="arithmatex">\(\epsilon = 1\)</span></p>
+<p>前向加噪公式为：</p>
+<div class="arithmatex">\[
+x_t=\sqrt{\bar{\alpha}_t}x_0+
+\sqrt{1-\bar{\alpha}_t}\epsilon
+\]</div>
+<p>代入数值：</p>
+<div class="arithmatex">\[
+\begin{aligned}
+\sqrt{\bar{\alpha}_t}&amp;=0.6\\
+\sqrt{1-\bar{\alpha}_t}&amp;=0.8\\
+x_t&amp;=0.6\times2+0.8\times1=2
+\end{aligned}
+\]</div>
+<p><span class="arithmatex">\(v\)</span> 的定义为：</p>
+<div class="arithmatex">\[
+v_t=\sqrt{\bar{\alpha}_t}\epsilon
+-\sqrt{1-\bar{\alpha}_t}x_0
+\]</div>
+<p>因此：</p>
+<div class="arithmatex">\[
+v_t=0.6\times1-0.8\times2=-1
+\]</div>
+<ul>
+<li>
+<p>结果： <span class="arithmatex">\(x_t=2\)</span>，<span class="arithmatex">\(v_t=-1\)</span>。虽然加噪后的数值恰好等于原始数据，但这只是信号与噪声数值抵消后的巧合，不代表没有加入噪声。</p>
+</li>
+<li>
+<p>第二步：引入噪声预测误差</p>
+</li>
+</ul>
+<p>假设网络预测：</p>
+<div class="arithmatex">\[
+\hat{\epsilon}=1.1
+\]</div>
+<p>即预测误差 <span class="arithmatex">\(\delta\epsilon=0.1\)</span>。</p>
+<p>由噪声预测还原数据：</p>
+<div class="arithmatex">\[
+\hat{x}_0=
+\frac{x_t-\sqrt{1-\bar{\alpha}_t}\hat{\epsilon}}
+{\sqrt{\bar{\alpha}_t}}
+\]</div>
+<p>代入：</p>
+<div class="arithmatex">\[
+\hat{x}_0=
+\frac{2-0.8\times1.1}{0.6}
+=\frac{1.12}{0.6}
+\approx1.866667
+\]</div>
+<p>因此：</p>
+<div class="arithmatex">\[
+\Delta x_0=\hat{x}_0-x_0\approx-0.133333
+\]</div>
+<p>性质：数学恒等式。 固定 <span class="arithmatex">\(x_t\)</span> 和噪声调度时，噪声预测误差与重建误差满足：</p>
+<div class="arithmatex">\[
+\Delta x_0=
+-\sqrt{\frac{1-\bar{\alpha}_t}{\bar{\alpha}_t}}
+\Delta\epsilon
+\]</div>
+<p>此处误差放大系数为 0.8/0.6≈1.3333。</p>
+<p>第三步：改为极低 SNR</p>
+<p>保持 <span class="arithmatex">\(x_0=2\)</span>、<span class="arithmatex">\(\epsilon=1\)</span>、噪声预测误差 0.1 不变，仅修改：</p>
+<div class="arithmatex">\[
+\bar{\alpha}_t=0.01
+\]</div>
+<p>新的信号系数为 0.1，噪声系数约为 0.994987。</p>
+<div class="arithmatex">\[
+\begin{aligned}
+x_t&amp;=0.1\times2+\sqrt{0.99}\times1\\
+&amp;\approx1.194987\\[4pt]
+v_t&amp;=0.1\times1-\sqrt{0.99}\times2\\
+&amp;\approx-1.889975
+\end{aligned}
+\]</div>
+<p>使用同样的 <span class="arithmatex">\(\hat{\epsilon}=1.1\)</span>：</p>
+<div class="arithmatex">\[
+\begin{aligned}
+\hat{x}_0
+&amp;=\frac{1.194987-\sqrt{0.99}\times1.1}{0.1}\\
+&amp;\approx1.005013\\
+\Delta x_0&amp;\approx-0.994987
+\end{aligned}
+\]</div>
+<p>两次实验的绝对重建误差分别为：</p>
+<ul>
+<li>
+<p><span class="arithmatex">\(\bar{\alpha}_t=0.36\)</span>：约 0.133333。</p>
+</li>
+<li>
+<p><span class="arithmatex">\(\bar{\alpha}_t=0.01\)</span>：约 0.994987。</p>
+</li>
+</ul>
+<p>后者约为前者的 7.46 倍。</p>
+<p>性质：数学恒等式与数值代入。 在相同绝对噪声预测误差下，低 SNR 区域的 <span class="arithmatex">\(x_0\)</span> 重建误差更大。这里比较的是预测误差的代数传播，不是不同网络训练后的实际误差分布。</p>
+<p>第四步：对比 <span class="arithmatex">\(v\)</span>-prediction</p>
+<p>由 <span class="arithmatex">\(v\)</span> 重建数据的公式为：</p>
+<div class="arithmatex">\[
+\hat{x}_0=
+\sqrt{\bar{\alpha}_t}x_t-
+\sqrt{1-\bar{\alpha}_t}\hat{v}_t
+\]</div>
+<p>固定 <span class="arithmatex">\(x_t\)</span> 时：</p>
+<div class="arithmatex">\[
+\Delta x_0=
+-\sqrt{1-\bar{\alpha}_t}\Delta v
+\]</div>
+<p>如果 <span class="arithmatex">\(v\)</span> 的预测误差同样为 0.1：</p>
+<ul>
+<li>
+<p><span class="arithmatex">\(\bar{\alpha}_t=0.36\)</span>：重建误差绝对值为 0.08。</p>
+</li>
+<li>
+<p><span class="arithmatex">\(\bar{\alpha}_t=0.01\)</span>：重建误差绝对值约为 0.099499。</p>
+</li>
+<li>
+<p>结论： <span class="arithmatex">\(v\)</span> 到 <span class="arithmatex">\(x_0\)</span> 的转换不包含除以微小信号系数的操作，因此避免了上述代数放大。然而，相同数值的 <span class="arithmatex">\(\epsilon\)</span> 误差和 <span class="arithmatex">\(v\)</span> 误差并不代表相同训练难度或模型质量。</p>
+</li>
+</ul>
+<h3 id="52">5.2 常见误解</h3>
+<ul>
+<li>
+<p>误解一：三种参数化在数学上可转换，所以训练效果完全相同。</p>
+</li>
+<li>
+<p>纠正：转换公式在给定调度下是恒等式，但模型容量、损失权重、时间步采样及优化过程会影响训练结果。</p>
+</li>
+</ul>
+<p>尤其是对不同预测目标使用未经调整的 MSE 时，相当于对不同时间步施加不同权重，不能直接认定训练等价。</p>
+<ul>
+<li>
+<p>误解二：<span class="arithmatex">\(v\)</span>-prediction 一定优于 <span class="arithmatex">\(\epsilon\)</span>-prediction。</p>
+</li>
+<li>
+<p>纠正：<span class="arithmatex">\(v\)</span> 参数化具有有利的重建误差传播性质，尤其适合关注低 SNR 和少步蒸馏的设置，但不存在对所有模型、数据集、调度和采样器都成立的性能排序。</p>
+</li>
+</ul>
+<p>性质：经验结论。 参数化选择应结合实际收敛速度、生成质量与数值稳定性验证。</p>
+<ul>
+<li>
+<p>误解三：SNR 越低，模型预测的 <span class="arithmatex">\(\epsilon\)</span> 就一定越不准确。</p>
+</li>
+<li>
+<p>纠正：低 SNR 时，<span class="arithmatex">\(x_t\)</span> 更接近噪声，网络可能较容易预测噪声本身；真正困难的是从微弱信号中恢复 <span class="arithmatex">\(x_0\)</span>。</p>
+</li>
+</ul>
+<p>因此，噪声预测误差大小与数据重建误差大小不能混为一谈。</p>
+<ul>
+<li>
+<p>误解四：采用 <span class="arithmatex">\(v\)</span>-prediction 就自动实现 zero terminal SNR。</p>
+</li>
+<li>
+<p>纠正：预测目标与噪声调度是两个不同设计维度。只有调度满足末端信号系数为零，终端 SNR 才严格为零。</p>
+</li>
+</ul>
+<p>即使采用 <span class="arithmatex">\(v\)</span>，如果推理没有从真正的终端时间步开始，仍可能产生训练与推理分布不一致。</p>
+<h3 id="53">5.3 自测题与答案要点</h3>
+<p>题 1： 已知 <span class="arithmatex">\(\bar{\alpha}_t=0.64\)</span>、<span class="arithmatex">\(x_0=1\)</span>、<span class="arithmatex">\(\epsilon=-1\)</span>，求 <span class="arithmatex">\(x_t\)</span> 与 <span class="arithmatex">\(v_t\)</span>。</p>
+<p>答案要点：</p>
+<div class="arithmatex">\[
+\begin{aligned}
+x_t&amp;=0.8\times1+0.6\times(-1)=0.2\\
+v_t&amp;=0.8\times(-1)-0.6\times1=-1.4
+\end{aligned}
+\]</div>
+<p>属于确定调度下的数学计算。</p>
+<p>题 2： 为什么低 SNR 下，较小的噪声预测误差也可能造成较大的 <span class="arithmatex">\(x_0\)</span> 误差？</p>
+<p>答案要点：从 <span class="arithmatex">\(\hat{\epsilon}\)</span> 还原 <span class="arithmatex">\(x_0\)</span> 需要除以信号系数。随着 <span class="arithmatex">\(\bar{\alpha}_t\)</span> 接近零，误差放大系数趋于无穷大。这是代数性质，不意味着网络自身的噪声预测误差必然增大。</p>
+<p>题 3： 直接预测 <span class="arithmatex">\(x_0\)</span> 与预测 <span class="arithmatex">\(\epsilon\)</span>，使用相同数值的 MSE 是否意味着相同的优化目标？</p>
+<p>答案要点：否。两种损失在固定时间步下满足：</p>
+<div class="arithmatex">\[
+\|\hat{\epsilon}-\epsilon\|^2
+=
+\frac{\bar{\alpha}_t}{1-\bar{\alpha}_t}
+\|\hat{x}_0-x_0\|^2
+\]</div>
+<p>这是建立在两种预测通过同一 <span class="arithmatex">\(x_t\)</span> 精确转换前提下的恒等式。时间步权重不同，整体优化目标也可能不同。</p>
+<p>题 4： 为什么 Progressive Distillation 与 zero terminal SNR 的研究会关注 <span class="arithmatex">\(v\)</span>-prediction？</p>
+<p>答案要点：在极低 SNR 下，<span class="arithmatex">\(v\)</span> 允许不除以趋近零的信号系数便重建 <span class="arithmatex">\(x_0\)</span>；在严格零 SNR 时，<span class="arithmatex">\(v\)</span> 对应负的原始数据目标，而噪声预测无法由纯噪声唯一确定原始数据。这有助于理解相关方法的稳定性动机，但不保证实际生成效果必然更优。</p>
+<h3 id="54">5.4 速记卡</h3>
+<ul>
+<li>
+<p><span class="arithmatex">\(\epsilon\)</span>-prediction：预测噪声；经典 DDPM 常用，低 SNR 时通过除法还原 <span class="arithmatex">\(x_0\)</span> 可能放大误差。</p>
+</li>
+<li>
+<p><span class="arithmatex">\(x\)</span>₀-prediction：直接预测干净数据；重建目标直观，但高噪声输入的信息不足可能增加学习难度。</p>
+</li>
+<li>
+<p><span class="arithmatex">\(v\)</span>-prediction：对信号与噪声作正交线性组合；重建 <span class="arithmatex">\(x_0\)</span> 无需除以微小信号系数。</p>
+</li>
+<li>
+<p>数学等价不等于优化等价：必须同时检查损失函数、时间步权重和模型参数化。</p>
+</li>
+<li>
+<p>工程选择原则：联合评估预测目标、SNR 调度、损失加权、采样器与生成质量，而不是孤立比较某一种参数化。</p>
+</li>
+</ul>
+<h3 id="55">5.5 参考文献</h3>
+<ol>
+<li>
+<p>Ho, J., Jain, A., &amp; Abbeel, P. (2020). Denoising Diffusion Probabilistic Models. NeurIPS 2020. DDPM 的基础训练框架与噪声预测目标。论文。 NeurIPS Proceedings</p>
+</li>
+<li>
+<p>Salimans, T., &amp; Ho, J. (2022). Progressive Distillation for Fast Sampling of Diffusion Models. ICLR 2022. 讨论 v 参数化、低 SNR 稳定性与少步采样蒸馏。论文。 ML Anthology</p>
+</li>
+<li>
+<p>Hang, T., et al. (2023). Efficient Diffusion Training via Min-SNR Weighting Strategy. ICCV 2023. 研究不同时间步的优化冲突及 SNR 损失加权。论文。 ML Anthology</p>
+</li>
+<li>
+<p>Lin, S., Liu, B., Li, J., &amp; Yang, X. (2024). Common Diffusion Noise Schedules and Sample Steps Are Flawed. WACV 2024. 分析非零终端 SNR、起始采样步和 v 参数化的协同问题。论文。 openaccess.thecvf.com.cn</p>
+</li>
+</ol>
+<hr />
+<p>来源：<a href="https://chatgpt.com/c/6b1ff273-55a8-83ea-9e19-03e7d2b3dba6">第1节</a>、<a href="https://chatgpt.com/c/6b1ff2f5-0658-83e9-9ce8-d34e3a94cada">第2节</a>、<a href="https://chatgpt.com/c/6b1ff380-a15c-83ea-bd15-25865683b4f7">第3节</a>、<a href="https://chatgpt.com/c/6b1ff40b-c6d8-83e9-a13e-01a2f2310457">第4节</a>、<a href="https://chatgpt.com/c/6b1ff4a7-7a84-83ea-bb02-27c6b2e6f69f">第5节</a> · 实际模型：GPT-6 High（6.2 Locked）。分节独立 session 拼接，公式由 LaTeX 代码块转为 MathJax。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+              </article>
+            </div>
+
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12Z"/></svg>
+  回到页面顶部
+</button>
+
+      </main>
+
+
+        <footer class="md-footer">
+
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+
+
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+
+</div>
+
+        <div class="md-social">
+
+
+
+
+
+
+
+
+    <a href="https://github.com/antgwy" target="_blank" rel="noopener" title="github.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg>
+    </a>
+
+</div>
+
+    </div>
+  </div>
+</footer>
+
+  <!--agw:foot--><nav class="agw agw-foot" aria-label="全站导航（页脚）"><a href="/">主页</a><a href="/blog/">博客</a><a href="/note/">笔记</a><a href="/wiki/">知识库</a></nav><!--/agw:foot-->
+
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+
+
+    <script id="__config" type="application/json">{"base": "../../..", "features": ["navigation.tabs", "navigation.sections", "navigation.top", "search.highlight", "search.share", "content.code.copy"], "search": "../../../assets/javascripts/workers/search.b8dbb3d2.min.js", "translations": {"clipboard.copied": "\u5df2\u590d\u5236", "clipboard.copy": "\u590d\u5236", "search.result.more.one": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.more.other": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 # \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.none": "\u6ca1\u6709\u627e\u5230\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.one": "\u627e\u5230 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.other": "# \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.placeholder": "\u952e\u5165\u4ee5\u5f00\u59cb\u641c\u7d22", "search.result.term.missing": "\u7f3a\u5c11", "select.version": "\u9009\u62e9\u5f53\u524d\u7248\u672c"}}</script>
+
+
+      <script src="../../../assets/javascripts/bundle.fe8b6f2b.min.js"></script>
+
+        <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+
+  </body>
+</html>

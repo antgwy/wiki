@@ -1,0 +1,3458 @@
+
+<!doctype html>
+<html lang="zh" class="no-js">
+  <head>
+
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+
+        <meta name="description" content="引导信号如何改变生成分布？">
+
+
+        <meta name="author" content="antgwy">
+
+
+        <link rel="canonical" href="https://antgwy.top/wiki/llm/diffusion/guidance-and-cfg/">
+
+
+        <link rel="prev" href="../samplers/">
+
+
+        <link rel="next" href="../../../diffusion/paper/guide/">
+
+
+      <link rel="icon" href="../../../img/favicon.ico">
+      <meta name="generator" content="mkdocs-1.6.0, mkdocs-material-9.5.30">
+
+
+
+
+
+        <title>Classifier Guidance 与 CFG - wtyang's wiki</title>
+
+
+
+
+
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.3cba04c6.min.css">
+
+
+        <link rel="stylesheet" href="../../../assets/stylesheets/palette.06af60db.min.css">
+
+
+
+
+
+
+
+
+
+
+
+
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Ubuntu:300,300i,400,400i,700,700i%7CUbuntu+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Ubuntu";--md-code-font:"Ubuntu Mono"}</style>
+
+
+
+      <link rel="stylesheet" href="/agw/nav.css?v=20261204c">
+
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+
+
+
+
+
+
+
+
+  <meta property="og:title" content="Classifier Guidance 与 CFG - wtyang's wiki">
+  <meta property="og:description" content="引导信号如何改变生成分布？">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://antgwy.top/wiki/llm/diffusion/guidance-and-cfg/">
+
+
+  </head>
+
+
+
+
+
+
+
+
+
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+
+
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+
+
+        <a href="#classifier-guidance-cfg" class="md-skip">
+          跳转至
+        </a>
+
+    </div>
+    <div data-md-component="announce">
+
+    </div>
+
+
+  <!--agw:top--><nav class="agw" aria-label="全站导航"><a class="agw-brand" href="/">antgwy.top</a><a href="/">主页</a><a href="/blog/">博客</a><a href="/note/">笔记</a><a href="/wiki/" aria-current="true">知识库</a></nav>
+
+    <!--agw:up--><nav class="agw-up" aria-label="返回上一级"><a href="/wiki/">← 知识库首页</a></nav><!--/agw:up-->
+
+  <!--/agw:top-->
+
+
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="页眉">
+    <a href="../../.." title="wtyang&#39;s wiki" class="md-header__button md-logo" aria-label="wtyang's wiki" data-md-component="logo"><img src="../../../img/favicon.ico" alt="" width="24" height="24" style="width:24px;height:24px;max-width:2.4rem;max-height:2.4rem;object-fit:contain"></a>
+    <label class="md-header__button md-icon" for="__drawer">
+
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3V6m0 5h18v2H3v-2m0 5h18v2H3v-2Z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            wtyang's wiki
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+
+              Classifier Guidance 与 CFG
+
+          </span>
+        </div>
+      </div>
+    </div>
+
+
+        <form class="md-header__option" data-md-component="palette">
+
+
+
+
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12 20 8.69Z"/></svg>
+      </label>
+
+
+
+
+
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12c0-2.42-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12 20 8.69Z"/></svg>
+      </label>
+
+
+</form>
+
+
+
+      <script>var media,input,key,value,palette=__md_get("__palette");if(palette&&palette.color){"(prefers-color-scheme)"===palette.color.media&&(media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']"),palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent"));for([key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+
+
+
+      <label class="md-header__button md-icon" for="__search">
+
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.516 6.516 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5Z"/></svg>
+      </label>
+      <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="搜索" placeholder="搜索" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.516 6.516 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5Z"/></svg>
+
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11h12Z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="查找">
+
+          <a href="javascript:void(0)" class="md-search__icon md-icon" title="分享" aria-label="分享" data-clipboard data-clipboard-text="" data-md-component="search-share" tabindex="-1">
+
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7 0-.24-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9a3 3 0 0 0-3 3 3 3 0 0 0 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.15c-.05.21-.08.43-.08.66 0 1.61 1.31 2.91 2.92 2.91 1.61 0 2.92-1.3 2.92-2.91A2.92 2.92 0 0 0 18 16.08Z"/></svg>
+          </a>
+
+        <button type="reset" class="md-search__icon md-icon" title="清空当前内容" aria-label="清空当前内容" tabindex="-1">
+
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12 19 6.41Z"/></svg>
+        </button>
+      </nav>
+
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            正在初始化搜索引擎
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+      <div class="md-header__source">
+        <a href="https://github.com/antgwy/wiki" title="前往仓库" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M439.55 236.05 244 40.45a28.87 28.87 0 0 0-40.81 0l-40.66 40.63 51.52 51.52c27.06-9.14 52.68 16.77 43.39 43.68l49.66 49.66c34.23-11.8 61.18 31 35.47 56.69-26.49 26.49-70.21-2.87-56-37.34L240.22 199v121.85c25.3 12.54 22.26 41.85 9.08 55a34.34 34.34 0 0 1-48.55 0c-17.57-17.6-11.07-46.91 11.25-56v-123c-20.8-8.51-24.6-30.74-18.64-45L142.57 101 8.45 235.14a28.86 28.86 0 0 0 0 40.81l195.61 195.6a28.86 28.86 0 0 0 40.8 0l194.69-194.69a28.86 28.86 0 0 0 0-40.81z"/></svg>
+  </div>
+  <div class="md-source__repository">
+    antgwy/wiki
+  </div>
+</a>
+      </div>
+
+  </nav>
+
+</header>
+
+
+    <div class="md-container" data-md-component="container">
+
+
+
+
+
+<nav aria-label="分类" class="md-tabs" data-md-component="tabs"><div class="md-grid"><ul class="md-tabs__list">
+<li class="md-tabs__item"><a class="md-tabs__link" href="/wiki/">Home</a></li>
+<li class="md-tabs__item"><a class="md-tabs__link" href="/wiki/cs-basics/">CS Basics</a></li>
+<li class="md-tabs__item"><a class="md-tabs__link" href="/wiki/cpp/">Coding Languages</a></li>
+<li class="md-tabs__item md-tabs__item--active"><a class="md-tabs__link" href="/wiki/llm/" aria-current="true">LLM</a></li>
+<li class="md-tabs__item"><a class="md-tabs__link" href="/wiki/ai-knowledge/">Investing</a></li>
+<li class="md-tabs__item"><a class="md-tabs__link" href="/wiki/options/">Options</a></li>
+<li class="md-tabs__item"><a class="md-tabs__link" href="/wiki/tools/mkdocs/">Tools</a></li>
+<li class="md-tabs__item"><a class="md-tabs__link" href="/wiki/misc/anime/">Misc</a></li>
+</ul></div></nav>
+
+
+
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+
+
+
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+
+
+
+
+
+
+<nav aria-label="导航栏" class="md-nav md-nav--primary md-nav--lifted" data-md-level="0">
+<label class="md-nav__title" for="__drawer">
+<a aria-label="wtyang's wiki" class="md-nav__button md-logo" data-md-component="logo" href="/wiki/" title="wtyang's wiki"><img src="../../../img/favicon.ico" alt="" width="24" height="24" style="width:24px;height:24px;max-width:2.4rem;max-height:2.4rem;object-fit:contain"></a>
+    wtyang's wiki
+  </label>
+<div class="md-nav__source">
+<a class="md-source" data-md-component="source" href="https://github.com/antgwy/wiki" title="前往仓库">
+<div class="md-source__icon md-icon">
+<svg viewbox="0 0 448 512" xmlns="http://www.w3.org/2000/svg"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M439.55 236.05 244 40.45a28.87 28.87 0 0 0-40.81 0l-40.66 40.63 51.52 51.52c27.06-9.14 52.68 16.77 43.39 43.68l49.66 49.66c34.23-11.8 61.18 31 35.47 56.69-26.49 26.49-70.21-2.87-56-37.34L240.22 199v121.85c25.3 12.54 22.26 41.85 9.08 55a34.34 34.34 0 0 1-48.55 0c-17.57-17.6-11.07-46.91 11.25-56v-123c-20.8-8.51-24.6-30.74-18.64-45L142.57 101 8.45 235.14a28.86 28.86 0 0 0 0 40.81l195.61 195.6a28.86 28.86 0 0 0 40.8 0l194.69-194.69a28.86 28.86 0 0 0 0-40.81z"></path></svg>
+</div>
+<div class="md-source__repository">
+    antgwy/wiki
+  </div>
+</a>
+</div>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/">
+<span class="md-ellipsis">
+    Home
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+<span class="md-ellipsis">
+    CS Basics
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_label" class="md-nav" data-md-level="1">
+<label class="md-nav__title" for="__nav_2">
+<span class="md-nav__icon md-icon"></span>
+            CS Basics
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2_2" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2_2" id="__nav_2_2_label" tabindex="0">
+<span class="md-ellipsis">
+    Operating System
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_2_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_2_2">
+<span class="md-nav__icon md-icon"></span>
+            Operating System
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/os/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/os/process-thread/">
+<span class="md-ellipsis">
+    进程与线程
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/os/virtual-memory/">
+<span class="md-ellipsis">
+    虚拟内存、分页与地址转换
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/os/concurrency/">
+<span class="md-ellipsis">
+    并发同步、条件等待与死锁
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/os/interview/">
+<span class="md-ellipsis">
+    面试题
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2_3" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2_3" id="__nav_2_3_label" tabindex="0">
+<span class="md-ellipsis">
+    Computer Network
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_3_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_2_3">
+<span class="md-nav__icon md-icon"></span>
+            Computer Network
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/network/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/network/basic/">
+<span class="md-ellipsis">
+    基础知识
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/network/tcp-reliability/">
+<span class="md-ellipsis">
+    TCP 可靠传输、窗口与拥塞控制
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/network/http-tls/">
+<span class="md-ellipsis">
+    HTTP 语义、缓存与 TLS 安全连接
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/network/interview/">
+<span class="md-ellipsis">
+    面试题
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2_4" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2_4" id="__nav_2_4_label" tabindex="0">
+<span class="md-ellipsis">
+    Machine Learning
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_4_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_2_4">
+<span class="md-nav__icon md-icon"></span>
+            Machine Learning
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/ML/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/ML/learning-framework/">
+<span class="md-ellipsis">
+    机器学习的问题、损失与优化
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/ML/generalization-evaluation/">
+<span class="md-ellipsis">
+    过拟合、数据切分与模型评估
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/ML/interview/">
+<span class="md-ellipsis">
+    面试题
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2_5" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2_5" id="__nav_2_5_label" tabindex="0">
+<span class="md-ellipsis">
+    Database &amp; Storage
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_5_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_2_5">
+<span class="md-nav__icon md-icon"></span>
+            Database &amp; Storage
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/sql-basics.html">
+<span class="md-ellipsis">
+    关系模型与 SQL 基础
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/index-btree.html">
+<span class="md-ellipsis">
+    索引与 B+ 树
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/transactions-mvcc.html">
+<span class="md-ellipsis">
+    事务、隔离级别与 MVCC
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/locks-concurrency.html">
+<span class="md-ellipsis">
+    锁与并发控制
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/wal-recovery.html">
+<span class="md-ellipsis">
+    WAL 与崩溃恢复
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/redis-cache.html">
+<span class="md-ellipsis">
+    Redis 与缓存一致性
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/interview.html">
+<span class="md-ellipsis">
+    数据库面试题速查
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2_6" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2_6" id="__nav_2_6_label" tabindex="0">
+<span class="md-ellipsis">
+    Data Structures &amp; Algorithms
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_6_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_2_6">
+<span class="md-nav__icon md-icon"></span>
+            Data Structures &amp; Algorithms
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/algorithms/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/algorithms/complexity-structures.html">
+<span class="md-ellipsis">
+    复杂度与基础结构（哈希表主干）
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/algorithms/trees-heaps.html">
+<span class="md-ellipsis">
+    树与堆
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/algorithms/sorting.html">
+<span class="md-ellipsis">
+    排序与选择
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/algorithms/dynamic-programming.html">
+<span class="md-ellipsis">
+    动态规划
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/algorithms/graphs-search.html">
+<span class="md-ellipsis">
+    图与搜索
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/algorithms/interview-patterns.html">
+<span class="md-ellipsis">
+    模式识别与高频题型（旗舰 · 速查）
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2_7" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2_7" id="__nav_2_7_label" tabindex="0">
+<span class="md-ellipsis">
+    System Design
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_7_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_2_7">
+<span class="md-nav__icon md-icon"></span>
+            System Design
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/system-design/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/system-design/cinema-booking/">
+<span class="md-ellipsis">
+    如何构建一个电影院购票系统（Optiver 一面）
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_3" type="checkbox"/>
+<label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+<span class="md-ellipsis">
+    Coding Languages
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_3_label" class="md-nav" data-md-level="1">
+<label class="md-nav__title" for="__nav_3">
+<span class="md-nav__icon md-icon"></span>
+            Coding Languages
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cpp/">
+<span class="md-ellipsis">
+    C++
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/java/">
+<span class="md-ellipsis">
+    Java
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input checked="" class="md-nav__toggle md-toggle" id="__nav_4" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+<span class="md-ellipsis">
+    LLM
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="true" aria-labelledby="__nav_4_label" class="md-nav" data-md-level="1">
+<label class="md-nav__title" for="__nav_4">
+<span class="md-nav__icon md-icon"></span>
+            LLM
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/">
+<span class="md-ellipsis">
+    AI 工程面试地图
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_4_3" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4_3" id="__nav_4_3_label" tabindex="">
+<span class="md-ellipsis">
+    Foundations
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_4_3_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_4_3">
+<span class="md-nav__icon md-icon"></span>
+            Foundations
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/">
+<span class="md-ellipsis">
+    索引
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/overview-and-taxonomy/">
+<span class="md-ellipsis">
+    概览与分类
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/tokenization-and-embeddings/">
+<span class="md-ellipsis">
+    分词与嵌入
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/attention/">
+<span class="md-ellipsis">
+    注意力机制
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/transformer-block/">
+<span class="md-ellipsis">
+    Transformer 模块
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/long-context-and-efficient-attention/">
+<span class="md-ellipsis">
+    长上下文与高效注意力
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/scaling-moe-and-model-families/">
+<span class="md-ellipsis">
+    缩放、MoE 与模型家族
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_4_4" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4_4" id="__nav_4_4_label" tabindex="">
+<span class="md-ellipsis">
+    Training &amp; Alignment
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_4_4_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_4_4">
+<span class="md-nav__icon md-icon"></span>
+            Training &amp; Alignment
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/training-and-alignment-algorithms/">
+<span class="md-ellipsis">
+    训练与对齐算法
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/fine-tuning/">
+<span class="md-ellipsis">
+    P9a 微调
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/on-policy-distillation/">
+<span class="md-ellipsis">
+    OPD 在策略知识蒸馏
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/opd-gkd/">
+<span class="md-ellipsis">
+    GKD
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/opd-minillm/">
+<span class="md-ellipsis">
+    MiniLLM
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/opd-distillm/">
+<span class="md-ellipsis">
+    DistiLLM
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/opd-opsd/">
+<span class="md-ellipsis">
+    OPSD
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/opd-sdpo/">
+<span class="md-ellipsis">
+    SDPO
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/opd-sdft/">
+<span class="md-ellipsis">
+    SDFT
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/opd-mopd/">
+<span class="md-ellipsis">
+    MOPD
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/opd-eopd/">
+<span class="md-ellipsis">
+    EOPD
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/opd-topk/">
+<span class="md-ellipsis">
+    Top-K OPD
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/opd-grpo-hybrid/">
+<span class="md-ellipsis">
+    OPD+GRPO / G-OPD
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/rl-infra/">
+<span class="md-ellipsis">
+    RL Infra 强化学习基础设施
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_4_5" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4_5" id="__nav_4_5_label" tabindex="">
+<span class="md-ellipsis">
+    Inference Systems
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_4_5_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_4_5">
+<span class="md-nav__icon md-icon"></span>
+            Inference Systems
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/decoding-and-sampling/">
+<span class="md-ellipsis">
+    解码与采样
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/kv-cache-and-prefill/">
+<span class="md-ellipsis">
+    KV 缓存与预填充
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/quantization/">
+<span class="md-ellipsis">
+    P7a 量化
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/prefix-caching/">
+<span class="md-ellipsis">
+    Prefix Caching 前缀缓存
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/decode-infra/">
+<span class="md-ellipsis">
+    Decode Infra 解码基础设施
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/kv-cache-infra/">
+<span class="md-ellipsis">
+    KV Cache Infra
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/speculative-decoding/">
+<span class="md-ellipsis">
+    推测解码
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/distributed-inference-parallelism/">
+<span class="md-ellipsis">
+    分布式推理并行
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/dspark/">
+<span class="md-ellipsis">
+    DSpark
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_4_6" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4_6" id="__nav_4_6_label" tabindex="">
+<span class="md-ellipsis">
+    Agents &amp; Applications
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_4_6_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_4_6">
+<span class="md-nav__icon md-icon"></span>
+            Agents &amp; Applications
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/rag/">
+<span class="md-ellipsis">
+    P11 检索增强生成
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_4_6_2" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4_6_2" id="__nav_4_6_2_label" tabindex="0">
+<span class="md-ellipsis">
+    P12 智能体
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_4_6_2_label" class="md-nav" data-md-level="3">
+<label class="md-nav__title" for="__nav_4_6_2">
+<span class="md-nav__icon md-icon"></span>
+            P12 智能体
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/agent/">
+<span class="md-ellipsis">
+    索引
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/agent/principles/">
+<span class="md-ellipsis">
+    决策闭环
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/agent/minimal-loop/">
+<span class="md-ellipsis">
+    最小循环与增量演进
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/agent/tool-schema/">
+<span class="md-ellipsis">
+    工具契约与函数调用
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/agent/mcp-integration/">
+<span class="md-ellipsis">
+    接入 MCP 工具
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/agent/tool-runtime/">
+<span class="md-ellipsis">
+    工具异常与恢复
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/agent/state-planning/">
+<span class="md-ellipsis">
+    状态、记忆与规划
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/agent/evaluation-safety/">
+<span class="md-ellipsis">
+    可观测性、评估与安全
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/agent/multi-agent/">
+<span class="md-ellipsis">
+    多智能体与架构选择
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/mcp/">
+<span class="md-ellipsis">
+    P13 模型上下文协议
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/harness-infra/">
+<span class="md-ellipsis">
+    Harness Infra
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_4_6_5" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4_6_5" id="__nav_4_6_5_label" tabindex="0">
+<span class="md-ellipsis">
+    场景排障
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_4_6_5_label" class="md-nav" data-md-level="3">
+<label class="md-nav__title" for="__nav_4_6_5">
+<span class="md-nav__icon md-icon"></span>
+            场景排障
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/scenarios/">
+<span class="md-ellipsis">
+    索引
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/scenarios/output-control-and-limits/">
+<span class="md-ellipsis">
+    输出控制与限制
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/scenarios/reliability-state-and-training/">
+<span class="md-ellipsis">
+    可靠性、状态与训练
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_4_7" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4_7" id="__nav_4_7_label" tabindex="">
+<span class="md-ellipsis">
+    Advanced Topics
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_4_7_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_4_7">
+<span class="md-nav__icon md-icon"></span>
+            Advanced Topics
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/frontier-models-and-topics/">
+<span class="md-ellipsis">
+    前沿模型与话题
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/">
+<span class="md-ellipsis">
+    LLM Systems &amp; Frontiers
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/rsi/">
+<span class="md-ellipsis">
+    RSI 递归自我改进
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/jev-system-one/">
+<span class="md-ellipsis">
+    Jev 与 System One
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/lrm/">
+<span class="md-ellipsis">
+    大型推理模型 LRM
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/rlm/">
+<span class="md-ellipsis">
+    递归语言模型 RLM
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/dlm/">
+<span class="md-ellipsis">
+    扩散语言模型 DLM
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/llm-watermarking/">
+<span class="md-ellipsis">
+    LLM 水印
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input checked="" class="md-nav__toggle md-toggle" id="__nav_4_8" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4_8" id="__nav_4_8_label" tabindex="">
+<span class="md-ellipsis">
+    Diffusion
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="true" aria-labelledby="__nav_4_8_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_4_8">
+<span class="md-nav__icon md-icon"></span>
+            Diffusion
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/generative-model-map/">
+<span class="md-ellipsis">
+    生成模型全景
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/probability-and-noise/">
+<span class="md-ellipsis">
+    概率分布与高斯噪声
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/forward-process-and-schedules/">
+<span class="md-ellipsis">
+    前向扩散与噪声调度
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/ddpm/">
+<span class="md-ellipsis">
+    DDPM：训练与反向采样
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/ddpm-from-scratch/">
+<span class="md-ellipsis">
+    从零实现最小 DDPM
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/elbo-and-training-objectives/">
+<span class="md-ellipsis">
+    ELBO 与扩散训练目标
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/prediction-parameterizations/">
+<span class="md-ellipsis">
+    ε、x₀、v 预测参数化
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/score-matching/">
+<span class="md-ellipsis">
+    Score Matching 与去噪分数匹配
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/sde-ode/">
+<span class="md-ellipsis">
+    SDE、Probability Flow ODE
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/samplers/">
+<span class="md-ellipsis">
+    DDPM、DDIM 与数值采样器
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active">
+<input class="md-nav__toggle md-toggle" id="__toc" type="checkbox"/>
+<label class="md-nav__link md-nav__link--active" for="__toc">
+<span class="md-ellipsis">
+    Classifier Guidance 与 CFG
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<a class="md-nav__link md-nav__link--active" href="/wiki/llm/diffusion/guidance-and-cfg/">
+<span class="md-ellipsis">
+    Classifier Guidance 与 CFG
+  </span>
+</a>
+<nav aria-label="目录" class="md-nav md-nav--secondary">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#_1">
+<span class="md-ellipsis">
+      一、学习目标、问题与直觉
+    </span>
+</a>
+<nav aria-label="一、学习目标、问题与直觉" class="md-nav">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#11">
+<span class="md-ellipsis">
+      1.1 学习目标
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#12">
+<span class="md-ellipsis">
+      1.2 从无条件生成到条件生成
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#13-guidance">
+<span class="md-ellipsis">
+      1.3 Guidance：调整生成方向，而不只是筛选结果
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#14-classifier-guidance-cfg">
+<span class="md-ellipsis">
+      1.4 两条技术路线：Classifier Guidance 与 CFG
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#15">
+<span class="md-ellipsis">
+      1.5 必须建立的三个边界
+    </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#classifier-guidance">
+<span class="md-ellipsis">
+      二、机制与推导（一）：Classifier Guidance
+    </span>
+</a>
+<nav aria-label="二、机制与推导（一）：Classifier Guidance" class="md-nav">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#21-bayes-score">
+<span class="md-ellipsis">
+      2.1 从 Bayes 定理推导条件 Score
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#22">
+<span class="md-ellipsis">
+      2.2 用噪声分类器估计条件梯度
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#23">
+<span class="md-ellipsis">
+      2.3 将分类器梯度注入反向均值
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#24-s">
+<span class="md-ellipsis">
+      2.4 引导尺度 \(s\) 的数学含义
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#25">
+<span class="md-ellipsis">
+      2.5 局限性：额外分类器与对抗梯度
+    </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#cfg">
+<span class="md-ellipsis">
+      三、机制与推导（二）：CFG 训练与组合公式
+    </span>
+</a>
+<nav aria-label="三、机制与推导（二）：CFG 训练与组合公式" class="md-nav">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#31">
+<span class="md-ellipsis">
+      3.1 训练阶段：随机丢弃条件
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#32">
+<span class="md-ellipsis">
+      3.2 推理阶段：条件与无条件预测的线性组合
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#33-score">
+<span class="md-ellipsis">
+      3.3 从 Score 组合推导隐式目标分布
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#34">
+<span class="md-ellipsis">
+      3.4 隐式分布解释的适用边界
+    </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#_2">
+<span class="md-ellipsis">
+      四、机制与工程：引导强度、负面提示与副作用
+    </span>
+</a>
+<nav aria-label="四、机制与工程：引导强度、负面提示与副作用" class="md-nav">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#41-w">
+<span class="md-ellipsis">
+      4.1 引导强度 \(w\)：条件贴合与多样性的权衡
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#42-cfg">
+<span class="md-ellipsis">
+      4.2 为什么高 CFG 容易产生伪影？
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#43">
+<span class="md-ellipsis">
+      4.3 负面提示词：从无条件分支到负条件分支
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#44-cfg">
+<span class="md-ellipsis">
+      4.4 CFG 的计算成本与优化
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#45">
+<span class="md-ellipsis">
+      4.5 不同模态的典型引导范围
+    </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#_3">
+<span class="md-ellipsis">
+      五、手算算例
+    </span>
+</a>
+<nav aria-label="五、手算算例" class="md-nav">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#51">
+<span class="md-ellipsis">
+      5.1 已知条件：两条预测分支
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#52">
+<span class="md-ellipsis">
+      5.2 计算四种引导强度
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#53-x_0">
+<span class="md-ellipsis">
+      5.3 从噪声预测还原隐含的 \(x_0\) 预测
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#54">
+<span class="md-ellipsis">
+      5.4 为什么引导增强会导致如此大的变化？
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#55">
+<span class="md-ellipsis">
+      5.5 结果的正确解释与边界
+    </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#_4">
+<span class="md-ellipsis">
+      六、工程权衡、常见误解、自测与参考文献
+    </span>
+</a>
+<nav aria-label="六、工程权衡、常见误解、自测与参考文献" class="md-nav">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#61">
+<span class="md-ellipsis">
+      6.1 工程权衡：质量、条件一致性、多样性与成本
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#62">
+<span class="md-ellipsis">
+      6.2 推荐的调参顺序
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#63">
+<span class="md-ellipsis">
+      6.3 常见误解
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#64">
+<span class="md-ellipsis">
+      6.4 自测题（附答案要点）
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#65">
+<span class="md-ellipsis">
+      6.5 速记卡
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#66">
+<span class="md-ellipsis">
+      6.6 参考文献
+    </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/diffusion/paper/guide/">
+<span class="md-ellipsis">
+    论文导读
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/diffusion/code/">
+<span class="md-ellipsis">
+    代码实践
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+<span class="md-ellipsis">
+    Investing
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_label" class="md-nav" data-md-level="1">
+<label class="md-nav__title" for="__nav_5">
+<span class="md-nav__icon md-icon"></span>
+            Investing
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/">
+<span class="md-ellipsis">
+    概览
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5_2" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5_2" id="__nav_5_2_label" tabindex="0">
+<span class="md-ellipsis">
+    经典论文与理论
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_2_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_5_2">
+<span class="md-nav__icon md-icon"></span>
+            经典论文与理论
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/markowitz-capm.html">
+<span class="md-ellipsis">
+    均值方差配置与资产定价基线
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/prospect-ff3.html">
+<span class="md-ellipsis">
+    行为偏差和多因子解释
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5_3" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5_3" id="__nav_5_3_label" tabindex="0">
+<span class="md-ellipsis">
+    量化策略与回测
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_3_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_5_3">
+<span class="md-nav__icon md-icon"></span>
+            量化策略与回测
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/kaggle-momentum-review.html">
+<span class="md-ellipsis">
+    动量模型与安慰剂验收
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/quant-strategies-2020-2026.html">
+<span class="md-ellipsis">
+    现代策略和可复现证据
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/pyramid-v1.html">
+<span class="md-ellipsis">
+    建仓规则的预注册检验
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/gayed-lrs200.html">
+<span class="md-ellipsis">
+    均线轮动的成本与回测
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/defensive-legs.html">
+<span class="md-ellipsis">
+    防御资产选型与实证
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5_4" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5_4" id="__nav_5_4_label" tabindex="0">
+<span class="md-ellipsis">
+    趋势与行情分类
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_4_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_5_4">
+<span class="md-nav__icon md-icon"></span>
+            趋势与行情分类
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/dual-period-trend.html">
+<span class="md-ellipsis">
+    双周期趋势信号检验
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/regime-classification.html">
+<span class="md-ellipsis">
+    状态识别与样本外表现
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/trend-longshort-framework.html">
+<span class="md-ellipsis">
+    趋势多空规则和风控
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5_5" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5_5" id="__nav_5_5_label" tabindex="0">
+<span class="md-ellipsis">
+    行业研究
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_5_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_5_5">
+<span class="md-nav__icon md-icon"></span>
+            行业研究
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/abf-ccl-pcb.html">
+<span class="md-ellipsis">
+    供应链瓶颈与产业约束
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5_6" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5_6" id="__nav_5_6_label" tabindex="0">
+<span class="md-ellipsis">
+    宏观与市场
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_6_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_5_6">
+<span class="md-nav__icon md-icon"></span>
+            宏观与市场
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/fed-briefing-20261028.html">
+<span class="md-ellipsis">
+    政策事件与利率传导
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/midterm-sectors-2026.html">
+<span class="md-ellipsis">
+    选举情景与板块风险溢价
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/replicate-2018.html">
+<span class="md-ellipsis">
+    宏观路径类比与概率框架
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/spx-2026-12-10-selloff.html">
+<span class="md-ellipsis">
+    跨资产证据与市场回撤
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5_7" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5_7" id="__nav_5_7_label" tabindex="0">
+<span class="md-ellipsis">
+    个股研究
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_7_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_5_7">
+<span class="md-nav__icon md-icon"></span>
+            个股研究
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/intc-crash-case.html">
+<span class="md-ellipsis">
+    公司财报事件与跳空处置
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5_8" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5_8" id="__nav_5_8_label" tabindex="0">
+<span class="md-ellipsis">
+    投资体系
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_8_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_5_8">
+<span class="md-nav__icon md-icon"></span>
+            投资体系
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/value-investing-system.html">
+<span class="md-ellipsis">
+    估值、入场和组合流程
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/options/">
+<span class="md-ellipsis">
+    Options
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_7" type="checkbox"/>
+<label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+<span class="md-ellipsis">
+    Tools
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_7_label" class="md-nav" data-md-level="1">
+<label class="md-nav__title" for="__nav_7">
+<span class="md-nav__icon md-icon"></span>
+            Tools
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/tools/mkdocs/">
+<svg viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 2A10 10 0 0 0 2 12a10 10 0 0 0 10 10 10 10 0 0 0 10-10A10 10 0 0 0 12 2M7 9.5C7 8.7 7.7 8 8.5 8s1.5.7 1.5 1.5S9.3 11 8.5 11 7 10.3 7 9.5m5 7.73c-1.75 0-3.29-.73-4.19-1.81L9.23 14c.45.72 1.52 1.23 2.77 1.23s2.32-.51 2.77-1.23l1.42 1.42c-.9 1.08-2.44 1.81-4.19 1.81M15.5 11c-.8 0-1.5-.7-1.5-1.5S14.7 8 15.5 8s1.5.7 1.5 1.5-.7 1.5-1.5 1.5Z"></path></svg>
+<span class="md-ellipsis">
+    Mkdocs 使用
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_8" type="checkbox"/>
+<label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="0">
+<span class="md-ellipsis">
+    Misc
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_8_label" class="md-nav" data-md-level="1">
+<label class="md-nav__title" for="__nav_8">
+<span class="md-nav__icon md-icon"></span>
+            Misc
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/misc/anime/">
+<span class="md-ellipsis">
+    Anime
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/misc/game/">
+<span class="md-ellipsis">
+    Game
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/misc/interview/">
+<span class="md-ellipsis">
+    Interview
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/misc/music/">
+<span class="md-ellipsis">
+    Music
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+
+
+
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+
+
+<nav class="md-nav md-nav--secondary" aria-label="目录">
+
+
+
+
+
+
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+
+        <li class="md-nav__item">
+  <a href="#_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      一、学习目标、问题与直觉
+    </span>
+  </a>
+
+    <nav class="md-nav" aria-label="一、学习目标、问题与直觉">
+      <ul class="md-nav__list">
+
+          <li class="md-nav__item">
+  <a href="#11" class="md-nav__link">
+    <span class="md-ellipsis">
+      1.1 学习目标
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#12" class="md-nav__link">
+    <span class="md-ellipsis">
+      1.2 从无条件生成到条件生成
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#13-guidance" class="md-nav__link">
+    <span class="md-ellipsis">
+      1.3 Guidance：调整生成方向，而不只是筛选结果
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#14-classifier-guidance-cfg" class="md-nav__link">
+    <span class="md-ellipsis">
+      1.4 两条技术路线：Classifier Guidance 与 CFG
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#15" class="md-nav__link">
+    <span class="md-ellipsis">
+      1.5 必须建立的三个边界
+    </span>
+  </a>
+
+</li>
+
+      </ul>
+    </nav>
+
+</li>
+
+        <li class="md-nav__item">
+  <a href="#classifier-guidance" class="md-nav__link">
+    <span class="md-ellipsis">
+      二、机制与推导（一）：Classifier Guidance
+    </span>
+  </a>
+
+    <nav class="md-nav" aria-label="二、机制与推导（一）：Classifier Guidance">
+      <ul class="md-nav__list">
+
+          <li class="md-nav__item">
+  <a href="#21-bayes-score" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.1 从 Bayes 定理推导条件 Score
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#22" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.2 用噪声分类器估计条件梯度
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#23" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.3 将分类器梯度注入反向均值
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#24-s" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.4 引导尺度 \(s\) 的数学含义
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#25" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.5 局限性：额外分类器与对抗梯度
+    </span>
+  </a>
+
+</li>
+
+      </ul>
+    </nav>
+
+</li>
+
+        <li class="md-nav__item">
+  <a href="#cfg" class="md-nav__link">
+    <span class="md-ellipsis">
+      三、机制与推导（二）：CFG 训练与组合公式
+    </span>
+  </a>
+
+    <nav class="md-nav" aria-label="三、机制与推导（二）：CFG 训练与组合公式">
+      <ul class="md-nav__list">
+
+          <li class="md-nav__item">
+  <a href="#31" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.1 训练阶段：随机丢弃条件
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#32" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.2 推理阶段：条件与无条件预测的线性组合
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#33-score" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.3 从 Score 组合推导隐式目标分布
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#34" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.4 隐式分布解释的适用边界
+    </span>
+  </a>
+
+</li>
+
+      </ul>
+    </nav>
+
+</li>
+
+        <li class="md-nav__item">
+  <a href="#_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      四、机制与工程：引导强度、负面提示与副作用
+    </span>
+  </a>
+
+    <nav class="md-nav" aria-label="四、机制与工程：引导强度、负面提示与副作用">
+      <ul class="md-nav__list">
+
+          <li class="md-nav__item">
+  <a href="#41-w" class="md-nav__link">
+    <span class="md-ellipsis">
+      4.1 引导强度 \(w\)：条件贴合与多样性的权衡
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#42-cfg" class="md-nav__link">
+    <span class="md-ellipsis">
+      4.2 为什么高 CFG 容易产生伪影？
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#43" class="md-nav__link">
+    <span class="md-ellipsis">
+      4.3 负面提示词：从无条件分支到负条件分支
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#44-cfg" class="md-nav__link">
+    <span class="md-ellipsis">
+      4.4 CFG 的计算成本与优化
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#45" class="md-nav__link">
+    <span class="md-ellipsis">
+      4.5 不同模态的典型引导范围
+    </span>
+  </a>
+
+</li>
+
+      </ul>
+    </nav>
+
+</li>
+
+        <li class="md-nav__item">
+  <a href="#_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      五、手算算例
+    </span>
+  </a>
+
+    <nav class="md-nav" aria-label="五、手算算例">
+      <ul class="md-nav__list">
+
+          <li class="md-nav__item">
+  <a href="#51" class="md-nav__link">
+    <span class="md-ellipsis">
+      5.1 已知条件：两条预测分支
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#52" class="md-nav__link">
+    <span class="md-ellipsis">
+      5.2 计算四种引导强度
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#53-x_0" class="md-nav__link">
+    <span class="md-ellipsis">
+      5.3 从噪声预测还原隐含的 \(x_0\) 预测
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#54" class="md-nav__link">
+    <span class="md-ellipsis">
+      5.4 为什么引导增强会导致如此大的变化？
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#55" class="md-nav__link">
+    <span class="md-ellipsis">
+      5.5 结果的正确解释与边界
+    </span>
+  </a>
+
+</li>
+
+      </ul>
+    </nav>
+
+</li>
+
+        <li class="md-nav__item">
+  <a href="#_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      六、工程权衡、常见误解、自测与参考文献
+    </span>
+  </a>
+
+    <nav class="md-nav" aria-label="六、工程权衡、常见误解、自测与参考文献">
+      <ul class="md-nav__list">
+
+          <li class="md-nav__item">
+  <a href="#61" class="md-nav__link">
+    <span class="md-ellipsis">
+      6.1 工程权衡：质量、条件一致性、多样性与成本
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#62" class="md-nav__link">
+    <span class="md-ellipsis">
+      6.2 推荐的调参顺序
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#63" class="md-nav__link">
+    <span class="md-ellipsis">
+      6.3 常见误解
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#64" class="md-nav__link">
+    <span class="md-ellipsis">
+      6.4 自测题（附答案要点）
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#65" class="md-nav__link">
+    <span class="md-ellipsis">
+      6.5 速记卡
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#66" class="md-nav__link">
+    <span class="md-ellipsis">
+      6.6 参考文献
+    </span>
+  </a>
+
+</li>
+
+      </ul>
+    </nav>
+
+</li>
+
+    </ul>
+
+</nav>
+                  </div>
+                </div>
+              </div>
+
+
+
+            <div class="md-content" data-md-component="content">
+              <article class="md-content__inner md-typeset">
+
+
+
+
+
+
+
+<p><a href="../">↑ 返回 Diffusion</a></p>
+<h1 id="classifier-guidance-cfg">Classifier Guidance 与 CFG</h1>
+<p>课程阶段：L1 · Mathematical Foundations</p>
+<p>前置知识：<a href="../samplers/">DDPM、DDIM 与数值采样器</a></p>
+<p>后续学习：<a href="../#l2-model-architectures">路线图 L2 · Model Architectures</a></p>
+<p>核心问题：引导信号如何改变生成分布？</p>
+<h2 id="_1">一、学习目标、问题与直觉</h2>
+<p>扩散模型的基本任务，是从随机噪声出发，经过多步去噪生成符合数据分布的样本。然而，在实际图像生成中，我们通常不满足于“生成一张自然的图片”，而是希望模型生成符合特定条件的图片：例如“雪地里的一只红狐狸”“赛博朋克风格的城市夜景”，或者具有指定类别、姿态和结构的图像。</p>
+<p>这就引出了条件生成（Conditional Generation）的核心问题：如何在保证生成结果自然、真实的同时，让模型更严格地遵循用户指定的条件？</p>
+<p>Classifier Guidance 与 Classifier-Free Guidance（CFG）正是解决这一问题的两条经典技术路线。</p>
+<h3 id="11">1.1 学习目标</h3>
+<p>完成本节及后续内容后，应能够：</p>
+<ul>
+<li>
+<p>区分无条件生成与条件生成：理解 <span class="arithmatex">\(p(x)\)</span> 和 <span class="arithmatex">\(p(x|c)\)</span> 的不同含义，以及条件如何改变模型需要学习的目标分布。</p>
+</li>
+<li>
+<p>解释 Guidance 的作用：理解引导如何改变扩散采样轨迹，以及为什么提高条件遵循程度通常伴随着多样性下降等副作用。</p>
+</li>
+<li>
+<p>区分两条引导路线：理解 Classifier Guidance 为什么需要额外分类器，而 CFG 为什么可以利用条件与无条件预测实现引导。</p>
+</li>
+<li>
+<p>正确理解引导强度：认识 Guidance Scale 是控制采样行为的超参数，而不是概率、置信度或生成质量的直接度量。</p>
+</li>
+<li>
+<p>建立工程判断能力：能够初步分析引导强度过低或过高时的表现，为后续 LDM、DiT 及文本到图像系统中的 CFG 调参建立基础。</p>
+</li>
+</ul>
+<h3 id="12">1.2 从无条件生成到条件生成</h3>
+<p>无条件生成（Unconditional Generation）学习的是整体数据分布 <span class="arithmatex">\(p(x)\)</span>。例如，使用大量自然图像训练模型后，可以从随机噪声生成各种图片，但无法保证某一次生成的结果包含指定对象。</p>
+<p>条件生成（Conditional Generation）则引入条件变量 <span class="arithmatex">\(c\)</span>，使目标分布变为 <span class="arithmatex">\(p(x|c)\)</span>。条件可以是类别标签、文本描述、参考图像、边缘图、深度图或其他结构化信息。</p>
+<p>【数学恒等式】 对于同一个联合概率分布，当 <span class="arithmatex">\(p(c)&gt;0\)</span> 时，根据贝叶斯公式：</p>
+<div class="arithmatex">\[
+p(x\mid c)=\frac{p(c\mid x)p(x)}{p(c)}
+\]</div>
+<p>这个恒等式揭示了条件生成的两个因素：</p>
+<p><span class="arithmatex">\(p(x)\)</span> 描述样本本身是否符合总体数据分布，例如图像是否自然、结构是否合理。</p>
+<p><span class="arithmatex">\(p(c|x)\)</span> 描述给定样本与条件之间的统计关联，例如图片内容是否符合“红狐狸”的描述。</p>
+<p>需要注意，<span class="arithmatex">\(p(c|x)\)</span> 是概率模型中的条件分布，不能直接等同于人为定义的语义匹配分数。</p>
+<p>【建模目标】 理想的条件生成器应采样于真实的 <span class="arithmatex">\(p(x|c)\)</span>，而不是简单地最大化条件匹配程度。因为同一个条件可能对应大量合理结果：狐狸可以站立、奔跑，也可以卧在雪地中；背景、光照和构图同样具有多种可能。</p>
+<p>因此，条件生成不仅需要回答“生成什么”，还需要保留“可以怎样生成”的自由度。</p>
+<h3 id="13-guidance">1.3 Guidance：调整生成方向，而不只是筛选结果</h3>
+<p>Guidance（引导）可以理解为在扩散去噪过程中，主动调整模型的预测方向，使采样轨迹更倾向于符合指定条件的区域。</p>
+<p>考虑输入提示词“雪地里的一只红狐狸”。</p>
+<ul>
+<li>
+<p>弱引导：模型可能生成更多样的姿态、背景和构图，但某些样本对提示词的遵循程度不足。</p>
+</li>
+<li>
+<p>适度引导：模型更倾向于突出狐狸、红色毛发和雪地等关键特征，同时保留一定的视觉变化。</p>
+</li>
+<li>
+<p>过强引导：生成结果可能过度强调提示词相关特征，出现颜色饱和、纹理失真、细节异常或构图趋同等现象。</p>
+</li>
+</ul>
+<p>【经验结论】 在许多文本到图像扩散模型中，增加 Guidance Scale 往往能够提高条件遵循程度，但过高的引导强度可能降低样本多样性，并损害视觉质量。这种关系不是普适的单调定律，具体效果取决于模型、条件类型、采样器及引导实现。</p>
+<p>这里的“保真”主要指条件忠实度（Condition Fidelity），即生成内容对指定条件的遵循程度，并不表示生成图像与某张真实图片之间的像素误差。</p>
+<p>还需要区分两个概念：采样过程具有随机性，不代表生成分布一定具有良好的多样性；即使每次使用不同的初始噪声，过强的引导仍可能使生成结果集中于相似的视觉模式。</p>
+<h3 id="14-classifier-guidance-cfg">1.4 两条技术路线：Classifier Guidance 与 CFG</h3>
+<p>经典引导方法可以分成两类。</p>
+<p>Classifier Guidance（分类器引导）</p>
+<p>该路线额外训练一个能够处理带噪输入 <span class="arithmatex">\(x_t\)</span> 的分类器，用它估计当前样本与条件 <span class="arithmatex">\(c\)</span> 的关系，再通过分类器的梯度调整反向去噪方向。</p>
+<p>其核心思想是：利用外部条件判别信号，告诉生成模型应该朝哪个方向移动。</p>
+<p>这种方法提供了相对独立的引导信号，但需要额外分类器及相应的训练、推理开销。</p>
+<p>Classifier-Free Guidance（无分类器引导，CFG）</p>
+<p>CFG 不依赖额外分类器，而是利用模型对同一带噪状态的条件预测和无条件预测之间的差异构造引导方向。</p>
+<p>其核心思想是：比较“有条件”和“无条件”时模型预测的差别，再放大与条件相关的预测变化。</p>
+<p>典型 CFG 训练通过随机丢弃条件，使同一个噪声预测网络 <span class="arithmatex">\(\epsilon_\theta(x_t,t)\)</span> 能够在有条件和无条件两种情况下工作。推理时再组合两种预测。</p>
+<p>两条路线都试图控制条件对生成轨迹的影响，但获得引导信号的方式不同。CFG 中的“无分类器”并不意味着“无条件”，也不意味着模型不需要学习条件信息。</p>
+<h3 id="15">1.5 必须建立的三个边界</h3>
+<p>第一，Guidance 不等于条件生成本身。 条件模型已经在学习 <span class="arithmatex">\(p(x|c)\)</span>，Guidance 则进一步改变采样时对条件信息的利用强度。尤其当引导强度超出普通条件预测对应的范围时，实际采样分布未必仍等于目标条件分布。</p>
+<p>第二，Guidance Scale 不是条件满足的概率。 它是作用于预测或 Score 的缩放系数。将其增大，并不意味着条件匹配概率按相同比例增加。</p>
+<p>第三，Guidance 不能凭空补充模型没有学到的知识。 如果条件信息超出训练分布，或者模型无法正确理解提示词，增强引导也可能只是放大已有的预测偏差。</p>
+<p>本节最重要的直觉是：Guidance 不是让模型单纯“画得更好”，而是在采样过程中调整条件遵循程度与生成分布多样性之间的权衡。 Classifier Guidance 借助外部分类器提供方向，CFG 则通过条件与无条件预测的差异提供方向。后续数学推导将进一步说明这种方向如何进入 Score，以及为什么引导强度会影响最终生成结果。</p>
+<h2 id="classifier-guidance">二、机制与推导（一）：Classifier Guidance</h2>
+<p>Classifier Guidance（分类器引导）的核心思想是：不必重新训练一个完全条件化的扩散模型，而是在已有反向去噪过程中，利用分类器的输入梯度，将生成轨迹推向满足指定条件的区域。</p>
+<p>它的数学基础来自 Bayes 定理与 Score 分解。Dhariwal 与 Nichol（2021）将这一思想用于高质量图像生成，在每一步反向采样中加入分类器梯度，并通过引导尺度 <span class="arithmatex">\(s\)</span> 控制条件约束的强度。</p>
+<h3 id="21-bayes-score">2.1 从 Bayes 定理推导条件 Score</h3>
+<p>设 <span class="arithmatex">\(c\)</span> 表示目标条件，例如图像类别“柯基犬”。在时间步 <span class="arithmatex">\(t\)</span>，令 <span class="arithmatex">\(p_t(x_t)\)</span> 表示前向加噪后的数据边缘分布，<span class="arithmatex">\(p_t(x_t|c)\)</span> 表示给定类别时的边缘分布。</p>
+<p>【数学恒等式】 根据 Bayes 定理：</p>
+<div class="arithmatex">\[
+p_t(x_t\mid c)
+=
+\frac{p_t(c\mid x_t)p_t(x_t)}{p(c)}
+\]</div>
+<p>两边取对数：</p>
+<div class="arithmatex">\[
+\log p_t(x_t\mid c)
+=
+\log p_t(x_t)
++
+\log p_t(c\mid x_t)
+-
+\log p(c)
+\]</div>
+<p>由于类别先验 <span class="arithmatex">\(p(c)\)</span> 不依赖 <span class="arithmatex">\(x_t\)</span>，对 <span class="arithmatex">\(x_t\)</span> 求梯度得到：</p>
+<div class="arithmatex">\[
+\nabla_{x_t}\log p_t(x_t\mid c)
+=
+\nabla_{x_t}\log p_t(x_t)
++
+\nabla_{x_t}\log p_t(c\mid x_t)
+\]</div>
+<p>这就是 Classifier Guidance 的核心恒等式。</p>
+<p>右侧包含两个方向：</p>
+<ul>
+<li>
+<p>无条件 Score：<span class="arithmatex">\(\nabla \log p_t(x_t)\)</span> 指向当前噪声水平下数据概率密度增大的方向，负责维持生成结果的数据分布特征。</p>
+</li>
+<li>
+<p>分类器 Score：<span class="arithmatex">\(\nabla \log p_t(c|x_t)\)</span> 指向使目标类别后验概率增大的方向，负责提供类别约束。</p>
+</li>
+</ul>
+<p>两者相加，得到条件分布的 Score。</p>
+<p>需要强调，恒等式本身不要求神经网络，也不涉及近似；近似发生在使用训练好的扩散模型和分类器估计这两个梯度时。</p>
+<h3 id="22">2.2 用噪声分类器估计条件梯度</h3>
+<p>实际生成时，真实的 <span class="arithmatex">\(p_t(c|x_t)\)</span> 通常未知。Dhariwal 与 Nichol 使用参数为 φ 的分类器：</p>
+<div class="arithmatex">\[
+p_\phi(c\mid x_t,t)
+\approx
+p_t(c\mid x_t)
+\]</div>
+<p>与普通图像分类器不同，该分类器必须理解不同时间步的噪声图像。</p>
+<p>训练时，从带标签的数据中抽取 <span class="arithmatex">\((x_0,c)\)</span>，随机选择时间步 <span class="arithmatex">\(t\)</span>，再按照前向过程生成：</p>
+<div class="arithmatex">\[
+x_t
+=
+\sqrt{\bar{\alpha}_t}x_0
++
+\sqrt{1-\bar{\alpha}_t}\epsilon,
+\qquad
+\epsilon\sim\mathcal N(0,I)
+\]</div>
+<p>分类器接收 <span class="arithmatex">\((x_t,t)\)</span> 并预测类别，通过交叉熵学习不同噪声水平下的类别后验。</p>
+<p>采样时，对目标类别的对数概率求输入梯度：</p>
+<div class="arithmatex">\[
+g_t
+=
+\nabla_{x_t}\log p_\phi(c\mid x_t,t)
+\]</div>
+<p>这里求导的对象是输入图像 <span class="arithmatex">\(x_t\)</span>，而非分类器参数 φ。</p>
+<p>例如，若目标是“柯基犬”，<span class="arithmatex">\(g_t\)</span> 表示当前噪声图像应朝哪个局部方向变化，才能提高分类器对该类别的置信度。</p>
+<p>【模型近似】 只有当分类器足够准确、梯度可靠时，<span class="arithmatex">\(g_t\)</span> 才能较好地近似真实条件 Score 的附加项。分类准确率较高并不自动意味着输入梯度可靠。</p>
+<h3 id="23">2.3 将分类器梯度注入反向均值</h3>
+<p>考虑无条件扩散模型的高斯反向转移：</p>
+<div class="arithmatex">\[
+p_\theta(x_{t-1}\mid x_t)
+=
+\mathcal N\left(
+x_{t-1};
+\mu_\theta(x_t,t),
+\Sigma_\theta(x_t,t)
+\right)
+\]</div>
+<p>为简化记号，将该步预测均值、协方差分别记为 μ、Σ。</p>
+<p>希望目标类别影响反向采样，可以在局部将类别对数概率近似为线性函数：</p>
+<div class="arithmatex">\[
+\log p_\phi(c\mid z)
+\approx
+K+g_t^\top z
+\]</div>
+<p>其中 <span class="arithmatex">\(z\)</span> 表示候选的上一时间步样本，<span class="arithmatex">\(K\)</span> 为与 <span class="arithmatex">\(z\)</span> 无关的常数。这里省略了分类器的时间参数；使用在 <span class="arithmatex">\(x_t\)</span> 处计算的 <span class="arithmatex">\(g_t\)</span> 代表局部梯度，是小步长下的近似。</p>
+<p>将这一条件因子乘入高斯反向核，得到未归一化密度：</p>
+<div class="arithmatex">\[
+\tilde p(z)
+\propto
+\exp\left[
+-\frac12(z-\mu)^\top
+\Sigma^{-1}(z-\mu)
++
+s\,g_t^\top z
+\right]
+\]</div>
+<p>【假设下等价】 在固定 Σ、采用局部线性近似且协方差可逆时，通过配方得到：</p>
+<div class="arithmatex">\[
+-\frac12(z-\mu)^\top\Sigma^{-1}(z-\mu)
++s\,g_t^\top z
+=
+-\frac12(z-\mu-s\Sigma g_t)^\top
+\Sigma^{-1}(z-\mu-s\Sigma g_t)
++K'
+\]</div>
+<p>因此，局部近似后的反向分布仍为高斯：</p>
+<div class="arithmatex">\[
+p_{\theta,\phi}^{\mathrm{guided}}
+(x_{t-1}\mid x_t,c)
+\approx
+\mathcal N\left(
+x_{t-1};
+\mu+s\Sigma g_t,
+\Sigma
+\right)
+\]</div>
+<p>即引导后的均值为：</p>
+<div class="arithmatex">\[
+\mu_{\mathrm{guided}}
+=
+\mu_\theta(x_t,t)
++
+s\Sigma_\theta(x_t,t)
+\nabla_{x_t}\log p_\phi(c\mid x_t,t)
+\]</div>
+<p>这正是 Dhariwal 与 Nichol 的 Classifier Guidance 采样算法所使用的均值修正形式。</p>
+<p>proceedings.neurips.cc</p>
+<p>可以看到：</p>
+<p>扩散模型决定基础反向均值与协方差。</p>
+<p>分类器提供目标条件的梯度方向。</p>
+<p><span class="arithmatex">\(s\)</span> 控制梯度影响的强弱。</p>
+<p>Σ 对梯度进行缩放，决定该步实际均值位移。</p>
+<p>【数值近似】 这里的均值修正并非对任意离散步长都精确的条件反向分布，而是由局部线性化得到的采样近似。</p>
+<h3 id="24-s">2.4 引导尺度 <span class="arithmatex">\(s\)</span> 的数学含义</h3>
+<p>在 Score 层面，引入引导尺度：</p>
+<div class="arithmatex">\[
+\hat s_{\mathrm{guided}}(x_t,t,c)
+=
+\nabla_{x_t}\log p_t(x_t)
++
+s\nabla_{x_t}\log p_\phi(c\mid x_t,t)
+\]</div>
+<p>这里的 <span class="arithmatex">\(s\)</span> 是引导系数，不是扩散时间步。</p>
+<ul>
+<li>
+<p><span class="arithmatex">\(s=0\)</span>：不施加分类器引导，退化为无条件生成。</p>
+</li>
+<li>
+<p><span class="arithmatex">\(s=1\)</span>：若两个 Score 估计均精确，则对应 Bayes 分解中的真实条件 Score。</p>
+</li>
+<li>
+<p><span class="arithmatex">\(s&gt;1\)</span>：放大分类器梯度，增强目标类别约束。</p>
+</li>
+</ul>
+<p>【数学恒等式】 对任意正的分类器概率：</p>
+<div class="arithmatex">\[
+s\nabla_{x_t}\log p_\phi(c\mid x_t,t)
+=
+\nabla_{x_t}\log
+\left[p_\phi(c\mid x_t,t)^s\right]
+\]</div>
+<p>因此，在单个噪声水平上，引导后的 Score 可理解为以下重加权密度的对数梯度：</p>
+<div class="arithmatex">\[
+\tilde p_{t,s}(x_t\mid c)
+=
+\frac{
+p_t(x_t)\,p_\phi(c\mid x_t,t)^s
+}{
+Z_{t,s}
+}
+\]</div>
+<p>其中 <span class="arithmatex">\(Z_{t,s}\)</span> 是归一化常数，假设其有限且非零。</p>
+<p>当 <span class="arithmatex">\(s&gt;1\)</span> 时，分类器给出较高目标类别概率的区域获得更大相对权重。</p>
+<p>但必须区分：这一密度重加权关系在给定时间步的 Score 层面成立，不保证有限步离散采样精确服从该密度，也不保证不同时间步的重加权边缘分布构成一致的前向扩散过程。</p>
+<h3 id="25">2.5 局限性：额外分类器与对抗梯度</h3>
+<p>Classifier Guidance 主要面临两类问题。</p>
+<p>第一，必须额外训练噪声分类器。</p>
+<p>普通分类器通常只学习干净图像，而生成过程中的 <span class="arithmatex">\(x_t\)</span> 可能包含大量噪声。因此，需要利用与扩散模型匹配的噪声调度训练分类器，并在每个采样步骤计算分类器的输入梯度。</p>
+<p>这带来额外的训练、显存和反向传播开销，也增加了条件系统的维护复杂度。</p>
+<p>第二，分类器梯度可能产生对抗性效应。</p>
+<p>分类器置信度增加，不等于图像在人的视觉判断下更符合目标类别。沿着分类器梯度优化，可能利用分类器的非鲁棒特征，提高预测概率，却引入不自然纹理、局部伪影或语义偏差。</p>
+<p>较大的 <span class="arithmatex">\(s\)</span> 会放大这种风险。</p>
+<p>【经验结论】 增强引导通常能够提高类别一致性与样本 Precision，但可能降低 Recall 和生成多样性；FID 也不一定随 <span class="arithmatex">\(s\)</span> 单调改善。Dhariwal 与 Nichol 的实验观察到了这种质量与多样性的权衡。</p>
+<p>proceedings.neurips.cc</p>
+<p>+1</p>
+<p>因此，Classifier Guidance 的本质不是让分类器直接生成图像，而是利用分类器的梯度，对扩散模型原本的反向概率流施加条件偏置。它建立了条件 Score 与可控采样之间的联系，同时暴露出独立分类器和梯度可靠性方面的工程局限。</p>
+<h2 id="cfg">三、机制与推导（二）：CFG 训练与组合公式</h2>
+<p>Classifier-Free Guidance（CFG）的核心思想是：让同一个噪声预测网络同时学习有条件与无条件的去噪方向，再在采样阶段通过线性组合增强条件信号。</p>
+<p>与 Classifier Guidance 不同，CFG 不需要额外训练分类器，也不需要在采样时计算分类器梯度。它把条件引导所需的信息隐含在两个噪声预测结果的差值中。</p>
+<h3 id="31">3.1 训练阶段：随机丢弃条件</h3>
+<p>设训练数据来自联合分布 <span class="arithmatex">\(p_{\mathrm{data}}(x_0,c)\)</span>，其中 <span class="arithmatex">\(x_0\)</span> 是真实样本，<span class="arithmatex">\(c\)</span> 是文本、类别标签或其他条件。</p>
+<p>普通条件扩散模型训练噪声预测网络：</p>
+<div class="arithmatex">\[
+\epsilon_\theta(x_t,t,c)
+\]</div>
+<p>CFG 则引入条件丢弃概率 <span class="arithmatex">\(p_{\mathrm{uncond}}\)</span>。每次训练随机决定是否保留条件：</p>
+<div class="arithmatex">\[
+m\sim\operatorname{Bernoulli}(p_{\mathrm{uncond}})
+\]</div>
+<div class="arithmatex">\[
+\tilde c=
+\begin{cases}
+c,&amp;m=0,\\
+\varnothing,&amp;m=1.
+\end{cases}
+\]</div>
+<p>其中 <span class="arithmatex">\(\varnothing\)</span> 表示空条件（null condition），例如空文本经过文本编码器得到的表示，或者专门学习的无条件嵌入。</p>
+<p>注意：空条件不一定是数值全零向量。 它必须与模型实际使用的条件编码机制一致。</p>
+<p>前向加噪仍采用标准 DDPM 闭式：</p>
+<div class="arithmatex">\[
+x_t=
+\sqrt{\bar{\alpha}_t}x_0+
+\sqrt{1-\bar{\alpha}_t}\epsilon,
+\qquad
+\epsilon\sim\mathcal N(0,I)
+\]</div>
+<p>在标准噪声预测训练设置下，CFG 的损失为：</p>
+<div class="arithmatex">\[
+\mathcal L_{\mathrm{CFG}}(\theta)
+=
+\mathbb E_{
+\substack{
+(x_0,c)\sim p_{\mathrm{data}},\\
+t,\epsilon,m
+}}
+\left[
+\left\|
+\epsilon-
+\epsilon_\theta(x_t,t,\tilde c)
+\right\|_2^2
+\right]
+\]</div>
+<p>其中 <span class="arithmatex">\(t\)</span> 按训练时间步分布采样，<span class="arithmatex">\(m\)</span> 独立于数据与噪声采样。</p>
+<p>性质：数学恒等式（期望分解）。 当丢弃概率固定，且丢弃事件独立于训练数据时：</p>
+<div class="arithmatex">\[
+\mathcal L_{\mathrm{CFG}}
+=
+(1-p_{\mathrm{uncond}})
+\mathcal L_{\mathrm{cond}}
++
+p_{\mathrm{uncond}}
+\mathcal L_{\mathrm{uncond}}
+\]</div>
+<p>这里：</p>
+<ul>
+<li>
+<p><span class="arithmatex">\(L_{\mathrm{cond}}\)</span>：输入真实条件 <span class="arithmatex">\(c\)</span> 时的噪声预测损失。</p>
+</li>
+<li>
+<p><span class="arithmatex">\(L_{\mathrm{uncond}}\)</span>：输入空条件 <span class="arithmatex">\(\varnothing\)</span> 时的噪声预测损失。</p>
+</li>
+</ul>
+<p>两项损失共享网络参数 <span class="arithmatex">\(\theta\)</span>，并非训练两个完全独立的模型。</p>
+<p>在平方误差损失、充分模型容量和理想优化条件下，最优预测器分别逼近：</p>
+<div class="arithmatex">\[
+\epsilon_\theta(x_t,t,c)
+\approx
+\mathbb E[\epsilon\mid x_t,c]
+\]</div>
+<div class="arithmatex">\[
+\epsilon_\theta(x_t,t,\varnothing)
+\approx
+\mathbb E[\epsilon\mid x_t]
+\]</div>
+<p>性质：理想优化条件下的逼近。 第二个关系还要求条件随机丢弃确实使空条件分支学习数据的边缘分布，而不是某个有偏子集。</p>
+<p>工程上通常选择 <span class="arithmatex">\(0&lt;p_{\mathrm{uncond}}&lt;1\)</span>，使两条路径都获得训练信号。例如 <span class="arithmatex">\(p_{\mathrm{uncond}}=0.1\)</span> 表示约 10% 的训练样本使用空条件，这是常见配置示例，并非理论最优值。</p>
+<p>过低的丢弃概率可能使无条件预测不充分；过高则减少条件分支的有效训练比例。实际效果需要通过实验验证。</p>
+<h3 id="32">3.2 推理阶段：条件与无条件预测的线性组合</h3>
+<p>训练完成后，对同一个 <span class="arithmatex">\(x_t\)</span> 和时间步 <span class="arithmatex">\(t\)</span> 分别执行两次预测：</p>
+<div class="arithmatex">\[
+\epsilon_{\mathrm{cond}}
+=
+\epsilon_\theta(x_t,t,c)
+\]</div>
+<div class="arithmatex">\[
+\epsilon_{\mathrm{uncond}}
+=
+\epsilon_\theta(x_t,t,\varnothing)
+\]</div>
+<p>定义 CFG 引导后的噪声预测：</p>
+<div class="arithmatex">\[
+\hat{\epsilon}_\theta(x_t,t,c;w)
+=
+\epsilon_{\mathrm{uncond}}
++
+w\left(
+\epsilon_{\mathrm{cond}}
+-
+\epsilon_{\mathrm{uncond}}
+\right)
+\]</div>
+<p>等价地：</p>
+<div class="arithmatex">\[
+\hat{\epsilon}_\theta
+=
+w\epsilon_{\mathrm{cond}}
++
+(1-w)\epsilon_{\mathrm{uncond}}
+\]</div>
+<p>性质：数学恒等式。 两个表达式只经过代数整理，没有引入近似。</p>
+<p>本页统一采用以下 <span class="arithmatex">\(w\)</span> 定义：</p>
+<ul>
+<li>
+<p><span class="arithmatex">\(w=0\)</span>：纯无条件预测。</p>
+</li>
+<li>
+<p><span class="arithmatex">\(w=1\)</span>：纯条件预测，不进行额外引导。</p>
+</li>
+<li>
+<p><span class="arithmatex">\(0&lt;w&lt;1\)</span>：在无条件与条件预测之间插值。</p>
+</li>
+<li>
+<p><span class="arithmatex">\(w&gt;1\)</span>：沿条件预测相对无条件预测的差异方向外推，增强条件引导。</p>
+</li>
+<li>
+<p><span class="arithmatex">\(w&lt;0\)</span>：反向外推，不属于通常的正向 CFG 使用范围。</p>
+</li>
+</ul>
+<p>特别注意，不同论文和代码库对 guidance scale 的记号可能相差 1。</p>
+<p>另一种常见定义是：</p>
+<div class="arithmatex">\[
+\hat{\epsilon}_\theta
+=
+\epsilon_{\mathrm{cond}}
++
+s\left(
+\epsilon_{\mathrm{cond}}
+-
+\epsilon_{\mathrm{uncond}}
+\right)
+\]</div>
+<p>比较两个公式可得：</p>
+<div class="arithmatex">\[
+w=s+1
+\]</div>
+<p>因此，后一约定中的 <span class="arithmatex">\(s=0\)</span> 才表示纯条件预测，而本页采用的约定是 <span class="arithmatex">\(w=1\)</span>。</p>
+<p>阅读实现时应直接检查组合公式，不能仅凭变量名称 <code>guidance_scale</code> 判断。</p>
+<p>实现层面，两次网络预测可以独立执行，也可以沿 batch 维度拼接后一次批量计算。后者通常有利于设备并行，但不会自动消除双分支计算带来的额外开销。</p>
+<h3 id="33-score">3.3 从 Score 组合推导隐式目标分布</h3>
+<p>CFG 不只是对两组噪声进行任意加权。它与概率分布的 Score 存在直接联系。</p>
+<p>令 <span class="arithmatex">\(q_t(x_t|c)\)</span> 表示条件数据经过前向加噪后在时间步 <span class="arithmatex">\(t\)</span> 的边缘分布，<span class="arithmatex">\(q_t(x_t)\)</span> 表示对应的无条件边缘分布。</p>
+<p>对于标准高斯扰动：</p>
+<div class="arithmatex">\[
+q(x_t\mid x_0)
+=
+\mathcal N\left(
+\sqrt{\bar{\alpha}_t}x_0,
+(1-\bar{\alpha}_t)I
+\right)
+\]</div>
+<p>记：</p>
+<div class="arithmatex">\[
+\sigma_t=\sqrt{1-\bar{\alpha}_t}
+\]</div>
+<p>根据去噪 Score Matching 恒等式，在 <span class="arithmatex">\(\sigma_t&gt;0\)</span> 且所需密度与微分条件成立时：</p>
+<div class="arithmatex">\[
+\nabla_{x_t}\log q_t(x_t\mid c)
+=
+-\frac{
+\mathbb E[\epsilon\mid x_t,c]
+}{\sigma_t}
+\]</div>
+<p>无条件情形同理。</p>
+<p>性质：数学恒等式。 上式涉及真实条件期望；将其替换为训练网络输出才引入模型近似。</p>
+<p>因此可定义两个 Score 估计：</p>
+<div class="arithmatex">\[
+s_{\mathrm{cond}}
+=
+-\frac{\epsilon_{\mathrm{cond}}}{\sigma_t},
+\qquad
+s_{\mathrm{uncond}}
+=
+-\frac{\epsilon_{\mathrm{uncond}}}{\sigma_t}
+\]</div>
+<p>将 CFG 的组合公式代入：</p>
+<div class="arithmatex">\[
+\hat s_w
+=
+-\frac{\hat{\epsilon}_\theta}{\sigma_t}
+=
+w s_{\mathrm{cond}}
++
+(1-w)s_{\mathrm{uncond}}
+\]</div>
+<p>性质：数学恒等式（针对定义的 Score 估计）。</p>
+<p>假设两个估计分别准确等于对应的真实边缘 Score，则：</p>
+<div class="arithmatex">\[
+s_w
+=
+w\nabla_{x_t}\log q_t(x_t\mid c)
++
+(1-w)\nabla_{x_t}\log q_t(x_t)
+\]</div>
+<p>利用梯度的线性性质：</p>
+<div class="arithmatex">\[
+s_w
+=
+\nabla_{x_t}
+\log\left[
+q_t(x_t\mid c)^w
+q_t(x_t)^{1-w}
+\right]
+\]</div>
+<p>定义未归一化密度：</p>
+<div class="arithmatex">\[
+\tilde p_{w,t}(x_t\mid c)
+=
+q_t(x_t\mid c)^w
+q_t(x_t)^{1-w}
+\]</div>
+<p>由于 Score 对与 <span class="arithmatex">\(x_t\)</span> 无关的归一化常数不敏感，可以进一步定义：</p>
+<div class="arithmatex">\[
+p_{w,t}(x_t\mid c)
+=
+\frac{1}{Z_t(c,w)}
+q_t(x_t\mid c)^w
+q_t(x_t)^{1-w}
+\]</div>
+<p>其中：</p>
+<div class="arithmatex">\[
+Z_t(c,w)
+=
+\int
+q_t(x\mid c)^w
+q_t(x)^{1-w}\,dx
+\]</div>
+<p>当 <span class="arithmatex">\(Z_t(c,w)\)</span> 有限且非零时，以上定义成立，并且：</p>
+<div class="arithmatex">\[
+\nabla_{x_t}\log p_{w,t}(x_t\mid c)
+=
+s_w
+\]</div>
+<p>性质：在归一化条件成立时的数学恒等式；网络实现中属于 Score 近似。</p>
+<p>省略时间下标后，常写作 CFG 对应的隐式分布：</p>
+<div class="arithmatex">\[
+p_w(x\mid c)
+\propto
+p(x\mid c)^w
+p(x)^{1-w}
+\]</div>
+<p>进一步利用 Bayes 公式：</p>
+<div class="arithmatex">\[
+p(x\mid c)
+=
+\frac{p(c\mid x)p(x)}{p(c)}
+\]</div>
+<p>可推出：</p>
+<div class="arithmatex">\[
+p_w(x\mid c)
+\propto
+p(x)\,p(c\mid x)^w
+\]</div>
+<p>此式表明：在理想分布解释下，CFG 相当于提高条件似然因子 <span class="arithmatex">\(p(c|x)\)</span> 的影响，而非简单增加随机噪声。</p>
+<p>当 <span class="arithmatex">\(w=1\)</span> 时恢复条件分布；当 <span class="arithmatex">\(w=0\)</span> 时恢复无条件分布。对于 <span class="arithmatex">\(0\le w\le 1\)</span>，加权几何平均可归一化；当 <span class="arithmatex">\(w&gt;1\)</span> 时，归一化常数是否有限需要额外条件，不能无条件保证。</p>
+<h3 id="34">3.4 隐式分布解释的适用边界</h3>
+<p>上面的推导揭示了 CFG 的概率含义，但需要区分三个层次。</p>
+<p>第一，Score 的线性组合是精确代数关系。</p>
+<p>只要采用相同的噪声参数化、时间步和噪声调度，就能把噪声预测的线性组合转化为 Score 估计的线性组合。</p>
+<p>第二，对目标密度的解释依赖预测精度。</p>
+<p>有限训练数据、有限模型容量及优化误差都会使 <span class="arithmatex">\(\epsilon_\theta\)</span> 偏离理想条件期望。因此，模型给出的引导方向不一定等于所写隐式密度的真实 Score。</p>
+<p>第三，逐时间步的隐式密度不保证与最终采样分布完全一致。</p>
+<p>即使每个时间步都能定义 <span class="arithmatex">\(p_{w,t}\)</span>，这族分布也不一定构成同一前向扩散过程的一致边缘分布。使用有限步数的 DDPM、DDIM 或其他数值采样器时，还会产生离散化误差。</p>
+<p>所以，CFG 的采样结果不能一般性地断言为精确服从 <span class="arithmatex">\(p_w(x_0|c)\)</span>。该表达式主要用于理解引导方向及概率密度重加权机制。</p>
+<p>从工程直觉看，增大 <span class="arithmatex">\(w\)</span> 会增强模型对条件的响应，但也会放大条件分支与无条件分支之间的预测误差。这解释了为什么更强的引导不必然产生更高质量的样本。</p>
+<p>性质：经验结论。 较大的 CFG scale 常能提高条件匹配程度，却可能牺牲多样性，并导致过饱和、局部伪影或结构失真。具体阈值依赖模型、条件类型、噪声调度和采样器，不能由上述密度公式单独确定。</p>
+<p>本节的核心结论是：CFG 通过联合训练获得条件与无条件 Score 的近似，再用 <span class="arithmatex">\(w\)</span> 控制二者的线性外推；其隐式分布解释揭示了条件增强的数学来源，同时也说明了强引导的适用边界。</p>
+<h2 id="_2">四、机制与工程：引导强度、负面提示与副作用</h2>
+<h3 id="41-w">4.1 引导强度 <span class="arithmatex">\(w\)</span>：条件贴合与多样性的权衡</h3>
+<p>Classifier-Free Guidance（CFG）通过调节引导系数 <span class="arithmatex">\(w\)</span>，控制采样轨迹向条件分布偏移的程度。采用本页约定的组合形式：</p>
+<div class="arithmatex">\[
+\hat{\epsilon}_{\theta}(x_t,t,c)
+=
+\epsilon_{\theta}(x_t,t,\varnothing)
++
+w\left[
+\epsilon_{\theta}(x_t,t,c)
+-
+\epsilon_{\theta}(x_t,t,\varnothing)
+\right]
+\]</div>
+<p>其中 <span class="arithmatex">\(c\)</span> 是目标条件，<span class="arithmatex">\(\varnothing\)</span> 表示空条件。</p>
+<p>数学恒等式（在上述组合定义下）：</p>
+<ul>
+<li>
+<p><span class="arithmatex">\(w=0\)</span>：只使用无条件预测，不施加目标条件引导。</p>
+</li>
+<li>
+<p><span class="arithmatex">\(w=1\)</span>：直接使用条件预测，不进行额外外推。</p>
+</li>
+<li>
+<p><span class="arithmatex">\(w&gt;1\)</span>：沿无条件预测指向条件预测的方向继续外推，强化条件影响。</p>
+</li>
+<li>
+<p><span class="arithmatex">\(0&lt;w&lt;1\)</span>：在两种预测之间插值，减弱条件影响。</p>
+</li>
+</ul>
+<p>这里的 <span class="arithmatex">\(w\)</span> 采用工程实现中常见的约定。原始 CFG 论文还使用另一种参数化方式，其系数存在平移关系，比较论文和代码时不能直接混用。</p>
+<p>经验结论：提高 <span class="arithmatex">\(w\)</span> 通常增强条件贴合，但降低生成多样性。</p>
+<p>在文本生成图像任务中，这种权衡表现为：</p>
+<ul>
+<li>
+<p>较低 <span class="arithmatex">\(w\)</span>：构图、风格和细节具有更大自由度，但可能遗漏提示词中的对象、属性或关系。</p>
+</li>
+<li>
+<p>中等 <span class="arithmatex">\(w\)</span>：文本一致性与视觉自然度相对均衡，通常是实用的工作区间。</p>
+</li>
+<li>
+<p>较高 <span class="arithmatex">\(w\)</span>：关键对象和指定属性可能更加突出，但图像容易出现过饱和、过曝、纹理异常及结构伪影。</p>
+</li>
+<li>
+<p>极高 <span class="arithmatex">\(w\)</span>：可能形成不自然的细节重复、颜色失真甚至整体质量下降，并不意味着更准确地理解提示词。</p>
+</li>
+</ul>
+<p>这些关系属于统计意义上的经验趋势，而不是对每个随机种子、提示词和模型都成立的单调定律。</p>
+<h3 id="42-cfg">4.2 为什么高 CFG 容易产生伪影？</h3>
+<p>CFG 的核心操作是预测方向外推，而不是精确求解一个新的真实条件分布。</p>
+<p>令条件与无条件预测之差为：</p>
+<div class="arithmatex">\[
+\Delta\epsilon_t
+=
+\epsilon_{\theta}(x_t,t,c)
+-
+\epsilon_{\theta}(x_t,t,\varnothing)
+\]</div>
+<p>则引导预测为：</p>
+<div class="arithmatex">\[
+\hat{\epsilon}_{\theta}
+=
+\epsilon_{\theta}(x_t,t,\varnothing)
++
+w\Delta\epsilon_t
+\]</div>
+<p>数学恒等式： 相对于条件预测，额外增加的修正量为 <span class="arithmatex">\((w-1)\Delta\epsilon_t\)</span>。因此，当 <span class="arithmatex">\(w&gt;1\)</span> 时，网络输出可能被推向训练中较少出现的预测区域。</p>
+<p>在精确 Score、相容的概率密度及固定噪声时刻等理想条件下，CFG 的线性组合可解释为对条件密度进行幂次重加权。但真实神经网络存在估计误差，离散采样器又会引入数值误差，因此不能保证外推后的完整采样轨迹仍位于真实数据流形上。</p>
+<p>机制解释与经验观察：</p>
+<ul>
+<li>
+<p>误差放大：条件预测与无条件预测中的误差差值也会随 <span class="arithmatex">\(w\)</span> 放大。</p>
+</li>
+<li>
+<p>流形外推：过强的引导可能使采样状态偏离模型熟悉的数据分布区域。</p>
+</li>
+<li>
+<p>特征过度强化：颜色、对比度和局部纹理可能被反复放大，形成过饱和或不自然的高频结构。</p>
+</li>
+<li>
+<p>多样性收缩：采样更加集中于符合条件的部分模式，可能牺牲其他同样合理的结果。</p>
+</li>
+</ul>
+<p>需要注意，流形外推是解释高引导副作用的理论视角，并非对每个伪影的严格因果证明。</p>
+<p>工程上可尝试 CFG Rescale、降低 <span class="arithmatex">\(w\)</span>、修改噪声调度或限制引导生效区间。其中 CFG Rescale 通过调整引导预测的幅度缓解部分过曝问题，但不能保证消除所有伪影。</p>
+<h3 id="43">4.3 负面提示词：从无条件分支到负条件分支</h3>
+<p>负面提示词（Negative Prompt）并不是在生成结果上直接删除某个对象，而是将 CFG 的参考方向从空条件替换为负面条件。</p>
+<p>设：</p>
+<ul>
+<li>
+<p><span class="arithmatex">\(c_{\mathrm{pos}}\)</span>：正面提示词，例如“一只白猫坐在窗边”。</p>
+</li>
+<li>
+<p><span class="arithmatex">\(c_{\mathrm{neg}}\)</span>：负面提示词，例如“模糊、低质量、文字、水印”。</p>
+</li>
+<li>
+<p><span class="arithmatex">\(\epsilon_{\mathrm{pos}}\)</span>：使用 <span class="arithmatex">\(c_{\mathrm{pos}}\)</span> 的噪声预测。</p>
+</li>
+<li>
+<p><span class="arithmatex">\(\epsilon_{\mathrm{neg}}\)</span>：使用 <span class="arithmatex">\(c_{\mathrm{neg}}\)</span> 的噪声预测。</p>
+</li>
+</ul>
+<p>实际组合公式为：</p>
+<div class="arithmatex">\[
+\epsilon_{\mathrm{pos}}
+=
+\epsilon_{\theta}(x_t,t,c_{\mathrm{pos}})
+\]</div>
+<div class="arithmatex">\[
+\epsilon_{\mathrm{neg}}
+=
+\epsilon_{\theta}(x_t,t,c_{\mathrm{neg}})
+\]</div>
+<div class="arithmatex">\[
+\hat{\epsilon}_{\theta}
+=
+\epsilon_{\mathrm{neg}}
++
+w\left(
+\epsilon_{\mathrm{pos}}
+-
+\epsilon_{\mathrm{neg}}
+\right)
+\]</div>
+<ul>
+<li>
+<p>数学恒等式： <span class="arithmatex">\(w=1\)</span> 时组合结果等于正面预测；<span class="arithmatex">\(w&gt;1\)</span> 时，相对于负面预测进一步朝正面预测方向外推。</p>
+</li>
+<li>
+<p>工程含义： 负面提示词提供一个需要远离的参考条件，但并不构成严格的逻辑否定或硬约束。</p>
+</li>
+</ul>
+<p>因此：</p>
+<p>负面提示词可能削弱某些不希望出现的视觉特征，却无法保证完全消除。</p>
+<p>正负提示词存在语义重叠时，可能同时削弱目标对象的必要属性。</p>
+<p>过长的负面提示词可能引入复杂的语义干扰，使生成结果偏离预期。</p>
+<p>对精确位置、数量和对象关系的约束，仅依赖负面提示词往往不够可靠。</p>
+<p>负面提示词尤其需要结合模型训练方式理解。并非所有文本编码器、蒸馏模型或条件生成架构都支持相同的负面提示机制。</p>
+<h3 id="44-cfg">4.4 CFG 的计算成本与优化</h3>
+<p>标准 CFG 每个采样步骤需要计算条件预测和无条件预测，因此通常需要 2 次网络函数评估（Network Function Evaluation，NFE）。</p>
+<p>对于 <span class="arithmatex">\(N\)</span> 个采样步骤：</p>
+<div class="arithmatex">\[
+\mathrm{NFE}_{\mathrm{CFG}}=2N
+\]</div>
+<p>这是标准双分支 CFG 且每步各执行一次网络前向的计算量关系，不意味着实际推理延迟必然精确翻倍。</p>
+<p>工程实现可以把两组条件沿 Batch 维度拼接，在一次批处理调用中执行，但实际计算量仍接近两份预测。GPU 并行度、显存带宽和批处理效率会影响真实耗时。</p>
+<p>常见优化包括：</p>
+<p><strong>1. Guidance Distillation（引导蒸馏）</strong></p>
+<p>将使用 CFG 的教师模型行为蒸馏到学生模型，使学生能够以更少网络调用近似引导效果。</p>
+<p>这是通过额外训练换取推理效率的方案。蒸馏结果属于近似，不保证与原 CFG 采样轨迹完全一致。</p>
+<p><strong>2. Guidance Interval（间隔引导）</strong></p>
+<p>仅在指定噪声区间施加较强 CFG，其余步骤使用普通条件预测。例如：</p>
+<div class="arithmatex">\[
+w_t=
+\begin{cases}
+w_{\mathrm{guide}}, &amp; t\in\mathcal{I}\\
+1, &amp; t\notin\mathcal{I}
+\end{cases}
+\]</div>
+<p>其中 <span class="arithmatex">\(I\)</span> 表示启用引导的时间步集合。</p>
+<p>相关研究发现，在部分扩散模型中，高噪声阶段的强引导可能有害，低噪声阶段的收益有限，而中间阶段更有利于条件控制。</p>
+<p>proceedings.neurips.cc</p>
+<p>因此可以只在部分步骤执行双分支预测，减少 NFE。具体最佳区间依赖模型、采样器与任务，不能直接套用固定比例。</p>
+<p><strong>3. 动态引导与幅度校正</strong></p>
+<p>根据时间步、噪声水平或预测统计量调整 <span class="arithmatex">\(w\)</span>，以避免全程使用相同强度。此类方案可能改善质量与计算效率，但需要额外验证稳定性。</p>
+<h3 id="45">4.5 不同模态的典型引导范围</h3>
+<p>以下均为经验性起始搜索范围，不是数学定律，也不是跨模型通用的默认值：</p>
+<p>文本生成图像（传统 Stable Diffusion 类模型）：常从 <span class="arithmatex">\(w=5\)</span>～9 开始；SDXL 等模型常尝试约 4～8。</p>
+<ul>
+<li>
+<p>文本生成音频：部分传统音频扩散模型可从约 1.5～5 探索，具体取决于文本条件和训练配置。</p>
+</li>
+<li>
+<p>文本生成视频：部分视频扩散模型可从约 2～7 探索，但时间一致性、运动幅度和画面质量会改变最佳取值。</p>
+</li>
+<li>
+<p>少步蒸馏或内置引导模型：可能只需要 <span class="arithmatex">\(w=1\)</span>、禁用外部 CFG，或者使用与传统 CFG 不同的引导参数。</p>
+</li>
+</ul>
+<p>这些范围不能直接跨模态迁移，尤其要区分双分支 CFG、内置 Guidance Embedding 与已经蒸馏的引导机制。</p>
+<p>实际调参应固定提示词、随机种子、采样器和步数，逐步扫描 <span class="arithmatex">\(w\)</span>，同时观察条件贴合、视觉或听觉质量、多样性及推理成本。</p>
+<p>本节结论： CFG 的价值不是让 <span class="arithmatex">\(w\)</span> 越大越好，而是在条件控制、生成自然度、多样性和计算成本之间找到合适平衡。负面提示词改变引导参考方向，间隔引导减少不必要的引导计算，而蒸馏进一步将双分支推理成本转移到训练阶段。</p>
+<h2 id="_3">五、手算算例</h2>
+<p>本节使用一个一维虚构算例，直观理解 Classifier-Free Guidance（CFG）如何根据无条件预测与条件预测构造引导方向，以及为什么较大的引导强度可能产生超出原始预测范围的结果。</p>
+<p>需要区分两个层次：CFG 对噪声预测的线性组合是代数运算，而组合后的预测是否对应真实数据分布、能否生成高质量样本，则不能仅由代数公式保证。</p>
+<h3 id="51">5.1 已知条件：两条预测分支</h3>
+<p>假设在同一个扩散时间步 <span class="arithmatex">\(t\)</span>，对同一个带噪状态 <span class="arithmatex">\(x_t\)</span>，噪声预测网络输出：</p>
+<ul>
+<li>
+<p>无条件预测：<span class="arithmatex">\(\epsilon_{\mathrm{uncond}} = 0.2\)</span>，表示不使用目标条件时的噪声估计。</p>
+</li>
+<li>
+<p>有条件预测：<span class="arithmatex">\(\epsilon_{\mathrm{cond}} = 0.8\)</span>，表示使用目标条件时的噪声估计。</p>
+</li>
+<li>
+<p>引导强度：<span class="arithmatex">\(w\)</span>，控制从无条件预测向条件预测方向移动的幅度。</p>
+</li>
+</ul>
+<p>采用本页统一的 CFG 参数约定：</p>
+<div class="arithmatex">\[
+\hat{\epsilon}_\theta
+=
+\epsilon_{\mathrm{uncond}}
++
+w\left(
+\epsilon_{\mathrm{cond}}
+-
+\epsilon_{\mathrm{uncond}}
+\right)
+\]</div>
+<p>这里的 <span class="arithmatex">\(\epsilon_{\mathrm{uncond}}\)</span> 与 <span class="arithmatex">\(\epsilon_{\mathrm{cond}}\)</span> 均为网络预测值，而非真实采样噪声 <span class="arithmatex">\(\epsilon\)</span>。</p>
+<p>两条分支之间的差值为：</p>
+<div class="arithmatex">\[
+\Delta\epsilon
+=
+\epsilon_{\mathrm{cond}}
+-
+\epsilon_{\mathrm{uncond}}
+=
+0.8-0.2
+=
+0.6
+\]</div>
+<p>因此，本例的引导公式可以简化为：</p>
+<div class="arithmatex">\[
+\hat{\epsilon}_\theta(w)
+=
+0.2+0.6w
+\]</div>
+<p>性质： 在两个分支预测固定的前提下，上式是严格的数学恒等式，不涉及数值近似。</p>
+<h3 id="52">5.2 计算四种引导强度</h3>
+<p>将不同的 <span class="arithmatex">\(w\)</span> 代入公式：</p>
+<p><span class="arithmatex">\(w=0\)</span>：完全使用无条件预测。</p>
+<div class="arithmatex">\[
+\hat{\epsilon}_\theta(0)=0.2+0\times0.6=0.2
+\]</div>
+<p>此时条件分支不影响结果，输出等于 <span class="arithmatex">\(\epsilon_{\mathrm{uncond}}\)</span>。</p>
+<p><span class="arithmatex">\(w=1\)</span>：恰好使用条件预测。</p>
+<div class="arithmatex">\[
+\hat{\epsilon}_\theta(1)=0.2+1\times0.6=0.8
+\]</div>
+<p>此时输出等于 <span class="arithmatex">\(\epsilon_{\mathrm{cond}}\)</span>，没有向条件预测之外外推。</p>
+<p><span class="arithmatex">\(w=3\)</span>：沿条件方向继续外推。</p>
+<div class="arithmatex">\[
+\hat{\epsilon}_\theta(3)=0.2+3\times0.6=2.0
+\]</div>
+<p>输出 2.0 已经超过条件预测 0.8，属于外推而非插值。</p>
+<p><span class="arithmatex">\(w=7.5\)</span>：更强的方向外推。</p>
+<div class="arithmatex">\[
+\hat{\epsilon}_\theta(7.5)=0.2+7.5\times0.6=4.7
+\]</div>
+<p>此时输出远离两个原始分支，说明 CFG 可以显著放大预测差异。</p>
+<p>四组结果依次为 0.2、0.8、2.0、4.7。</p>
+<p>从几何上理解，0.2 与 0.8 是一维数轴上的两个锚点。<span class="arithmatex">\(w=0\)</span> 位于无条件锚点，<span class="arithmatex">\(w=1\)</span> 位于条件锚点；当 <span class="arithmatex">\(w&gt;1\)</span> 时，CFG 越过条件锚点，沿同一方向继续移动。</p>
+<p>因此，<span class="arithmatex">\(w=3\)</span> 不是将条件预测简单乘以三，而是将条件预测与无条件预测之间的差值放大三倍，再加回无条件预测。</p>
+<h3 id="53-x_0">5.3 从噪声预测还原隐含的 <span class="arithmatex">\(x_0\)</span> 预测</h3>
+<p>接下来观察：更大的噪声预测，会怎样影响模型对原始数据的估计？</p>
+<p>设当前时间步满足：</p>
+<p><span class="arithmatex">\(\bar{\alpha}_t = 0.64\)</span></p>
+<p><span class="arithmatex">\(x_t = 1.0\)</span></p>
+<p>仍使用前面计算的两条预测分支。</p>
+<p>根据前向加噪关系：</p>
+<div class="arithmatex">\[
+x_t
+=
+\sqrt{\bar{\alpha}_t}x_0
++
+\sqrt{1-\bar{\alpha}_t}\epsilon
+\]</div>
+<p>在 <span class="arithmatex">\(0&lt;\bar{\alpha}_t&lt;1\)</span> 时，可根据任意给定的噪声估计 <span class="arithmatex">\(\hat{\epsilon}\)</span> 构造对应的原始数据预测：</p>
+<div class="arithmatex">\[
+\hat{x}_0(w)
+=
+\frac{
+x_t-\sqrt{1-\bar{\alpha}_t}
+\hat{\epsilon}_\theta(w)
+}{
+\sqrt{\bar{\alpha}_t}
+}
+\]</div>
+<p>首先计算两个系数：</p>
+<div class="arithmatex">\[
+\sqrt{\bar{\alpha}_t}=0.8,
+\qquad
+\sqrt{1-\bar{\alpha}_t}=0.6
+\]</div>
+<p>因此：</p>
+<div class="arithmatex">\[
+\hat{x}_0(w)
+=
+\frac{1.0-0.6\hat{\epsilon}_\theta(w)}{0.8}
+\]</div>
+<p>当 <span class="arithmatex">\(w=1\)</span> 时：</p>
+<p>条件噪声预测为 0.8，于是：</p>
+<div class="arithmatex">\[
+\hat{x}_0(1)
+=
+\frac{1.0-0.6\times0.8}{0.8}
+=
+\frac{0.52}{0.8}
+=
+0.65
+\]</div>
+<p>当 <span class="arithmatex">\(w=3\)</span> 时：</p>
+<p>CFG 噪声预测变成 2.0，于是：</p>
+<div class="arithmatex">\[
+\hat{x}_0(3)
+=
+\frac{1.0-0.6\times2.0}{0.8}
+=
+\frac{-0.2}{0.8}
+=
+-0.25
+\]</div>
+<p>两种预测之间的差异为：</p>
+<div class="arithmatex">\[
+\hat{x}_0(3)-\hat{x}_0(1)
+=
+-0.25-0.65
+=
+-0.90
+\]</div>
+<p>也就是说，在 <span class="arithmatex">\(x_t\)</span> 保持不变的情况下，将引导强度从 1 提升到 3，使隐含的原始数据预测从 0.65 移动到了 -0.25。</p>
+<h3 id="54">5.4 为什么引导增强会导致如此大的变化？</h3>
+<p>将 CFG 公式直接代入原始数据预测公式，可以得到：</p>
+<div class="arithmatex">\[
+\begin{aligned}
+\hat{x}_0(w)
+&amp;=
+\frac{1.0-0.6(0.2+0.6w)}{0.8}\\
+&amp;=
+1.10-0.45w
+\end{aligned}
+\]</div>
+<p>因此：</p>
+<ul>
+<li>
+<p><span class="arithmatex">\(w=0\)</span>：<span class="arithmatex">\(\hat{x}_0 = 1.10\)</span>，对应无条件预测。</p>
+</li>
+<li>
+<p><span class="arithmatex">\(w=1\)</span>：<span class="arithmatex">\(\hat{x}_0 = 0.65\)</span>，对应条件预测。</p>
+</li>
+<li>
+<p><span class="arithmatex">\(w=3\)</span>：<span class="arithmatex">\(\hat{x}_0 = -0.25\)</span>，在条件预测方向上继续外推。</p>
+</li>
+</ul>
+<p>从 <span class="arithmatex">\(w=0\)</span> 到 <span class="arithmatex">\(w=1\)</span>，<span class="arithmatex">\(\hat{x}_0\)</span> 减少 0.45；从 <span class="arithmatex">\(w=1\)</span> 到 <span class="arithmatex">\(w=3\)</span>，又减少 0.90，恰好是前一段变化量的两倍。</p>
+<p>这是因为 <span class="arithmatex">\(w=3\)</span> 相对于条件锚点，还包含额外两份条件差值。</p>
+<p>同时，噪声预测与 <span class="arithmatex">\(x_0\)</span> 预测的变化方向相反：</p>
+<div class="arithmatex">\[
+\Delta\hat{x}_0
+=
+-
+\sqrt{\frac{1-\bar{\alpha}_t}{\bar{\alpha}_t}}
+\Delta\hat{\epsilon}_\theta
+=
+-0.75\Delta\hat{\epsilon}_\theta
+\]</div>
+<p>性质： 这里的线性关系是固定 <span class="arithmatex">\(x_t\)</span>、<span class="arithmatex">\(\bar{\alpha}_t\)</span> 和两条网络输出后的代数恒等式。系数 0.75 由当前噪声水平决定，不是适用于全部时间步的常数。</p>
+<h3 id="55">5.5 结果的正确解释与边界</h3>
+<p>本例表明，CFG 的数学效果是对条件与无条件预测之间的方向差进行外推。引导强度越大，预测越可能远离模型原始输出范围。</p>
+<p>但需要注意：</p>
+<p>不是重新训练网络。 <span class="arithmatex">\(w=3\)</span> 得到的 2.0 是组合结果，并非网络在新条件下独立预测出的噪声。</p>
+<p>不是对真实后验的精确采样。 <span class="arithmatex">\(\hat{x}_0=-0.25\)</span> 只是由引导噪声反推得到的估计值，不代表真实 <span class="arithmatex">\(x_0\)</span> 必然为负，也不能直接解释为从真实条件后验中抽取的样本。</p>
+<p>不保证引导越强越好。 实际多步采样还受到预测误差、采样器、噪声调度以及可能存在的裁剪或重缩放操作影响。过强的外推可能带来颜色过饱和、纹理失真和多样性下降等现象；这些属于经验观察，而非本算例的数学必然结论。</p>
+<p>最后应记住：CFG 改变的是模型提供给采样器的预测方向与幅度，而不是直接提供一个真实后验样本。 本节的数值计算只说明固定时间步上的线性外推机制，不能将其直接等同于完整扩散生成过程的最终输出。</p>
+<h2 id="_4">六、工程权衡、常见误解、自测与参考文献</h2>
+<h3 id="61">6.1 工程权衡：质量、条件一致性、多样性与成本</h3>
+<p>Classifier Guidance 与 Classifier-Free Guidance（CFG）都允许在不重新训练生成模型的情况下调整采样时的引导强度，但二者的工程代价不同。</p>
+<ul>
+<li>
+<p>Classifier Guidance：需要额外训练能够处理不同噪声水平 <span class="arithmatex">\(x_t\)</span> 的分类器，并在采样时计算分类器对输入的梯度。优点是可以利用明确的分类目标引导生成；缺点是训练、显存和梯度计算成本较高，而且分类器可能受到对抗性特征影响。</p>
+</li>
+<li>
+<p>CFG：通过条件预测与无条件预测的线性组合实现引导，不需要独立分类器。适合文本、类别等条件生成，但通常需要每步执行两次噪声预测。即使通过 batch 拼接并行计算，也不代表计算量减半。</p>
+</li>
+<li>
+<p>低引导强度：通常保留较高的生成多样性，但可能出现条件遗漏或文本对齐不足。</p>
+</li>
+<li>
+<p>高引导强度：通常增强条件一致性，却可能导致色彩过饱和、局部失真、重复结构及多样性下降。</p>
+</li>
+</ul>
+<p>性质：经验结论。 上述变化不是严格单调关系，也不保证每个模型、提示词和采样器表现相同。CFG 的关键是寻找条件一致性与样本质量之间的平衡，而不是最大化引导权重。</p>
+<h3 id="62">6.2 推荐的调参顺序</h3>
+<p>采用以下参数约定：</p>
+<div class="arithmatex">\[
+\hat{\epsilon}_{\theta}
+=
+\epsilon_{\theta}(x_t,t,\varnothing)
++
+w\left[
+\epsilon_{\theta}(x_t,t,c)
+-
+\epsilon_{\theta}(x_t,t,\varnothing)
+\right]
+\]</div>
+<p>其中 <span class="arithmatex">\(w=0\)</span> 使用无条件预测，<span class="arithmatex">\(w=1\)</span> 使用条件预测，<span class="arithmatex">\(w&gt;1\)</span> 对条件方向进行外推。</p>
+<p>性质：数学恒等式。 上式是所定义的 CFG 线性组合，不意味着组合结果必然是精确条件分布的 Score。</p>
+<p>建议按以下顺序调参：</p>
+<ul>
+<li>
+<p>固定基线：先固定模型、采样器、步数、分辨率、提示词和随机种子，记录无引导或低引导结果。</p>
+</li>
+<li>
+<p>扫描引导强度：例如测试 <span class="arithmatex">\(w=1\)</span>、3、5、7，观察条件一致性、图像自然度和多样性。数值仅为实验候选，不是通用推荐值。</p>
+</li>
+<li>
+<p>检查提示词：若主体关系错误，先检查条件描述是否清晰，不要直接依赖增大 <span class="arithmatex">\(w\)</span> 纠错。</p>
+</li>
+<li>
+<p>检查采样配置：再调整采样步数、时间步间隔和采样器，避免把数值离散误差误判为引导强度问题。</p>
+</li>
+<li>
+<p>处理高引导失真：必要时尝试 guidance rescale、适用空间中的动态阈值处理或分时间步引导策略，但需要验证其与具体模型的兼容性。</p>
+</li>
+<li>
+<p>比较多随机种子：同时检查失败率、输出覆盖度与条件一致性，不能只挑选一张最佳样本。</p>
+</li>
+</ul>
+<p>其中 Imagen 使用的 dynamic thresholding 主要针对预测图像值的越界问题，不能直接把像素空间阈值策略照搬到任意潜在空间。</p>
+<h3 id="63">6.3 常见误解</h3>
+<p>误解一：CFG 就是精确的条件采样。</p>
+<p>不成立。CFG 在 <span class="arithmatex">\(w&gt;1\)</span> 时改变了原有条件 Score 的方向与大小。即使在理想 Score 精确的情况下，引导组合可以对应某个时间步上的重加权密度的 Score，也不能由此直接断言有限步反向采样精确服从目标条件分布。</p>
+<p>性质：假设下等价与数值近似需要区分。 理想 Score、连续时间极限和实际有限步采样是不同层次的问题。</p>
+<p>误解二：引导强度越大，结果越好。</p>
+<p>不成立。提高 <span class="arithmatex">\(w\)</span> 可能增强提示词响应，也可能扩大预测误差并降低多样性。过强的条件外推尤其容易产生不自然的纹理、对比度及颜色。</p>
+<p>误解三：负面提示词是一种禁止词过滤器。</p>
+<p>不成立。Negative Prompt 通常作为 CFG 公式中的参考条件，影响去噪预测方向，而不是对生成结果执行逻辑约束。输入 no text 不保证图像绝对没有文字，输入 no hands 也不能保证移除所有手部。</p>
+<p>误解四：空条件等于输入一个空字符串。</p>
+<p>不一定。训练时的条件丢弃可能使用专门的 null embedding、特殊 token 或空文本编码。不同实现的条件分支并不必然相同。</p>
+<p>尤其需要区分：</p>
+<ul>
+<li>
+<p>null condition：模型设计中的无条件输入。</p>
+</li>
+<li>
+<p>empty prompt：文本编码器处理空字符串所得的表示。</p>
+</li>
+<li>
+<p>negative prompt：采样时指定的另一组文本条件。</p>
+</li>
+</ul>
+<p>三者是否等价由训练与实现决定。</p>
+<p>误解五：CFG 不需要任何额外训练设计。</p>
+<p>不准确。虽然 CFG 不需要额外分类器，但模型通常需要通过 condition dropout 等方式学习无条件预测。未经相关训练的模型，不能假定直接替换条件就能获得可靠的无条件分支。</p>
+<p>误解六：CFG 只是调大提示词权重，不影响生成分布。</p>
+<p>不成立。CFG 直接改变每一步的预测方向，进而改变反向生成轨迹和最终样本分布。它不是对已经生成的图片重新评分。</p>
+<h3 id="64">6.4 自测题（附答案要点）</h3>
+<p><strong>1. 为什么 CFG 不需要额外分类器？</strong></p>
+<p>答案要点：CFG 利用生成模型自身的条件与无条件预测之差构造引导方向，无须单独计算分类器的输入梯度。但它依赖模型能够有效估计这两种预测。</p>
+<p><strong>2. 在本节约定下，<span class="arithmatex">\(w=0\)</span>、<span class="arithmatex">\(w=1\)</span> 和 <span class="arithmatex">\(w&gt;1\)</span> 分别代表什么？</strong></p>
+<p>答案要点：</p>
+<ul>
+<li>
+<p><span class="arithmatex">\(w=0\)</span>：使用无条件预测。</p>
+</li>
+<li>
+<p><span class="arithmatex">\(w=1\)</span>：使用条件预测。</p>
+</li>
+<li>
+<p><span class="arithmatex">\(w&gt;1\)</span>：沿条件与无条件预测的差分方向外推。</p>
+</li>
+</ul>
+<p>注意另一种常用写法从条件预测开始添加引导增量，其权重参数与本节相差 1。</p>
+<p><strong>3. 为什么 CFG 增大后可能出现过饱和或形变？</strong></p>
+<p>答案要点：较大的差分外推可能放大模型预测误差，使预测结果偏离模型训练时常见的数值范围，并逐步积累失真。具体表现属于经验现象。</p>
+<p><strong>4. Negative Prompt 能否保证某种物体绝对不会出现？</strong></p>
+<p>答案要点：不能。它改变的是参考条件下的预测方向，不是具有硬约束保证的对象检测或过滤机制。效果依赖模型、提示词和采样配置。</p>
+<p><strong>5. 比较两组 CFG 配置时，怎样避免错误归因？</strong></p>
+<p>答案要点：固定模型、提示词、采样器、步数和随机种子，仅改变 CFG 权重；再增加多个随机种子进行验证。同时比较条件一致性、视觉质量、失败率和多样性，而非只看单个样本。</p>
+<h3 id="65">6.5 速记卡</h3>
+<ul>
+<li>
+<p>Classifier Guidance：生成模型 Score 加分类器梯度；需要噪声分类器。</p>
+</li>
+<li>
+<p>CFG：条件预测与无条件预测的差分外推；无需额外分类器。</p>
+</li>
+<li>
+<p>核心权衡：条件一致性提高，不代表真实性或多样性同步提高。</p>
+</li>
+<li>
+<p>权重约定：本节采用 <span class="arithmatex">\(w=1\)</span> 表示原始条件预测；阅读代码必须先核对公式。</p>
+</li>
+<li>
+<p>Negative Prompt：软引导参考条件，不是硬性禁止规则。</p>
+</li>
+<li>
+<p>工程原则：固定基线、扫描强度、多种子验证，再考虑采样器和修正策略。</p>
+</li>
+<li>
+<p>一句话记忆：CFG 用额外预测计算换取更强的条件控制能力，但引导越强，偏离自然数据分布的风险也可能越高。</p>
+</li>
+</ul>
+<h3 id="66">6.6 参考文献</h3>
+<p>Dhariwal, P., &amp; Nichol, A. (2021). Diffusion Models Beat GANs on Image Synthesis. Advances in Neural Information Processing Systems 34（NeurIPS 2021）。提出并研究 Classifier Guidance，展示引导强度对生成质量与多样性的影响。</p>
+<p>NeurIPS 正式论文</p>
+<p>Ho, J., &amp; Salimans, T. (2022). Classifier-Free Diffusion Guidance. arXiv:2207.12598。系统提出无需额外分类器的条件/无条件预测组合方法，是理解 CFG 原理及其质量—多样性权衡的核心文献。</p>
+<p>arXiv 原文</p>
+<p>Saharia, C., et al. (2022). Photorealistic Text-to-Image Diffusion Models with Deep Language Understanding. Advances in Neural Information Processing Systems 35（NeurIPS 2022）。提出 Imagen 文生图系统，研究高强度 CFG、dynamic thresholding 及文本图像对齐等工程问题。</p>
+<p>arXiv 原文</p>
+<hr />
+<p>来源：<a href="https://chatgpt.com/c/6b1ff877-5e40-83ea-9f91-574cc2280f53">第1节</a>、<a href="https://chatgpt.com/c/6b1ff8f3-6bd4-83ea-9a28-c67056ba426a">第2节</a>、<a href="https://chatgpt.com/c/6b1ff98e-0660-83ea-9e85-af01a62c2612">第3节</a>、<a href="https://chatgpt.com/c/6b1ffa18-e29c-83e9-bc4c-35c0abb3ac74">第4节</a>、<a href="https://chatgpt.com/c/6b1ffaa4-aad0-83ea-a5a8-29a6d0fa1760">第5节</a>、<a href="https://chatgpt.com/c/6b1ffb2f-dd3c-83ea-b008-893270bb451d">第6节</a> · 实际模型：GPT-6 High（6.2 Locked）。分节独立 session 拼接，公式由 LaTeX 代码块转为 MathJax。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+              </article>
+            </div>
+
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12Z"/></svg>
+  回到页面顶部
+</button>
+
+      </main>
+
+
+        <footer class="md-footer">
+
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+
+
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+
+</div>
+
+        <div class="md-social">
+
+
+
+
+
+
+
+
+    <a href="https://github.com/antgwy" target="_blank" rel="noopener" title="github.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg>
+    </a>
+
+</div>
+
+    </div>
+  </div>
+</footer>
+
+  <!--agw:foot--><nav class="agw agw-foot" aria-label="全站导航（页脚）"><a href="/">主页</a><a href="/blog/">博客</a><a href="/note/">笔记</a><a href="/wiki/">知识库</a></nav><!--/agw:foot-->
+
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+
+
+    <script id="__config" type="application/json">{"base": "../../..", "features": ["navigation.tabs", "navigation.sections", "navigation.top", "search.highlight", "search.share", "content.code.copy"], "search": "../../../assets/javascripts/workers/search.b8dbb3d2.min.js", "translations": {"clipboard.copied": "\u5df2\u590d\u5236", "clipboard.copy": "\u590d\u5236", "search.result.more.one": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.more.other": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 # \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.none": "\u6ca1\u6709\u627e\u5230\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.one": "\u627e\u5230 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.other": "# \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.placeholder": "\u952e\u5165\u4ee5\u5f00\u59cb\u641c\u7d22", "search.result.term.missing": "\u7f3a\u5c11", "select.version": "\u9009\u62e9\u5f53\u524d\u7248\u672c"}}</script>
+
+
+      <script src="../../../assets/javascripts/bundle.fe8b6f2b.min.js"></script>
+
+        <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+
+  </body>
+</html>
