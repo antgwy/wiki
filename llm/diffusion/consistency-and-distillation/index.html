@@ -1,0 +1,3273 @@
+
+<!doctype html>
+<html lang="zh" class="no-js">
+  <head>
+
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+
+        <meta name="description" content="一致性模型如何减少生成步数？">
+
+
+        <meta name="author" content="antgwy">
+
+
+        <link rel="canonical" href="https://antgwy.top/wiki/llm/diffusion/consistency-and-distillation/">
+
+
+        <link rel="prev" href="../flow-matching/">
+
+
+        <link rel="next" href="../../../diffusion/paper/guide/">
+
+
+      <link rel="icon" href="../../../img/favicon.ico">
+      <meta name="generator" content="mkdocs-1.6.0, mkdocs-material-9.5.30">
+
+
+
+
+
+        <title>Consistency 与扩散加速 - wtyang's wiki</title>
+
+
+
+
+
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.3cba04c6.min.css">
+
+
+        <link rel="stylesheet" href="../../../assets/stylesheets/palette.06af60db.min.css">
+
+
+
+
+
+
+
+
+
+
+
+
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Ubuntu:300,300i,400,400i,700,700i%7CUbuntu+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Ubuntu";--md-code-font:"Ubuntu Mono"}</style>
+
+
+
+      <link rel="stylesheet" href="/agw/nav.css?v=20261204c">
+
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+
+
+
+
+
+
+
+
+  <meta property="og:title" content="Consistency 与扩散加速 - wtyang's wiki">
+  <meta property="og:description" content="一致性模型如何减少生成步数？">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://antgwy.top/wiki/llm/diffusion/consistency-and-distillation/">
+
+
+  </head>
+
+
+
+
+
+
+
+
+
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+
+
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+
+
+        <a href="#consistency" class="md-skip">
+          跳转至
+        </a>
+
+    </div>
+    <div data-md-component="announce">
+
+    </div>
+
+
+  <!--agw:top--><nav class="agw" aria-label="全站导航"><a class="agw-brand" href="/">antgwy.top</a><a href="/">主页</a><a href="/blog/">博客</a><a href="/note/">笔记</a><a href="/wiki/" aria-current="true">知识库</a></nav>
+
+    <!--agw:up--><nav class="agw-up" aria-label="返回上一级"><a href="/wiki/">← 知识库首页</a></nav><!--/agw:up-->
+
+  <!--/agw:top-->
+
+
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="页眉">
+    <a href="../../.." title="wtyang&#39;s wiki" class="md-header__button md-logo" aria-label="wtyang's wiki" data-md-component="logo"><img src="../../../img/favicon.ico" alt="" width="24" height="24" style="width:24px;height:24px;max-width:2.4rem;max-height:2.4rem;object-fit:contain"></a>
+    <label class="md-header__button md-icon" for="__drawer">
+
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3V6m0 5h18v2H3v-2m0 5h18v2H3v-2Z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            wtyang's wiki
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+
+              Consistency 与扩散加速
+
+          </span>
+        </div>
+      </div>
+    </div>
+
+
+        <form class="md-header__option" data-md-component="palette">
+
+
+
+
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12 20 8.69Z"/></svg>
+      </label>
+
+
+
+
+
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12c0-2.42-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12 20 8.69Z"/></svg>
+      </label>
+
+
+</form>
+
+
+
+      <script>var media,input,key,value,palette=__md_get("__palette");if(palette&&palette.color){"(prefers-color-scheme)"===palette.color.media&&(media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']"),palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent"));for([key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+
+
+
+      <label class="md-header__button md-icon" for="__search">
+
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.516 6.516 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5Z"/></svg>
+      </label>
+      <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="搜索" placeholder="搜索" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.516 6.516 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5Z"/></svg>
+
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11h12Z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="查找">
+
+          <a href="javascript:void(0)" class="md-search__icon md-icon" title="分享" aria-label="分享" data-clipboard data-clipboard-text="" data-md-component="search-share" tabindex="-1">
+
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7 0-.24-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9a3 3 0 0 0-3 3 3 3 0 0 0 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.15c-.05.21-.08.43-.08.66 0 1.61 1.31 2.91 2.92 2.91 1.61 0 2.92-1.3 2.92-2.91A2.92 2.92 0 0 0 18 16.08Z"/></svg>
+          </a>
+
+        <button type="reset" class="md-search__icon md-icon" title="清空当前内容" aria-label="清空当前内容" tabindex="-1">
+
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12 19 6.41Z"/></svg>
+        </button>
+      </nav>
+
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            正在初始化搜索引擎
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+      <div class="md-header__source">
+        <a href="https://github.com/antgwy/wiki" title="前往仓库" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M439.55 236.05 244 40.45a28.87 28.87 0 0 0-40.81 0l-40.66 40.63 51.52 51.52c27.06-9.14 52.68 16.77 43.39 43.68l49.66 49.66c34.23-11.8 61.18 31 35.47 56.69-26.49 26.49-70.21-2.87-56-37.34L240.22 199v121.85c25.3 12.54 22.26 41.85 9.08 55a34.34 34.34 0 0 1-48.55 0c-17.57-17.6-11.07-46.91 11.25-56v-123c-20.8-8.51-24.6-30.74-18.64-45L142.57 101 8.45 235.14a28.86 28.86 0 0 0 0 40.81l195.61 195.6a28.86 28.86 0 0 0 40.8 0l194.69-194.69a28.86 28.86 0 0 0 0-40.81z"/></svg>
+  </div>
+  <div class="md-source__repository">
+    antgwy/wiki
+  </div>
+</a>
+      </div>
+
+  </nav>
+
+</header>
+
+
+    <div class="md-container" data-md-component="container">
+
+
+
+
+
+<nav aria-label="分类" class="md-tabs" data-md-component="tabs"><div class="md-grid"><ul class="md-tabs__list">
+<li class="md-tabs__item"><a class="md-tabs__link" href="/wiki/">Home</a></li>
+<li class="md-tabs__item"><a class="md-tabs__link" href="/wiki/cs-basics/">CS Basics</a></li>
+<li class="md-tabs__item"><a class="md-tabs__link" href="/wiki/cpp/">Coding Languages</a></li>
+<li class="md-tabs__item md-tabs__item--active"><a class="md-tabs__link" href="/wiki/llm/" aria-current="true">LLM</a></li>
+<li class="md-tabs__item"><a class="md-tabs__link" href="/wiki/ai-knowledge/">Investing</a></li>
+<li class="md-tabs__item"><a class="md-tabs__link" href="/wiki/options/">Options</a></li>
+<li class="md-tabs__item"><a class="md-tabs__link" href="/wiki/tools/mkdocs/">Tools</a></li>
+<li class="md-tabs__item"><a class="md-tabs__link" href="/wiki/misc/anime/">Misc</a></li>
+</ul></div></nav>
+
+
+
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+
+
+
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+
+
+
+
+
+
+<nav aria-label="导航栏" class="md-nav md-nav--primary md-nav--lifted" data-md-level="0">
+<label class="md-nav__title" for="__drawer">
+<a aria-label="wtyang's wiki" class="md-nav__button md-logo" data-md-component="logo" href="/wiki/" title="wtyang's wiki"><img src="../../../img/favicon.ico" alt="" width="24" height="24" style="width:24px;height:24px;max-width:2.4rem;max-height:2.4rem;object-fit:contain"></a>
+    wtyang's wiki
+  </label>
+<div class="md-nav__source">
+<a class="md-source" data-md-component="source" href="https://github.com/antgwy/wiki" title="前往仓库">
+<div class="md-source__icon md-icon">
+<svg viewbox="0 0 448 512" xmlns="http://www.w3.org/2000/svg"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M439.55 236.05 244 40.45a28.87 28.87 0 0 0-40.81 0l-40.66 40.63 51.52 51.52c27.06-9.14 52.68 16.77 43.39 43.68l49.66 49.66c34.23-11.8 61.18 31 35.47 56.69-26.49 26.49-70.21-2.87-56-37.34L240.22 199v121.85c25.3 12.54 22.26 41.85 9.08 55a34.34 34.34 0 0 1-48.55 0c-17.57-17.6-11.07-46.91 11.25-56v-123c-20.8-8.51-24.6-30.74-18.64-45L142.57 101 8.45 235.14a28.86 28.86 0 0 0 0 40.81l195.61 195.6a28.86 28.86 0 0 0 40.8 0l194.69-194.69a28.86 28.86 0 0 0 0-40.81z"></path></svg>
+</div>
+<div class="md-source__repository">
+    antgwy/wiki
+  </div>
+</a>
+</div>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/">
+<span class="md-ellipsis">
+    Home
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+<span class="md-ellipsis">
+    CS Basics
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_label" class="md-nav" data-md-level="1">
+<label class="md-nav__title" for="__nav_2">
+<span class="md-nav__icon md-icon"></span>
+            CS Basics
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2_2" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2_2" id="__nav_2_2_label" tabindex="0">
+<span class="md-ellipsis">
+    Operating System
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_2_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_2_2">
+<span class="md-nav__icon md-icon"></span>
+            Operating System
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/os/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/os/process-thread/">
+<span class="md-ellipsis">
+    进程与线程
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/os/virtual-memory/">
+<span class="md-ellipsis">
+    虚拟内存、分页与地址转换
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/os/concurrency/">
+<span class="md-ellipsis">
+    并发同步、条件等待与死锁
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/os/interview/">
+<span class="md-ellipsis">
+    面试题
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2_3" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2_3" id="__nav_2_3_label" tabindex="0">
+<span class="md-ellipsis">
+    Computer Network
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_3_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_2_3">
+<span class="md-nav__icon md-icon"></span>
+            Computer Network
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/network/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/network/basic/">
+<span class="md-ellipsis">
+    基础知识
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/network/tcp-reliability/">
+<span class="md-ellipsis">
+    TCP 可靠传输、窗口与拥塞控制
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/network/http-tls/">
+<span class="md-ellipsis">
+    HTTP 语义、缓存与 TLS 安全连接
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/network/interview/">
+<span class="md-ellipsis">
+    面试题
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2_4" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2_4" id="__nav_2_4_label" tabindex="0">
+<span class="md-ellipsis">
+    Machine Learning
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_4_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_2_4">
+<span class="md-nav__icon md-icon"></span>
+            Machine Learning
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/ML/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/ML/learning-framework/">
+<span class="md-ellipsis">
+    机器学习的问题、损失与优化
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/ML/generalization-evaluation/">
+<span class="md-ellipsis">
+    过拟合、数据切分与模型评估
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/ML/interview/">
+<span class="md-ellipsis">
+    面试题
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2_5" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2_5" id="__nav_2_5_label" tabindex="0">
+<span class="md-ellipsis">
+    Database &amp; Storage
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_5_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_2_5">
+<span class="md-nav__icon md-icon"></span>
+            Database &amp; Storage
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/sql-basics.html">
+<span class="md-ellipsis">
+    关系模型与 SQL 基础
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/index-btree.html">
+<span class="md-ellipsis">
+    索引与 B+ 树
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/transactions-mvcc.html">
+<span class="md-ellipsis">
+    事务、隔离级别与 MVCC
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/locks-concurrency.html">
+<span class="md-ellipsis">
+    锁与并发控制
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/wal-recovery.html">
+<span class="md-ellipsis">
+    WAL 与崩溃恢复
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/redis-cache.html">
+<span class="md-ellipsis">
+    Redis 与缓存一致性
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/interview.html">
+<span class="md-ellipsis">
+    数据库面试题速查
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2_6" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2_6" id="__nav_2_6_label" tabindex="0">
+<span class="md-ellipsis">
+    Data Structures &amp; Algorithms
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_6_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_2_6">
+<span class="md-nav__icon md-icon"></span>
+            Data Structures &amp; Algorithms
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/algorithms/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/algorithms/complexity-structures.html">
+<span class="md-ellipsis">
+    复杂度与基础结构（哈希表主干）
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/algorithms/trees-heaps.html">
+<span class="md-ellipsis">
+    树与堆
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/algorithms/sorting.html">
+<span class="md-ellipsis">
+    排序与选择
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/algorithms/dynamic-programming.html">
+<span class="md-ellipsis">
+    动态规划
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/algorithms/graphs-search.html">
+<span class="md-ellipsis">
+    图与搜索
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/algorithms/interview-patterns.html">
+<span class="md-ellipsis">
+    模式识别与高频题型（旗舰 · 速查）
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2_7" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2_7" id="__nav_2_7_label" tabindex="0">
+<span class="md-ellipsis">
+    System Design
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_7_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_2_7">
+<span class="md-nav__icon md-icon"></span>
+            System Design
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/system-design/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/system-design/cinema-booking/">
+<span class="md-ellipsis">
+    如何构建一个电影院购票系统（Optiver 一面）
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_3" type="checkbox"/>
+<label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+<span class="md-ellipsis">
+    Coding Languages
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_3_label" class="md-nav" data-md-level="1">
+<label class="md-nav__title" for="__nav_3">
+<span class="md-nav__icon md-icon"></span>
+            Coding Languages
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cpp/">
+<span class="md-ellipsis">
+    C++
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/java/">
+<span class="md-ellipsis">
+    Java
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input checked="" class="md-nav__toggle md-toggle" id="__nav_4" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+<span class="md-ellipsis">
+    LLM
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="true" aria-labelledby="__nav_4_label" class="md-nav" data-md-level="1">
+<label class="md-nav__title" for="__nav_4">
+<span class="md-nav__icon md-icon"></span>
+            LLM
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/">
+<span class="md-ellipsis">
+    AI 工程面试地图
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_4_3" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4_3" id="__nav_4_3_label" tabindex="">
+<span class="md-ellipsis">
+    Foundations
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_4_3_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_4_3">
+<span class="md-nav__icon md-icon"></span>
+            Foundations
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/">
+<span class="md-ellipsis">
+    索引
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/overview-and-taxonomy/">
+<span class="md-ellipsis">
+    概览与分类
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/tokenization-and-embeddings/">
+<span class="md-ellipsis">
+    分词与嵌入
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/attention/">
+<span class="md-ellipsis">
+    注意力机制
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/transformer-block/">
+<span class="md-ellipsis">
+    Transformer 模块
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/long-context-and-efficient-attention/">
+<span class="md-ellipsis">
+    长上下文与高效注意力
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/scaling-moe-and-model-families/">
+<span class="md-ellipsis">
+    缩放、MoE 与模型家族
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_4_4" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4_4" id="__nav_4_4_label" tabindex="">
+<span class="md-ellipsis">
+    Training &amp; Alignment
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_4_4_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_4_4">
+<span class="md-nav__icon md-icon"></span>
+            Training &amp; Alignment
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/training-and-alignment-algorithms/">
+<span class="md-ellipsis">
+    训练与对齐算法
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/fine-tuning/">
+<span class="md-ellipsis">
+    P9a 微调
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/on-policy-distillation/">
+<span class="md-ellipsis">
+    OPD 在策略知识蒸馏
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/opd-gkd/">
+<span class="md-ellipsis">
+    GKD
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/opd-minillm/">
+<span class="md-ellipsis">
+    MiniLLM
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/opd-distillm/">
+<span class="md-ellipsis">
+    DistiLLM
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/opd-opsd/">
+<span class="md-ellipsis">
+    OPSD
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/opd-sdpo/">
+<span class="md-ellipsis">
+    SDPO
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/opd-sdft/">
+<span class="md-ellipsis">
+    SDFT
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/opd-mopd/">
+<span class="md-ellipsis">
+    MOPD
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/opd-eopd/">
+<span class="md-ellipsis">
+    EOPD
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/opd-topk/">
+<span class="md-ellipsis">
+    Top-K OPD
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/opd-grpo-hybrid/">
+<span class="md-ellipsis">
+    OPD+GRPO / G-OPD
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/rl-infra/">
+<span class="md-ellipsis">
+    RL Infra 强化学习基础设施
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_4_5" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4_5" id="__nav_4_5_label" tabindex="">
+<span class="md-ellipsis">
+    Inference Systems
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_4_5_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_4_5">
+<span class="md-nav__icon md-icon"></span>
+            Inference Systems
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/decoding-and-sampling/">
+<span class="md-ellipsis">
+    解码与采样
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/kv-cache-and-prefill/">
+<span class="md-ellipsis">
+    KV 缓存与预填充
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/quantization/">
+<span class="md-ellipsis">
+    P7a 量化
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/prefix-caching/">
+<span class="md-ellipsis">
+    Prefix Caching 前缀缓存
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/decode-infra/">
+<span class="md-ellipsis">
+    Decode Infra 解码基础设施
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/kv-cache-infra/">
+<span class="md-ellipsis">
+    KV Cache Infra
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/speculative-decoding/">
+<span class="md-ellipsis">
+    推测解码
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/distributed-inference-parallelism/">
+<span class="md-ellipsis">
+    分布式推理并行
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/dspark/">
+<span class="md-ellipsis">
+    DSpark
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_4_6" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4_6" id="__nav_4_6_label" tabindex="">
+<span class="md-ellipsis">
+    Agents &amp; Applications
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_4_6_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_4_6">
+<span class="md-nav__icon md-icon"></span>
+            Agents &amp; Applications
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/rag/">
+<span class="md-ellipsis">
+    P11 检索增强生成
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_4_6_2" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4_6_2" id="__nav_4_6_2_label" tabindex="0">
+<span class="md-ellipsis">
+    P12 智能体
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_4_6_2_label" class="md-nav" data-md-level="3">
+<label class="md-nav__title" for="__nav_4_6_2">
+<span class="md-nav__icon md-icon"></span>
+            P12 智能体
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/agent/">
+<span class="md-ellipsis">
+    索引
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/agent/principles/">
+<span class="md-ellipsis">
+    决策闭环
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/agent/minimal-loop/">
+<span class="md-ellipsis">
+    最小循环与增量演进
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/agent/tool-schema/">
+<span class="md-ellipsis">
+    工具契约与函数调用
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/agent/mcp-integration/">
+<span class="md-ellipsis">
+    接入 MCP 工具
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/agent/tool-runtime/">
+<span class="md-ellipsis">
+    工具异常与恢复
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/agent/state-planning/">
+<span class="md-ellipsis">
+    状态、记忆与规划
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/agent/evaluation-safety/">
+<span class="md-ellipsis">
+    可观测性、评估与安全
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/agent/multi-agent/">
+<span class="md-ellipsis">
+    多智能体与架构选择
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/mcp/">
+<span class="md-ellipsis">
+    P13 模型上下文协议
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/harness-infra/">
+<span class="md-ellipsis">
+    Harness Infra
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_4_6_5" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4_6_5" id="__nav_4_6_5_label" tabindex="0">
+<span class="md-ellipsis">
+    场景排障
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_4_6_5_label" class="md-nav" data-md-level="3">
+<label class="md-nav__title" for="__nav_4_6_5">
+<span class="md-nav__icon md-icon"></span>
+            场景排障
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/scenarios/">
+<span class="md-ellipsis">
+    索引
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/scenarios/output-control-and-limits/">
+<span class="md-ellipsis">
+    输出控制与限制
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/scenarios/reliability-state-and-training/">
+<span class="md-ellipsis">
+    可靠性、状态与训练
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_4_7" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4_7" id="__nav_4_7_label" tabindex="">
+<span class="md-ellipsis">
+    Advanced Topics
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_4_7_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_4_7">
+<span class="md-nav__icon md-icon"></span>
+            Advanced Topics
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/frontier-models-and-topics/">
+<span class="md-ellipsis">
+    前沿模型与话题
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/">
+<span class="md-ellipsis">
+    LLM Systems &amp; Frontiers
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/rsi/">
+<span class="md-ellipsis">
+    RSI 递归自我改进
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/jev-system-one/">
+<span class="md-ellipsis">
+    Jev 与 System One
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/lrm/">
+<span class="md-ellipsis">
+    大型推理模型 LRM
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/rlm/">
+<span class="md-ellipsis">
+    递归语言模型 RLM
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/dlm/">
+<span class="md-ellipsis">
+    扩散语言模型 DLM
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/llm-watermarking/">
+<span class="md-ellipsis">
+    LLM 水印
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input checked="" class="md-nav__toggle md-toggle" id="__nav_4_8" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4_8" id="__nav_4_8_label" tabindex="">
+<span class="md-ellipsis">
+    Diffusion
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="true" aria-labelledby="__nav_4_8_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_4_8">
+<span class="md-nav__icon md-icon"></span>
+            Diffusion
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/generative-model-map/">
+<span class="md-ellipsis">
+    生成模型全景
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/probability-and-noise/">
+<span class="md-ellipsis">
+    概率分布与高斯噪声
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/forward-process-and-schedules/">
+<span class="md-ellipsis">
+    前向扩散与噪声调度
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/ddpm/">
+<span class="md-ellipsis">
+    DDPM：训练与反向采样
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/ddpm-from-scratch/">
+<span class="md-ellipsis">
+    从零实现最小 DDPM
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/elbo-and-training-objectives/">
+<span class="md-ellipsis">
+    ELBO 与扩散训练目标
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/prediction-parameterizations/">
+<span class="md-ellipsis">
+    ε、x₀、v 预测参数化
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/score-matching/">
+<span class="md-ellipsis">
+    Score Matching 与去噪分数匹配
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/sde-ode/">
+<span class="md-ellipsis">
+    SDE、Probability Flow ODE
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/samplers/">
+<span class="md-ellipsis">
+    DDPM、DDIM 与数值采样器
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/guidance-and-cfg/">
+<span class="md-ellipsis">
+    Classifier Guidance 与 CFG
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/vae-and-latent-space/">
+<span class="md-ellipsis">
+    VAE 与潜在空间
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/latent-diffusion-stack/">
+<span class="md-ellipsis">
+    LDM 与 Stable Diffusion 全栈
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/conditioning-and-cross-attention/">
+<span class="md-ellipsis">
+    条件编码与 Cross-Attention
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/dit/">
+<span class="md-ellipsis">
+    Diffusion Transformer
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/flow-matching/">
+<span class="md-ellipsis">
+    Flow Matching 与 Rectified Flow
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active">
+<input class="md-nav__toggle md-toggle" id="__toc" type="checkbox"/>
+<label class="md-nav__link md-nav__link--active" for="__toc">
+<span class="md-ellipsis">
+    Consistency 与扩散加速
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<a class="md-nav__link md-nav__link--active" href="/wiki/llm/diffusion/consistency-and-distillation/">
+<span class="md-ellipsis">
+    Consistency 与扩散加速
+  </span>
+</a>
+<nav aria-label="目录" class="md-nav md-nav--secondary">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#_1">
+<span class="md-ellipsis">
+      一、学习目标、问题与直觉
+    </span>
+</a>
+<nav aria-label="一、学习目标、问题与直觉" class="md-nav">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#11">
+<span class="md-ellipsis">
+      1.1 学习目标
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#12">
+<span class="md-ellipsis">
+      1.2 多步推理的成本账
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#13">
+<span class="md-ellipsis">
+      1.3 三条加速路线
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#14">
+<span class="md-ellipsis">
+      1.4 少步生成究竟牺牲了什么？
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#15">
+<span class="md-ellipsis">
+      1.5 放回生成模型的整体设计坐标
+    </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#consistency-models">
+<span class="md-ellipsis">
+      二、机制与公式（一）：Consistency Models
+    </span>
+</a>
+<nav aria-label="二、机制与公式（一）：Consistency Models" class="md-nav">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#21">
+<span class="md-ellipsis">
+      2.1 核心定义：同一条轨迹，共享同一个终点
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#22-skip-connection">
+<span class="md-ellipsis">
+      2.2 参数化：用 Skip Connection 强制满足边界条件
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#23-consistency-distillation">
+<span class="md-ellipsis">
+      2.3 Consistency Distillation：从扩散教师学习轨迹终点
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#24-consistency-training">
+<span class="md-ellipsis">
+      2.4 Consistency Training：不依赖预训练教师
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#25-cd-ct">
+<span class="md-ellipsis">
+      2.5 CD 与 CT 的本质区别
+    </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#_2">
+<span class="md-ellipsis">
+      三、机制与公式（二）：蒸馏路线
+    </span>
+</a>
+<nav aria-label="三、机制与公式（二）：蒸馏路线" class="md-nav">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#31-progressive-distillation">
+<span class="md-ellipsis">
+      3.1 Progressive Distillation：教师两步，学生一步
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#32-v-prediction">
+<span class="md-ellipsis">
+      3.2 为什么引入 v-prediction？
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#33-guided-distillation-cfg">
+<span class="md-ellipsis">
+      3.3 Guided Distillation：把 CFG 蒸进单路
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#34-dmd">
+<span class="md-ellipsis">
+      3.4 DMD：从轨迹匹配转向分布匹配
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#35">
+<span class="md-ellipsis">
+      3.5 教师依赖与能力边界
+    </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#lcmturbo">
+<span class="md-ellipsis">
+      四、机制与工程（三）：LCM、Turbo 与少步实践
+    </span>
+</a>
+<nav aria-label="四、机制与工程（三）：LCM、Turbo 与少步实践" class="md-nav">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#41-latent-consistency-models">
+<span class="md-ellipsis">
+      4.1 Latent Consistency Models：在潜在空间蒸馏一致性
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#42-cfg">
+<span class="md-ellipsis">
+      4.2 CFG 增强：将引导行为纳入蒸馏
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#43-sdxl-turbo">
+<span class="md-ellipsis">
+      4.3 SDXL-Turbo：对抗扩散蒸馏
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#44-14">
+<span class="md-ellipsis">
+      4.4 1–4 步生成的典型失效
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#45">
+<span class="md-ellipsis">
+      4.5 少步生成与采样器的交互
+    </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#_3">
+<span class="md-ellipsis">
+      五、数值算例
+    </span>
+</a>
+<nav aria-label="五、数值算例" class="md-nav">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#51-pf-ode">
+<span class="md-ellipsis">
+      5.1 一维 PF-ODE：不同时间点应映射到同一终点
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#52-nfe-50-cfg-4">
+<span class="md-ellipsis">
+      5.2 NFE 账本：教师 50 步 CFG 与学生 4 步
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#53-progressive-distillation1024-1">
+<span class="md-ellipsis">
+      5.3 Progressive Distillation：1024 步压缩到 1 步
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#54">
+<span class="md-ellipsis">
+      5.4 三个算例的统一结论
+    </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#_4">
+<span class="md-ellipsis">
+      六、代价、常见误解、自测与参考文献
+    </span>
+</a>
+<nav aria-label="六、代价、常见误解、自测与参考文献" class="md-nav">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#61">
+<span class="md-ellipsis">
+      6.1 少步生成的代价与工程权衡
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#62">
+<span class="md-ellipsis">
+      6.2 常见误解
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#63">
+<span class="md-ellipsis">
+      6.3 自测题（附答案要点）
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#64">
+<span class="md-ellipsis">
+      6.4 速记卡
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#65">
+<span class="md-ellipsis">
+      6.5 参考文献
+    </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/diffusion/paper/guide/">
+<span class="md-ellipsis">
+    论文导读
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/diffusion/code/">
+<span class="md-ellipsis">
+    代码实践
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+<span class="md-ellipsis">
+    Investing
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_label" class="md-nav" data-md-level="1">
+<label class="md-nav__title" for="__nav_5">
+<span class="md-nav__icon md-icon"></span>
+            Investing
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/">
+<span class="md-ellipsis">
+    概览
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5_2" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5_2" id="__nav_5_2_label" tabindex="0">
+<span class="md-ellipsis">
+    经典论文与理论
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_2_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_5_2">
+<span class="md-nav__icon md-icon"></span>
+            经典论文与理论
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/markowitz-capm.html">
+<span class="md-ellipsis">
+    均值方差配置与资产定价基线
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/prospect-ff3.html">
+<span class="md-ellipsis">
+    行为偏差和多因子解释
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5_3" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5_3" id="__nav_5_3_label" tabindex="0">
+<span class="md-ellipsis">
+    量化策略与回测
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_3_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_5_3">
+<span class="md-nav__icon md-icon"></span>
+            量化策略与回测
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/kaggle-momentum-review.html">
+<span class="md-ellipsis">
+    动量模型与安慰剂验收
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/quant-strategies-2020-2026.html">
+<span class="md-ellipsis">
+    现代策略和可复现证据
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/pyramid-v1.html">
+<span class="md-ellipsis">
+    建仓规则的预注册检验
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/gayed-lrs200.html">
+<span class="md-ellipsis">
+    均线轮动的成本与回测
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/defensive-legs.html">
+<span class="md-ellipsis">
+    防御资产选型与实证
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5_4" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5_4" id="__nav_5_4_label" tabindex="0">
+<span class="md-ellipsis">
+    趋势与行情分类
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_4_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_5_4">
+<span class="md-nav__icon md-icon"></span>
+            趋势与行情分类
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/dual-period-trend.html">
+<span class="md-ellipsis">
+    双周期趋势信号检验
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/regime-classification.html">
+<span class="md-ellipsis">
+    状态识别与样本外表现
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/trend-longshort-framework.html">
+<span class="md-ellipsis">
+    趋势多空规则和风控
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5_5" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5_5" id="__nav_5_5_label" tabindex="0">
+<span class="md-ellipsis">
+    行业研究
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_5_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_5_5">
+<span class="md-nav__icon md-icon"></span>
+            行业研究
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/abf-ccl-pcb.html">
+<span class="md-ellipsis">
+    供应链瓶颈与产业约束
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5_6" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5_6" id="__nav_5_6_label" tabindex="0">
+<span class="md-ellipsis">
+    宏观与市场
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_6_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_5_6">
+<span class="md-nav__icon md-icon"></span>
+            宏观与市场
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/fed-briefing-20261028.html">
+<span class="md-ellipsis">
+    政策事件与利率传导
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/midterm-sectors-2026.html">
+<span class="md-ellipsis">
+    选举情景与板块风险溢价
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/replicate-2018.html">
+<span class="md-ellipsis">
+    宏观路径类比与概率框架
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/spx-2026-12-10-selloff.html">
+<span class="md-ellipsis">
+    跨资产证据与市场回撤
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5_7" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5_7" id="__nav_5_7_label" tabindex="0">
+<span class="md-ellipsis">
+    个股研究
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_7_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_5_7">
+<span class="md-nav__icon md-icon"></span>
+            个股研究
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/intc-crash-case.html">
+<span class="md-ellipsis">
+    公司财报事件与跳空处置
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5_8" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5_8" id="__nav_5_8_label" tabindex="0">
+<span class="md-ellipsis">
+    投资体系
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_8_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_5_8">
+<span class="md-nav__icon md-icon"></span>
+            投资体系
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/value-investing-system.html">
+<span class="md-ellipsis">
+    估值、入场和组合流程
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/options/">
+<span class="md-ellipsis">
+    Options
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_7" type="checkbox"/>
+<label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+<span class="md-ellipsis">
+    Tools
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_7_label" class="md-nav" data-md-level="1">
+<label class="md-nav__title" for="__nav_7">
+<span class="md-nav__icon md-icon"></span>
+            Tools
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/tools/mkdocs/">
+<svg viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 2A10 10 0 0 0 2 12a10 10 0 0 0 10 10 10 10 0 0 0 10-10A10 10 0 0 0 12 2M7 9.5C7 8.7 7.7 8 8.5 8s1.5.7 1.5 1.5S9.3 11 8.5 11 7 10.3 7 9.5m5 7.73c-1.75 0-3.29-.73-4.19-1.81L9.23 14c.45.72 1.52 1.23 2.77 1.23s2.32-.51 2.77-1.23l1.42 1.42c-.9 1.08-2.44 1.81-4.19 1.81M15.5 11c-.8 0-1.5-.7-1.5-1.5S14.7 8 15.5 8s1.5.7 1.5 1.5-.7 1.5-1.5 1.5Z"></path></svg>
+<span class="md-ellipsis">
+    Mkdocs 使用
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_8" type="checkbox"/>
+<label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="0">
+<span class="md-ellipsis">
+    Misc
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_8_label" class="md-nav" data-md-level="1">
+<label class="md-nav__title" for="__nav_8">
+<span class="md-nav__icon md-icon"></span>
+            Misc
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/misc/anime/">
+<span class="md-ellipsis">
+    Anime
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/misc/game/">
+<span class="md-ellipsis">
+    Game
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/misc/interview/">
+<span class="md-ellipsis">
+    Interview
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/misc/music/">
+<span class="md-ellipsis">
+    Music
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+
+
+
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+
+
+<nav class="md-nav md-nav--secondary" aria-label="目录">
+
+
+
+
+
+
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+
+        <li class="md-nav__item">
+  <a href="#_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      一、学习目标、问题与直觉
+    </span>
+  </a>
+
+    <nav class="md-nav" aria-label="一、学习目标、问题与直觉">
+      <ul class="md-nav__list">
+
+          <li class="md-nav__item">
+  <a href="#11" class="md-nav__link">
+    <span class="md-ellipsis">
+      1.1 学习目标
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#12" class="md-nav__link">
+    <span class="md-ellipsis">
+      1.2 多步推理的成本账
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#13" class="md-nav__link">
+    <span class="md-ellipsis">
+      1.3 三条加速路线
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#14" class="md-nav__link">
+    <span class="md-ellipsis">
+      1.4 少步生成究竟牺牲了什么？
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#15" class="md-nav__link">
+    <span class="md-ellipsis">
+      1.5 放回生成模型的整体设计坐标
+    </span>
+  </a>
+
+</li>
+
+      </ul>
+    </nav>
+
+</li>
+
+        <li class="md-nav__item">
+  <a href="#consistency-models" class="md-nav__link">
+    <span class="md-ellipsis">
+      二、机制与公式（一）：Consistency Models
+    </span>
+  </a>
+
+    <nav class="md-nav" aria-label="二、机制与公式（一）：Consistency Models">
+      <ul class="md-nav__list">
+
+          <li class="md-nav__item">
+  <a href="#21" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.1 核心定义：同一条轨迹，共享同一个终点
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#22-skip-connection" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.2 参数化：用 Skip Connection 强制满足边界条件
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#23-consistency-distillation" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.3 Consistency Distillation：从扩散教师学习轨迹终点
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#24-consistency-training" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.4 Consistency Training：不依赖预训练教师
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#25-cd-ct" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.5 CD 与 CT 的本质区别
+    </span>
+  </a>
+
+</li>
+
+      </ul>
+    </nav>
+
+</li>
+
+        <li class="md-nav__item">
+  <a href="#_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      三、机制与公式（二）：蒸馏路线
+    </span>
+  </a>
+
+    <nav class="md-nav" aria-label="三、机制与公式（二）：蒸馏路线">
+      <ul class="md-nav__list">
+
+          <li class="md-nav__item">
+  <a href="#31-progressive-distillation" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.1 Progressive Distillation：教师两步，学生一步
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#32-v-prediction" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.2 为什么引入 v-prediction？
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#33-guided-distillation-cfg" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.3 Guided Distillation：把 CFG 蒸进单路
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#34-dmd" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.4 DMD：从轨迹匹配转向分布匹配
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#35" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.5 教师依赖与能力边界
+    </span>
+  </a>
+
+</li>
+
+      </ul>
+    </nav>
+
+</li>
+
+        <li class="md-nav__item">
+  <a href="#lcmturbo" class="md-nav__link">
+    <span class="md-ellipsis">
+      四、机制与工程（三）：LCM、Turbo 与少步实践
+    </span>
+  </a>
+
+    <nav class="md-nav" aria-label="四、机制与工程（三）：LCM、Turbo 与少步实践">
+      <ul class="md-nav__list">
+
+          <li class="md-nav__item">
+  <a href="#41-latent-consistency-models" class="md-nav__link">
+    <span class="md-ellipsis">
+      4.1 Latent Consistency Models：在潜在空间蒸馏一致性
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#42-cfg" class="md-nav__link">
+    <span class="md-ellipsis">
+      4.2 CFG 增强：将引导行为纳入蒸馏
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#43-sdxl-turbo" class="md-nav__link">
+    <span class="md-ellipsis">
+      4.3 SDXL-Turbo：对抗扩散蒸馏
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#44-14" class="md-nav__link">
+    <span class="md-ellipsis">
+      4.4 1–4 步生成的典型失效
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#45" class="md-nav__link">
+    <span class="md-ellipsis">
+      4.5 少步生成与采样器的交互
+    </span>
+  </a>
+
+</li>
+
+      </ul>
+    </nav>
+
+</li>
+
+        <li class="md-nav__item">
+  <a href="#_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      五、数值算例
+    </span>
+  </a>
+
+    <nav class="md-nav" aria-label="五、数值算例">
+      <ul class="md-nav__list">
+
+          <li class="md-nav__item">
+  <a href="#51-pf-ode" class="md-nav__link">
+    <span class="md-ellipsis">
+      5.1 一维 PF-ODE：不同时间点应映射到同一终点
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#52-nfe-50-cfg-4" class="md-nav__link">
+    <span class="md-ellipsis">
+      5.2 NFE 账本：教师 50 步 CFG 与学生 4 步
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#53-progressive-distillation1024-1" class="md-nav__link">
+    <span class="md-ellipsis">
+      5.3 Progressive Distillation：1024 步压缩到 1 步
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#54" class="md-nav__link">
+    <span class="md-ellipsis">
+      5.4 三个算例的统一结论
+    </span>
+  </a>
+
+</li>
+
+      </ul>
+    </nav>
+
+</li>
+
+        <li class="md-nav__item">
+  <a href="#_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      六、代价、常见误解、自测与参考文献
+    </span>
+  </a>
+
+    <nav class="md-nav" aria-label="六、代价、常见误解、自测与参考文献">
+      <ul class="md-nav__list">
+
+          <li class="md-nav__item">
+  <a href="#61" class="md-nav__link">
+    <span class="md-ellipsis">
+      6.1 少步生成的代价与工程权衡
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#62" class="md-nav__link">
+    <span class="md-ellipsis">
+      6.2 常见误解
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#63" class="md-nav__link">
+    <span class="md-ellipsis">
+      6.3 自测题（附答案要点）
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#64" class="md-nav__link">
+    <span class="md-ellipsis">
+      6.4 速记卡
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#65" class="md-nav__link">
+    <span class="md-ellipsis">
+      6.5 参考文献
+    </span>
+  </a>
+
+</li>
+
+      </ul>
+    </nav>
+
+</li>
+
+    </ul>
+
+</nav>
+                  </div>
+                </div>
+              </div>
+
+
+
+            <div class="md-content" data-md-component="content">
+              <article class="md-content__inner md-typeset">
+
+
+
+
+
+
+
+<p><a href="../">↑ 返回 Diffusion</a></p>
+<h1 id="consistency">Consistency 与扩散加速</h1>
+<p>课程阶段：L2 · Model Architectures</p>
+<p>前置知识：<a href="../flow-matching/">Flow Matching 与 Rectified Flow</a></p>
+<p>后续学习：<a href="../#l3-training-control-evaluation">路线图 L3 · Training, Control &amp; Evaluation</a></p>
+<p>核心问题：一致性模型如何减少生成步数？</p>
+<h2 id="_1">一、学习目标、问题与直觉</h2>
+<p>扩散模型的生成质量来自逐步修正：模型从高噪声状态出发，多次预测噪声、速度或其他目标，并通过采样器更新状态，最终得到图像。问题在于：训练时学会逐步生成，不代表推理时必须执行同样多的步骤。 如果能够用更少的模型调用完成从噪声到数据的映射，就有机会显著降低生成延迟。</p>
+<p>Consistency Model（一致性模型）与 Diffusion Distillation（扩散蒸馏）关注的核心问题是：能否把一条需要多步计算的生成轨迹，压缩为少数几次、甚至一次网络前向传播？</p>
+<h3 id="11">1.1 学习目标</h3>
+<p>完成本页后，应能够：</p>
+<p>解释扩散推理为什么昂贵，区分采样步数、模型前向次数（Number of Function Evaluations，NFE）和实际端到端延迟。</p>
+<p>区分三类加速路线：改进数值求解器、蒸馏多步教师模型、学习跨噪声水平的一致性映射。</p>
+<p>理解 Consistency Model 为什么能够直接从噪声状态预测生成结果，以及它与传统逐步去噪的区别。</p>
+<p>说明少步生成的主要代价，包括训练成本、质量与多样性权衡、条件控制能力和分布外泛化问题。</p>
+<p>能够针对实时图像生成、交互式编辑与高质量离线生成，选择合适的加速思路，而不是只比较采样步数。</p>
+<h3 id="12">1.2 多步推理的成本账</h3>
+<p>设一次生成需要执行 <span class="arithmatex">\(K\)</span> 次模型预测，每次预测的平均耗时为 <span class="arithmatex">\(C_{\mathrm{model}}\)</span>。在近似忽略其他开销的情况下：</p>
+<div class="arithmatex">\[
+T_{\mathrm{sampling}}\approx K\cdot C_{\mathrm{model}}
+\]</div>
+<p>性质：简化成本模型，不是严格的端到端耗时恒等式。</p>
+<p>实际生成还涉及文本编码、VAE 解码、调度器更新、数据搬运和框架调度等成本，因此更接近：</p>
+<div class="arithmatex">\[
+T_{\mathrm{total}}
+=
+T_{\mathrm{encode}}
++
+T_{\mathrm{sampling}}
++
+T_{\mathrm{decode}}
++
+T_{\mathrm{other}}
+\]</div>
+<p>这里的分项相加属于按执行阶段进行的成本记账；如果存在异步执行或计算重叠，则不能简单用独立阶段耗时相加预测墙钟时间。</p>
+<p>还要注意，采样步数不一定等于 NFE。例如，某些高阶求解器在一步内需要多次网络评估；Classifier-Free Guidance（CFG）在未做批处理合并时，通常还需要分别计算有条件与无条件预测。</p>
+<p>假设一个示意性系统原本执行 40 次网络预测，现在只需 4 次，并且每次预测成本相同，则模型预测部分的计算量近似下降到原来的十分之一。但整体延迟未必缩短十倍，因为固定开销并未同比减少。</p>
+<p>这说明加速必须同时回答两个问题：减少了多少次模型计算？减少这些计算后，生成结果是否仍然可靠？</p>
+<h3 id="13">1.3 三条加速路线</h3>
+<p>路线一：更好的数值求解器（Better Solver）</p>
+<p>保留原有模型与训练目标，改进反向轨迹的数值积分方法。例如使用更高阶的 ODE Solver、更合理的时间步分配或误差控制，以更少的 NFE 近似原有生成轨迹。</p>
+<p>直觉上，这是让同一个模型以更高效的方式行走。它主要改变推理算法，不要求模型重新学习生成映射。少步时的误差则取决于动力学、求解器和时间离散化方式。</p>
+<p>这部分的数值积分原理已属于 L1 采样器页面的职责。本页不重复推导 DDIM、Euler 或 DPM-Solver，而关注进一步压缩网络调用次数的方法。</p>
+<p>路线二：蒸馏学生模型（Diffusion Distillation）</p>
+<p>先让性能较好的多步教师模型生成参考轨迹或输出，再训练学生模型以更少的步骤模仿教师的生成行为。</p>
+<p>直觉上，教师需要经过多次修正才能到达目标，学生则学习跨越其中若干中间状态。Progressive Distillation 可以逐阶段减少所需采样步骤；其他蒸馏方法也可能直接学习少步映射。</p>
+<p>关键变化是将部分推理成本转移到训练阶段。 学生推理更快，但训练依赖教师计算与额外优化，而且不保证完整继承教师的细节表现、样本多样性或条件响应能力。</p>
+<ul>
+<li>
+<p>路线三：一致性与单步模型（Consistency / One-Step Generation）</p>
+</li>
+<li>
+<p>进一步的问题是：如果多个噪声状态位于同一条理想生成轨迹上，能否让模型把它们直接映射到相同的干净结果？</p>
+</li>
+</ul>
+<p>Consistency Model 的核心直觉就是学习这种跨时间的一致性。相比每次只预测当前状态的局部更新方向，它尝试学习一个能够直接指向轨迹终点的映射，因此可以进行单步生成，也可以通过多步调用改善结果。</p>
+<p>一致性模型既可以利用预训练教师进行蒸馏，也可以采用不依赖预训练教师的 Consistency Training。因而一致性建模与蒸馏不是互斥类别：前者描述所学习的映射及其约束，后者描述一种训练策略。</p>
+<h3 id="14">1.4 少步生成究竟牺牲了什么？</h3>
+<p>从优化角度看，多步推理允许模型反复纠正预测偏差；少步模型则必须在有限的前向传播中完成更多工作。</p>
+<p>由此产生几项重要权衡：</p>
+<ul>
+<li>
+<p>质量与细节： 较少的修正机会可能放大纹理、结构或高频细节误差，但不能据此断言所有少步模型的质量必然较差。</p>
+</li>
+<li>
+<p>多样性： 若蒸馏目标或训练分布覆盖不足，学生可能对教师的部分生成模式拟合不充分。</p>
+</li>
+<li>
+<p>可控性： 文本条件、CFG、局部编辑和结构控制需要与少步训练方式匹配，不能假定传统多步模型的控制参数可以直接复用。</p>
+</li>
+<li>
+<p>训练与部署成本： 推理计算量降低可能以更复杂的训练流程、更高的教师样本成本和额外模型维护为代价。</p>
+</li>
+<li>
+<p>性质：以上属于机制分析和常见经验风险，不是对所有模型成立的数学定理。 实际权衡必须在匹配分辨率、硬件、条件设置及评估预算的前提下验证。</p>
+</li>
+</ul>
+<h3 id="15">1.5 放回生成模型的整体设计坐标</h3>
+<p>最后要避免把技术路线误解为简单的代际替换。</p>
+<p>LDM 决定主要在哪个表示空间中生成；DiT 决定使用什么神经网络主干；Flow Matching 决定如何定义概率路径及学习速度场；Consistency 与蒸馏则主要关注如何学习高效的少步生成映射。它们作用于不同设计轴，可以组合使用。</p>
+<p>因此，本页的核心判断标准不是“单步是否比多步先进”，而是：在给定生成质量、条件控制和训练预算约束下，如何用更少的模型评估完成任务。</p>
+<h2 id="consistency-models">二、机制与公式（一）：Consistency Models</h2>
+<h3 id="21">2.1 核心定义：同一条轨迹，共享同一个终点</h3>
+<p>传统扩散模型通过多次调用去噪网络，沿反向采样轨迹逐步从噪声恢复数据。Consistency Models（CM，一致性模型）改变了学习目标：不再要求网络预测每一步该如何移动，而是直接预测当前状态所属轨迹的终点。</p>
+<p>考虑一条由 Probability Flow ODE（PF-ODE，概率流常微分方程）确定的轨迹：</p>
+<div class="arithmatex">\[
+\frac{\mathrm{d}x_t}{\mathrm{d}t}=v(x_t,t),
+\qquad t\in[\varepsilon,T]
+\]</div>
+<p>其中：</p>
+<ul>
+<li>
+<p><span class="arithmatex">\(x_t\)</span>：轨迹在时刻 <span class="arithmatex">\(t\)</span> 的状态。</p>
+</li>
+<li>
+<p><span class="arithmatex">\(v(x_t,t)\)</span>：PF-ODE 定义的确定性速度场。</p>
+</li>
+</ul>
+<p><span class="arithmatex">\(T\)</span>：最大噪声时刻。</p>
+<ul>
+<li>
+<p><span class="arithmatex">\(\varepsilon\)</span>：接近零的最小噪声时刻，满足 0 &lt; <span class="arithmatex">\(\varepsilon\)</span> &lt; <span class="arithmatex">\(T\)</span>，与表示标准高斯噪声的 <span class="arithmatex">\(\epsilon\)</span> 区分。</p>
+</li>
+<li>
+<p>定义： 对一条给定的 PF-ODE 轨迹，一致性函数将轨迹上任意时刻的状态映射到该轨迹在 <span class="arithmatex">\(\varepsilon\)</span> 时刻的终点：</p>
+</li>
+</ul>
+<div class="arithmatex">\[
+f(x_t,t)=x_{\varepsilon}
+\]</div>
+<p>为了突出其恢复干净数据的作用，通常将其简写为：</p>
+<div class="arithmatex">\[
+f(x_t,t)\approx x_0
+\]</div>
+<p>这里必须区分两种性质：</p>
+<ul>
+<li>
+<p>数学定义： 对指定的精确 PF-ODE 轨迹，<span class="arithmatex">\(f(x_t,t)\)</span>=<span class="arithmatex">\(x_\varepsilon\)</span> 是严格定义。</p>
+</li>
+<li>
+<p>数值近似： 当 <span class="arithmatex">\(\varepsilon\)</span> 足够小，且轨迹在零时刻具有相应极限时，才将 <span class="arithmatex">\(x_\varepsilon\)</span> 视为干净样本 <span class="arithmatex">\(x_0\)</span> 的近似。实际模型还存在函数拟合误差。</p>
+</li>
+</ul>
+<p>由此得到 Consistency Models 的核心约束：Self-consistency（自一致性）。</p>
+<p>对于同一条 PF-ODE 轨迹上的任意两个时刻 <span class="arithmatex">\(t\)</span> 和 <span class="arithmatex">\(s\)</span>：</p>
+<div class="arithmatex">\[
+f(x_t,t)=f(x_s,s)=x_{\varepsilon},
+\qquad s,t\in[\varepsilon,T]
+\]</div>
+<p>性质：数学恒等式（基于一致性函数的定义）。</p>
+<p>例如，同一条轨迹在高噪声、中噪声和低噪声位置对应不同状态，但理想一致性函数应返回相同结果。</p>
+<p>这不代表两个任意噪声样本都应映射到同一图像。自一致性约束只适用于同一条轨迹上的状态。</p>
+<p>还需要区分 PF-ODE 与前向随机扩散过程：两者在适当条件下可具有相同的时间边缘分布，但单条 SDE 随机路径并不等同于 PF-ODE 的确定性轨迹。因此，不能简单把任意两次加噪所得样本视为同轨迹点。</p>
+<h3 id="22-skip-connection">2.2 参数化：用 Skip Connection 强制满足边界条件</h3>
+<p>实际网络 <span class="arithmatex">\(f_\theta\)</span> 不可能直接存储所有 PF-ODE 轨迹，需要通过神经网络学习这一映射。</p>
+<p>一致性模型首先要求一个边界条件：</p>
+<div class="arithmatex">\[
+f_{\theta}(x,\varepsilon)=x
+\]</div>
+<ul>
+<li>
+<p>性质：模型设计约束。</p>
+</li>
+<li>
+<p>含义是：如果输入已经位于最小噪声时刻，模型就应该原样返回，而不是再次修改。</p>
+</li>
+</ul>
+<p>这为所有轨迹提供了明确的终点锚点。</p>
+<p>为保证边界条件不依赖训练结果，Consistency Models 采用如下参数化：</p>
+<div class="arithmatex">\[
+f_{\theta}(x,t)
+=
+c_{\mathrm{skip}}(t)x
++
+c_{\mathrm{out}}(t)F_{\theta}(x,t)
+\]</div>
+<p>其中：</p>
+<ul>
+<li>
+<p><span class="arithmatex">\(F_\theta(x,t)\)</span>：负责学习去噪映射的神经网络，可以使用 U-Net 等主干。</p>
+</li>
+<li>
+<p><span class="arithmatex">\(c_{\mathrm{skip}}(t)\)</span>：控制原始输入通过 Skip Connection 保留的比例。</p>
+</li>
+<li>
+<p><span class="arithmatex">\(c_{\mathrm{out}}(t)\)</span>：控制神经网络预测项的贡献。</p>
+</li>
+</ul>
+<p>要求两个时间系数满足：</p>
+<div class="arithmatex">\[
+c_{\mathrm{skip}}(\varepsilon)=1,
+\qquad
+c_{\mathrm{out}}(\varepsilon)=0
+\]</div>
+<p>代入参数化公式：</p>
+<div class="arithmatex">\[
+f_{\theta}(x,\varepsilon)
+=
+1\cdot x+0\cdot F_{\theta}(x,\varepsilon)
+=x
+\]</div>
+<p>性质：由参数化和边界条件直接得到的数学恒等式。</p>
+<p>这意味着无论网络参数如何变化，边界条件始终成立。</p>
+<p>这种设计有三个重要作用。</p>
+<p>第一，避免平凡解。如果只要求不同时刻的预测相同，那么恒定输出零向量也可能满足一致性损失。边界条件排除了这种全局恒零映射。</p>
+<p>第二，改善边界附近的学习稳定性。当 <span class="arithmatex">\(t\)</span> 接近 <span class="arithmatex">\(\varepsilon\)</span> 时，模型可以主要保留输入，不必强迫网络学习接近恒等的映射。</p>
+<p>第三，保持时间连续性。若系数函数与网络均足够光滑，这种参数化有助于在边界附近保持可微性。</p>
+<p>需要强调：满足边界条件并不自动保证全轨迹自一致性。前者由结构严格实现，后者仍然需要训练。</p>
+<p><span class="arithmatex">\(c_{\mathrm{skip}}\)</span> 与 <span class="arithmatex">\(c_{\mathrm{out}}\)</span> 的具体函数形式属于设计选择，并不存在对所有噪声调度都通用的唯一配置。</p>
+<h3 id="23-consistency-distillation">2.3 Consistency Distillation：从扩散教师学习轨迹终点</h3>
+<p>Consistency Distillation（CD，一致性蒸馏）使用一个已经训练好的扩散模型作为 Teacher，由它提供近似 PF-ODE 轨迹。</p>
+<p>将时间区间离散为：</p>
+<div class="arithmatex">\[
+\varepsilon=t_1&lt;t_2&lt;\cdots&lt;t_N=T
+\]</div>
+<p>首先取一个数据样本 <span class="arithmatex">\(x_0\)</span>，生成较高噪声时刻的输入。</p>
+<p>在原始 Consistency Models 使用的 Gaussian VE 扰动形式下：</p>
+<div class="arithmatex">\[
+x_{t_{n+1}}
+=
+x_0+t_{n+1}\epsilon,
+\qquad
+\epsilon\sim\mathcal{N}(0,I)
+\]</div>
+<p>随后利用教师的 Score Network 和数值 ODE Solver，从 <span class="arithmatex">\(t_{n+1}\)</span> 向较低噪声时刻 <span class="arithmatex">\(t_n\)</span> 移动一步：</p>
+<div class="arithmatex">\[
+\hat{x}_{t_n}^{\phi}
+=
+x_{t_{n+1}}
++
+(t_n-t_{n+1})
+\Phi_{\phi}(x_{t_{n+1}},t_{n+1})
+\]</div>
+<p>其中 <span class="arithmatex">\(\Phi_\phi\)</span> 表示教师所定义速度场的数值求解器更新方向。该表达式是数值近似，不是精确轨迹恒等式。</p>
+<p>于是得到两个近似相邻的同轨迹状态：</p>
+<ul>
+<li>
+<p>高噪声状态：<span class="arithmatex">\(x_{t_{n+1}}\)</span>。</p>
+</li>
+<li>
+<p>教师推进后的低噪声状态：<span class="arithmatex">\(\hat{x}_{t_n}^\phi\)</span>。</p>
+</li>
+</ul>
+<p>根据自一致性原则，两者经过一致性模型后应预测相同终点。</p>
+<p>因此，CD 的训练损失写为：</p>
+<div class="arithmatex">\[
+\mathcal{L}_{\mathrm{CD}}
+=
+\mathbb{E}\left[
+\lambda(t_n)
+d\left(
+f_{\theta}(x_{t_{n+1}},t_{n+1}),
+f_{\theta^-}(\hat{x}_{t_n}^{\phi},t_n)
+\right)
+\right]
+\]</div>
+<p>其中：</p>
+<ul>
+<li>
+<p><span class="arithmatex">\(d(a,b)\)</span>：输出距离，可采用 L1、L2 或 LPIPS 等。</p>
+</li>
+<li>
+<p><span class="arithmatex">\(\lambda(t_n)\)</span>：不同时间区间的损失权重。</p>
+</li>
+<li>
+<p><span class="arithmatex">\(\theta\)</span>：在线模型参数。</p>
+</li>
+<li>
+<p><span class="arithmatex">\(\theta^-\)</span>：目标模型参数，通常采用 Exponential Moving Average（EMA）维护，并在目标分支停止梯度传播。</p>
+</li>
+<li>
+<p>性质：优化目标，而非保证成立的数学恒等式。</p>
+</li>
+</ul>
+<p>直观上，教师告诉学生“这两个状态应属于同一条轨迹”，学生则学习让它们直接指向相同终点。</p>
+<p>随着相邻区间的一致性逐渐建立，边界处的正确映射可以向更高噪声时刻传播。</p>
+<p>但 CD 的精度受到教师 Score 误差、ODE Solver 离散误差和学生拟合能力的共同影响。训练损失较低并不保证学生一定恢复真实数据。</p>
+<h3 id="24-consistency-training">2.4 Consistency Training：不依赖预训练教师</h3>
+<p>Consistency Training（CT，一致性训练）尝试直接利用真实数据训练一致性模型，无须预先准备扩散 Teacher。</p>
+<p>其核心做法是在原始论文的 Gaussian VE 扰动设定下，对同一个 <span class="arithmatex">\(x_0\)</span> 使用同一份高斯噪声 <span class="arithmatex">\(\epsilon\)</span>，构造两个不同噪声水平的样本：</p>
+<div class="arithmatex">\[
+x_{t_n}=x_0+t_n\epsilon
+\]</div>
+<div class="arithmatex">\[
+x_{t_{n+1}}=x_0+t_{n+1}\epsilon
+\]</div>
+<p>然后直接最小化两个预测之间的差异：</p>
+<div class="arithmatex">\[
+\mathcal{L}_{\mathrm{CT}}
+=
+\mathbb{E}\left[
+\lambda(t_n)
+d\left(
+f_{\theta}(x_0+t_{n+1}\epsilon,t_{n+1}),
+f_{\theta^-}(x_0+t_n\epsilon,t_n)
+\right)
+\right]
+\]</div>
+<p>这里有一个容易混淆的数学细节：</p>
+<p>共享同一份噪声不意味着这两个样本严格位于同一条 PF-ODE 轨迹上。</p>
+<p>它们是由同一数据样本构造的耦合噪声对，而不是教师 ODE Solver 计算出的精确相邻轨迹点。</p>
+<p>CT 的合理性来自更严格的理论关系：在原始论文指定的 VE 扩散、精确 Score、Euler 求解器及光滑性等假设下，当最大离散时间间隔 <span class="arithmatex">\(\Delta_t\)</span> 趋于零时，CT 与 CD 的目标满足渐近关系：</p>
+<div class="arithmatex">\[
+\mathcal{L}_{\mathrm{CD}}
+=
+\mathcal{L}_{\mathrm{CT}}
++
+o(\Delta_t)
+\]</div>
+<p>性质：特定假设下的渐近等价，不是有限步数下的严格相等。</p>
+<p>因此，CT 可以不借助预训练扩散模型训练，但通常需要更谨慎地处理时间离散、目标网络更新和训练稳定性。</p>
+<h3 id="25-cd-ct">2.5 CD 与 CT 的本质区别</h3>
+<ul>
+<li>
+<p>CD：教师引导。 通过预训练扩散模型构造近似同轨迹样本对，将教师已有的生成能力压缩到少步映射中。优点是有明确的教师轨迹指导；代价是需要教师模型，并可能继承其误差。</p>
+</li>
+<li>
+<p>CT：直接学习。 从数据和噪声扰动构造训练对，不依赖预训练扩散教师。优点是训练路径独立；挑战是目标近似、优化稳定性和有限训练预算下的生成质量。</p>
+</li>
+<li>
+<p>两者的最终目标相同：学习一个满足边界约束、尽可能保持 PF-ODE 轨迹自一致性的函数。</p>
+</li>
+</ul>
+<p>训练完成后，从最大噪声状态出发，一次调用 <span class="arithmatex">\(f_\theta(x_T,T)\)</span> 就能预测接近数据分布的样本。这是 Consistency Models 能实现单步生成的机制基础，而不是简单地把传统扩散采样器的步数设为一。</p>
+<p>实际模型也可以进行多次预测与重新加噪，以计算量换取生成质量，但并不因此自动等价于原始多步扩散采样。</p>
+<p>最后，从课程架构看，Consistency Models 定义的是跨时间状态到轨迹终点的学习约束。它可以在像素空间或 LDM 的潜在空间 <span class="arithmatex">\(z\)</span> 中实现，主干可以采用 U-Net 或 DiT；与 Flow Matching 所讨论的概率路径及速度学习目标也不是简单的互斥代际关系。</p>
+<p>核心结论：一致性模型通过学习“任意轨迹位置到共同终点”的映射，将多次数值积分所完成的工作压缩为一次或少数几次网络预测；其代价是必须用训练过程近似原本由连续动力系统描述的映射关系。</p>
+<h2 id="_2">三、机制与公式（二）：蒸馏路线</h2>
+<p>蒸馏（Distillation）的核心思想是：让计算能力较弱或推理步数较少的学生模型，学习一个高成本教师模型已经建立的生成行为。</p>
+<p>与直接更换 Scheduler 不同，蒸馏会更新模型参数，把原本需要多次网络评估才能完成的计算压缩进学生网络。主要有三条路线：</p>
+<p>Progressive Distillation：匹配教师的多步采样轨迹，逐轮减少采样步数。</p>
+<p>Guided Distillation：将 Classifier-Free Guidance（CFG）的双路预测合并为单路预测。</p>
+<p>Distribution Matching Distillation（DMD）：不强制逐点复现教师轨迹，而是让学生生成分布逼近目标分布。</p>
+<p>三者优化的对象不同，能够组合使用，但都需要权衡教师依赖、训练成本和生成能力。</p>
+<h3 id="31-progressive-distillation">3.1 Progressive Distillation：教师两步，学生一步</h3>
+<p>Progressive Distillation for Fast Sampling of Diffusion Models 提出了逐级减半采样步数的方法。</p>
+<p>设教师使用确定性 DDIM 采样器，学生需要从时刻 <span class="arithmatex">\(t\)</span> 直接更新至 <span class="arithmatex">\(s\)</span>，而教师在两者之间额外经过 <span class="arithmatex">\(u\)</span>，其中 <span class="arithmatex">\(s\)</span> &lt; <span class="arithmatex">\(u\)</span> &lt; <span class="arithmatex">\(t\)</span>。</p>
+<p>教师执行两步：</p>
+<div class="arithmatex">\[
+z_u^{T}=F_{\phi}(z_t,t\rightarrow u)
+\]</div>
+<div class="arithmatex">\[
+z_s^{T}=F_{\phi}(z_u^{T},u\rightarrow s)
+\]</div>
+<p>其中 <span class="arithmatex">\(F_\phi\)</span> 表示教师的一次确定性 DDIM 更新，<span class="arithmatex">\(z_s^T\)</span> 是教师两步后的目标状态。</p>
+<p>学生只执行一步：</p>
+<div class="arithmatex">\[
+z_s^{S}=F_{\theta}(z_t,t\rightarrow s)
+\]</div>
+<p>训练目标是使学生一步的终点逼近教师两步的终点，而不是简单地要求学生输出原始干净数据 <span class="arithmatex">\(x_0\)</span>。</p>
+<p>对于 VP（Variance Preserving）噪声参数化，定义：</p>
+<div class="arithmatex">\[
+a_t=\sqrt{\bar{\alpha}_t},\qquad
+b_t=\sqrt{1-\bar{\alpha}_t}
+\]</div>
+<div class="arithmatex">\[
+z_t=a_tz_0+b_t\epsilon,
+\qquad \epsilon\sim\mathcal{N}(0,I)
+\]</div>
+<p>DDIM 确定性更新可以写为：</p>
+<div class="arithmatex">\[
+z_s^{S}
+=
+a_s\hat z_{0,\theta}(z_t,t)
++
+\frac{b_s}{b_t}
+\left(z_t-a_t\hat z_{0,\theta}(z_t,t)\right)
+\]</div>
+<p>要求学生终点等于教师终点，反解得到学生应学习的目标：</p>
+<div class="arithmatex">\[
+\tilde z_0=
+\frac{
+z_s^{T}-(b_s/b_t)z_t
+}{
+a_s-(b_s/b_t)a_t
+}
+\]</div>
+<p>性质：假设下的代数恒等式。 在确定性 DDIM 参数化、<span class="arithmatex">\(b_t\)</span> &gt; 0 且分母非零时，该目标通过代数反解得到。学生能否准确预测它，则属于函数拟合问题。</p>
+<p>使用加权回归训练学生：</p>
+<div class="arithmatex">\[
+\mathcal{L}_{\mathrm{PD}}
+=
+\mathbb{E}_{z_t,t}
+\left[
+w(t)
+\left\|
+\hat z_{0,\theta}(z_t,t)-\tilde z_0
+\right\|_2^2
+\right]
+\]</div>
+<p>训练完成后，将学生升级为下一轮教师，继续进行：</p>
+<p><span class="arithmatex">\(N\)</span> → N/2 → N/4 → N/8 → ...</p>
+<ul>
+<li>
+<p>性质：训练策略与经验结论。 每轮目标是将采样步数减半，不保证最终生成误差也减半，更不保证任意步数下都保持原模型质量。</p>
+</li>
+<li>
+<p>这里还存在一个重要限制：两次随机 DDPM 更新所形成的条件分布，通常不能由同一参数族中的单次高斯更新精确表示。因此，上述单步匹配的代数构造主要针对确定性采样路径，不能直接视为随机采样的严格等价压缩。</p>
+</li>
+</ul>
+<h3 id="32-v-prediction">3.2 为什么引入 v-prediction？</h3>
+<p>当 Progressive Distillation 将采样压缩到极少步时，相邻时间点之间的跨度显著增大，模型需要在不同噪声强度下保持稳定。</p>
+<p>这也解释了 L1 扩散参数化中 v-prediction 的工程价值。</p>
+<p>对于上述 VP 参数化，定义：</p>
+<div class="arithmatex">\[
+v_t=a_t\epsilon-b_tz_0
+\]</div>
+<p>它可以理解为在信号与噪声构成的二维参数化空间中，沿噪声角度变化的速度。</p>
+<p>由 <span class="arithmatex">\(z_t\)</span> 和 <span class="arithmatex">\(v_t\)</span> 可以恢复干净样本与噪声：</p>
+<div class="arithmatex">\[
+z_0=a_tz_t-b_tv_t
+\]</div>
+<div class="arithmatex">\[
+\epsilon=b_tz_t+a_tv_t
+\]</div>
+<p>性质：数学恒等式。 以上关系依赖 <span class="arithmatex">\(a_t^2\)</span>+<span class="arithmatex">\(b_t^2\)</span>=1，并非模型学习得到的近似。</p>
+<p>在某些边界噪声强度下，直接从 <span class="arithmatex">\(\epsilon\)</span> 或 <span class="arithmatex">\(z_0\)</span> 预测转换另一变量需要除以接近零的系数，可能放大数值误差。v-prediction 提供了一种更对称的参数化，使变量转换不必依赖这种不稳定除法。</p>
+<p>性质：经验结论。 v-prediction 有助于少步蒸馏的训练稳定性，但不能保证所有模型、损失权重与噪声调度下都优于 <span class="arithmatex">\(\epsilon\)</span>-prediction。</p>
+<p>还需注意，这里的 <span class="arithmatex">\(v_t\)</span> 是 VP 扩散中的角度速度参数化，不应直接等同于 Flow Matching 中相对于其时间变量定义的速度场。</p>
+<h3 id="33-guided-distillation-cfg">3.3 Guided Distillation：把 CFG 蒸进单路</h3>
+<p>标准 CFG 推理需要分别评估有条件预测和无条件预测：</p>
+<div class="arithmatex">\[
+\epsilon_{\mathrm{cfg}}
+=
+\epsilon_\phi(z_t,t,\varnothing)
++
+g\left[
+\epsilon_\phi(z_t,t,c)
+-
+\epsilon_\phi(z_t,t,\varnothing)
+\right]
+\]</div>
+<p>其中 <span class="arithmatex">\(g\)</span> 为 Guidance Scale，<span class="arithmatex">\(\varnothing\)</span> 表示无条件输入。</p>
+<p>每个采样步通常需要两次网络评估，即约 2 NFE。如果将组合后的结果直接作为学生的监督目标：</p>
+<div class="arithmatex">\[
+\mathcal{L}_{\mathrm{guide}}
+=
+\mathbb{E}_{z_t,t,c,g}
+\left[
+w(t)
+\left\|
+\epsilon_\theta(z_t,t,c,g)
+-
+\operatorname{sg}
+\left(\epsilon_{\mathrm{cfg}}\right)
+\right\|_2^2
+\right]
+\]</div>
+<p>其中 sg 表示 Stop Gradient，即教师输出不参与反向传播。</p>
+<p>学生便可在一次网络前向计算中近似产生原来双路 CFG 的组合结果。</p>
+<p>On Distillation of Guided Diffusion Models 采用两阶段方案：先蒸馏 CFG 组合预测，再进行 Progressive Distillation。</p>
+<p>性质：计算量分析。 在固定采样步数、相近网络结构且标准 CFG 每步评估两路的条件下，单路学生可将去噪 NFE 从 2N 降至 <span class="arithmatex">\(N\)</span>，理论上减少一半。实际延迟收益还受批处理、显存带宽、模型规模及其他流水线开销影响。</p>
+<p>如果将 <span class="arithmatex">\(g\)</span> 作为学生输入，并在训练中覆盖多个 Guidance Scale，学生还能学习一定范围内的可调引导。但这不代表能够无损外推至任意引导强度。</p>
+<h3 id="34-dmd">3.4 DMD：从轨迹匹配转向分布匹配</h3>
+<p>前两种方法主要关注教师在特定输入下应该输出什么。</p>
+<p>Distribution Matching Distillation（DMD） 则进一步提出：学生不一定需要复现教师的每条采样轨迹，只要最终生成分布足够接近目标分布即可。</p>
+<p>设学生生成器为 <span class="arithmatex">\(G_\theta\)</span>，输出分布为 <span class="arithmatex">\(p_{\mathrm{fake}}\)</span>，教师所近似的目标数据分布为 <span class="arithmatex">\(p_{\mathrm{real}}\)</span>。</p>
+<p>DMD 考虑从学生分布到目标分布的 KL 散度：</p>
+<div class="arithmatex">\[
+D_{\mathrm{KL}}(p_{\mathrm{fake}}\|p_{\mathrm{real}})
+=
+\mathbb{E}_{x\sim p_{\mathrm{fake}}}
+\left[
+\log
+\frac{p_{\mathrm{fake}}(x)}
+{p_{\mathrm{real}}(x)}
+\right]
+\]</div>
+<p>在分布具有适当密度、支持集和可微性条件时，生成器参数梯度可表达为 Score 差的形式：</p>
+<div class="arithmatex">\[
+\nabla_\theta D_{\mathrm{KL}}
+=
+\mathbb{E}
+\left[
+\left(
+s_{\mathrm{fake}}(x)
+-
+s_{\mathrm{real}}(x)
+\right)^{\mathsf T}
+\frac{\partial G_\theta}{\partial\theta}
+\right]
+\]</div>
+<p>其中：</p>
+<div class="arithmatex">\[
+s_{\mathrm{real}}(x)=\nabla_x\log p_{\mathrm{real}}(x)
+\]</div>
+<div class="arithmatex">\[
+s_{\mathrm{fake}}(x)=\nabla_x\log p_{\mathrm{fake}}(x)
+\]</div>
+<p>性质：假设下的梯度恒等式。 直接求取两种分布的精确 Score 通常不可行，因此实际 DMD 需要进行数值近似。</p>
+<p>具体方法是对生成样本加入不同强度的高斯噪声，使用两个扩散去噪网络估计扰动分布的 Score：</p>
+<ul>
+<li>
+<p>real score：由冻结的预训练扩散教师估计。</p>
+</li>
+<li>
+<p>fake score：由另一个持续更新的扩散网络估计，使其跟踪学生当前的生成分布。</p>
+</li>
+</ul>
+<p>采用噪声扰动和时间权重后，实际梯度具有以下骨架：</p>
+<div class="arithmatex">\[
+\nabla_\theta\mathcal{L}_{\mathrm{DMD}}
+\approx
+\mathbb{E}_{t,x_t}
+\left[
+w(t)a_t
+\left(
+s_{\mathrm{fake}}(x_t,t)
+-
+s_{\mathrm{real}}(x_t,t)
+\right)^{\mathsf T}
+\frac{\partial G_\theta}{\partial\theta}
+\right]
+\]</div>
+<p>性质：数值近似。 该表达式依赖扩散网络估计的 Score、噪声时间采样及梯度权重，不能理解为直接精确计算原始数据分布之间的 KL。</p>
+<p>直觉上，real score 将学生输出推向目标分布的高密度区域，fake score 则帮助抵消只追求高密度区域所造成的分布收缩。</p>
+<p>不过，Score 差并不能自动避免 Mode Collapse。原始 DMD 还加入基于教师生成的噪声—图像配对数据的回归损失，以约束整体结构并改善模式覆盖。</p>
+<h3 id="35">3.5 教师依赖与能力边界</h3>
+<p>Progressive Distillation 依赖教师的确定性采样轨迹，训练中反复执行教师更新；Guided Distillation 依赖条件和无条件双路教师预测；原始 DMD 依赖固定教师、动态训练的 Fake Score 网络，以及辅助配对数据。</p>
+<p>因此，少步推理并不意味着低成本训练。</p>
+<ul>
+<li>
+<p>从能力角度看，三者还有不同风险：轨迹蒸馏可能积累教师的近似误差，CFG 蒸馏可能限制引导强度的泛化，分布匹配可能出现模式遗漏或削弱输入噪声与生成结果之间的逐点对应关系。</p>
+</li>
+<li>
+<p>性质：经验性工程权衡。 这些风险是否实际发生，应通过相同数据集、条件分布和评估预算下的实验确认，而不能仅凭 NFE 判断。</p>
+</li>
+</ul>
+<p>最后，蒸馏与 LDM、DiT、Flow Matching 并不是互斥的模型代际。LDM 决定生成所在空间，DiT 决定网络主干，Flow Matching 决定概率路径和训练目标；蒸馏则作用于已训练模型的行为压缩。它们可以共同组成一个潜在空间、Transformer 主干、流匹配训练且支持少步推理的生成系统。</p>
+<h2 id="lcmturbo">四、机制与工程（三）：LCM、Turbo 与少步实践</h2>
+<p>少步生成的核心并不是简单地把传统扩散采样器的迭代次数从 50 步降到 4 步，而是让模型在训练阶段学会跨越更大的时间区间，减少对密集数值积分的依赖。</p>
+<p>典型路线包括 Latent Consistency Models（LCM）与 SDXL-Turbo。两者都能实现 1–4 步生成，但训练信号、模型行为和采样器要求不同。</p>
+<h3 id="41-latent-consistency-models">4.1 Latent Consistency Models：在潜在空间蒸馏一致性</h3>
+<p>LCM 将 Consistency Models 的思想应用到 Latent Diffusion Model（LDM）的潜在空间。</p>
+<p>常规 LDM 需要通过多次去噪更新，从高噪声潜在变量 <span class="arithmatex">\(z_T\)</span> 逐步恢复干净潜在变量 <span class="arithmatex">\(z_0\)</span>。LCM 则训练一个一致性函数 <span class="arithmatex">\(f_\theta\)</span>，使同一条生成轨迹上不同时间点的状态能够映射到近似相同的轨迹终点。</p>
+<p>可以写为：</p>
+<div class="arithmatex">\[
+f_\theta(z_t,t,c,w)
+\approx
+f_\theta(z_s,s,c,w),
+\qquad t&gt;s
+\]</div>
+<p>其中：</p>
+<p><span class="arithmatex">\(z_t\)</span>、<span class="arithmatex">\(z_s\)</span>：同一条教师轨迹上不同时间点的潜在状态。</p>
+<p><span class="arithmatex">\(c\)</span>：文本等条件信息，可由提示词 <span class="arithmatex">\(\tau\)</span> 编码得到。</p>
+<p><span class="arithmatex">\(w\)</span>：构造教师引导轨迹时使用的 CFG 强度。</p>
+<ul>
+<li>
+<p><span class="arithmatex">\(f_\theta\)</span>：学生一致性模型，预测对应的低噪声端点。</p>
+</li>
+<li>
+<p>性质：训练目标下的近似一致性，不是任意两个潜在变量之间的数学恒等式。</p>
+</li>
+<li>
+<p>这里的关键是：不同时间点必须属于同一条由指定条件和引导强度决定的轨迹。不能把任意两个 <span class="arithmatex">\(z_t\)</span> 输入模型，就要求输出完全相同。</p>
+</li>
+</ul>
+<p>LCM 的训练通常包含以下过程：</p>
+<ul>
+<li>
+<p>潜在空间建模：利用预训练 VAE 编码图像，在潜在空间构造带噪状态。</p>
+</li>
+<li>
+<p>教师轨迹构造：使用预训练扩散模型及数值求解器，沿带有 CFG 的 Probability Flow ODE（PF-ODE）计算相邻状态。</p>
+</li>
+<li>
+<p>一致性蒸馏：约束学生对轨迹上不同状态预测近似相同的低噪声端点。</p>
+</li>
+<li>
+<p>少步采样：推理时用学生模型直接进行大跨度更新，不再完整重放教师的多步轨迹。</p>
+</li>
+</ul>
+<p>这也是 LCM 区别于直接减少 DDIM 采样步数的地方：前者改变模型学习到的映射能力，后者主要改变原模型的数值离散方式。</p>
+<p>原始 LCM 论文展示了 2–4 步生成高质量图像的能力，但这是特定训练配置下的实验结果，不意味着所有 LDM 都能直接达到相同效果。</p>
+<h3 id="42-cfg">4.2 CFG 增强：将引导行为纳入蒸馏</h3>
+<p>传统 Classifier-Free Guidance（CFG）通过组合无条件预测和有条件预测，提高生成结果与文本的匹配程度。</p>
+<p>以噪声预测形式表示：</p>
+<div class="arithmatex">\[
+\hat{\epsilon}_{\mathrm{CFG}}
+=
+\epsilon_\theta(z_t,t,\varnothing)
++
+w\left[
+\epsilon_\theta(z_t,t,c)
+-
+\epsilon_\theta(z_t,t,\varnothing)
+\right]
+\]</div>
+<p>其中 <span class="arithmatex">\(w\)</span> 是引导强度，<span class="arithmatex">\(w\)</span>=1 对应直接使用有条件预测。</p>
+<p>性质：给定 CFG 定义下的代数组合恒等式，而不是对真实噪声或真实条件分布的精确求解。</p>
+<p>LCM 在蒸馏时使用 CFG 增强的教师动力学，使学生学习经过条件引导的轨迹映射。部分实现还将引导强度作为模型输入，让学生适应不同的引导设置。</p>
+<p>因此，必须区分两件事：</p>
+<ul>
+<li>
+<p>训练期间的 CFG 增强：用于定义教师轨迹，属于蒸馏监督信号。</p>
+</li>
+<li>
+<p>推理期间的 CFG：是否额外组合条件与无条件预测，取决于具体模型和推理管线。</p>
+</li>
+</ul>
+<p>二者不能直接等同。</p>
+<p>例如，Hugging Face 的部分 LCM-LoRA 推理配置建议使用较低的 <code>guidance_scale</code>（约 1–2），甚至取 1 以关闭推理阶段的额外 CFG 组合。这是对应实现的经验建议，不是全部一致性模型的通用最优值。</p>
+<p>LCM-LoRA 进一步通过低秩适配器实现少步蒸馏能力迁移，使部分预训练扩散模型无需整体替换主干权重即可获得加速能力。</p>
+<h3 id="43-sdxl-turbo">4.3 SDXL-Turbo：对抗扩散蒸馏</h3>
+<p>SDXL-Turbo 采用 Adversarial Diffusion Distillation（ADD），结合预训练扩散教师提供的蒸馏监督与对抗训练损失，让学生同时学习教师生成行为和高保真图像分布，从而支持 1–4 步生成。</p>
+<p>与主要强调轨迹一致性的 LCM 不同，ADD 特别强调少步生成图像的感知真实性。</p>
+<p>需要注意，SDXL-Turbo 的官方 Diffusers 示例通常设置 <code>guidance_scale</code>=0.0，关闭额外 CFG；不能将普通 SDXL 使用的高 CFG 参数直接照搬。</p>
+<h3 id="44-14">4.4 1–4 步生成的典型失效</h3>
+<p>少步蒸馏用更少的网络调用换取更低延迟，但跨越较大的时间区间也可能放大模型逼近误差。</p>
+<p>常见失效包括：</p>
+<ol>
+<li>
+<p>细节模糊：纹理、文字、小物体边缘和复杂局部结构难以准确恢复。模型可能首先保证整体布局，牺牲高频细节。</p>
+</li>
+<li>
+<p>模式坍缩（Mode Collapse）：某些训练配置下，模型可能过度集中于少数高概率外观。尤其需要关注对抗蒸馏的模式覆盖情况，但不能断言所有少步模型都会发生严格意义上的模式坍缩。</p>
+</li>
+<li>
+<p>多样性下降：改变随机种子后，构图、颜色和物体排列仍可能高度相似。多样性下降不一定达到模式坍缩程度，二者应分别评估。</p>
+</li>
+<li>
+<p>CFG 尺度敏感：学生通常只在特定引导范围内接受训练。超出该范围可能产生过饱和、轮廓异常、重复纹理或条件响应不稳定。</p>
+</li>
+</ol>
+<p>性质：以上均为可能出现的经验性失效模式，不是少步生成必然满足的数学结论。 实际影响取决于蒸馏目标、数据覆盖、模型容量及推理配置。</p>
+<h3 id="45">4.5 少步生成与采样器的交互</h3>
+<p>减少步数之后，采样器不再只是一个可以随意替换的数值工具。</p>
+<p>传统 DDIM、Euler 或 DPM-Solver 通常根据模型输出的噪声、数据或速度预测执行数值积分；LCM 则需要与一致性映射相匹配的更新规则和时间步配置。</p>
+<p>因此：</p>
+<p>普通扩散模型 + 少步 DDIM：只是减少积分次数，不能保证质量稳定。</p>
+<p>LCM 或 LCM-LoRA + LCMScheduler：使用适配一致性预测的调度与更新方式，是典型实践组合。</p>
+<p>SDXL-Turbo + 对应采样配置：遵循模型蒸馏时适配的时间步范围和 CFG 设置，不能假定任意 Scheduler 都等价。</p>
+<p>这些组合反映的是模型预测语义、训练时间步与推理更新公式之间的匹配关系，而非简单的软件接口兼容问题。</p>
+<p>工程部署时，建议先在模型官方支持的 4 步配置下建立质量基线，再比较 2 步和 1 步；固定提示词、随机种子、分辨率和其他条件，分别记录延迟、文本遵循程度、细节质量与种子间多样性。</p>
+<p>此外，网络调用次数（NFE）下降不等于端到端耗时按相同比例缩短。文本编码、VAE 解码、数据传输等固定开销仍然存在。</p>
+<p>核心结论：LCM 与 Turbo 的加速来自训练阶段学习少步生成能力，而不只是推理时删减采样步骤。LDM 决定生成空间，DiT 决定主干架构，Flow Matching 决定概率路径与训练目标；一致性蒸馏及对抗蒸馏则属于加速策略，可以与前述不同设计轴组合，不构成互斥的模型代际。</p>
+<h2 id="_3">五、数值算例</h2>
+<p>本节通过三个可手算的例子，分别理解 Consistency Model 的轨迹一致性、少步推理的计算收益，以及 Progressive Distillation 的训练轮次。所有数值均为教学构造，不代表任何公开模型的实验结果。</p>
+<h3 id="51-pf-ode">5.1 一维 PF-ODE：不同时间点应映射到同一终点</h3>
+<p>考虑一条虚构的一维 Probability Flow ODE（PF-ODE）轨迹。为简化计算，规定时间 <span class="arithmatex">\(t\)</span> 从 1（噪声端）递减至 0（数据端），并假设该轨迹满足：</p>
+<div class="arithmatex">\[
+\frac{dx_t}{dt}=3,\qquad x_0=2
+\]</div>
+<p>由微分方程直接积分，得到：</p>
+<div class="arithmatex">\[
+x_t=2+3t
+\]</div>
+<p>性质：给定假设下的数学精确解。 这里采用常数速度场，仅用于演示确定性轨迹上的一致性关系，不代表实际扩散模型的 PF-ODE 必然具有线性形式。</p>
+<p>选取两个不同时间点：</p>
+<div class="arithmatex">\[
+\begin{aligned}
+t_1 &amp;= 0.8, &amp; x_{t_1} &amp;= 2+3(0.8)=4.4,\\
+t_2 &amp;= 0.2, &amp; x_{t_2} &amp;= 2+3(0.2)=2.6.
+\end{aligned}
+\]</div>
+<p>虽然 <span class="arithmatex">\(x_{t_1}\)</span>=4.4 与 <span class="arithmatex">\(x_{t_2}\)</span>=2.6 不相等，但它们属于同一条轨迹，沿 ODE 继续积分至 <span class="arithmatex">\(t\)</span>=0，都将到达 <span class="arithmatex">\(x_0\)</span>=2。</p>
+<p>因此，理想一致性函数 <span class="arithmatex">\(f^*(x_t,t)\)</span> 应输出相同终点：</p>
+<div class="arithmatex">\[
+\begin{aligned}
+f^*(x_t,t)&amp;=x_t-3t,\\
+f^*(4.4,0.8)&amp;=2,\\
+f^*(2.6,0.2)&amp;=2.
+\end{aligned}
+\]</div>
+<p>性质：在上述 ODE 与边界条件下的精确恒等关系。</p>
+<p>现在假设训练尚未完全收敛，学生一致性网络的预测为：</p>
+<div class="arithmatex">\[
+\begin{aligned}
+f_\theta(4.4,0.8)&amp;=2.04,\\
+f_\theta(2.6,0.2)&amp;=2.01.
+\end{aligned}
+\]</div>
+<p>两个预测的误差分别是 0.04 和 0.01，一致性差异为 0.03。采用平方误差作为示意损失：</p>
+<div class="arithmatex">\[
+\begin{aligned}
+\mathcal{L}_{\mathrm{cons}}
+&amp;=\left|f_\theta(x_{t_1},t_1)
+-f_\theta(x_{t_2},t_2)\right|^2\\
+&amp;=(2.04-2.01)^2\\
+&amp;=0.0009.
+\end{aligned}
+\]</div>
+<p>性质：虚构网络输出下的精确数值计算。 该损失形式省略了实际训练中的教师求解器、目标网络和权重等细节。</p>
+<p>这里必须区分两个要求：</p>
+<ul>
+<li>
+<p>一致性： 同一轨迹上的不同时间点映射到近似相同的结果。</p>
+</li>
+<li>
+<p>准确性： 映射结果还应接近正确的数据端终点。</p>
+</li>
+</ul>
+<p>例如，假设网络对所有输入恒定输出 7，其一致性损失可以为零，却完全没有学会正确的生成映射。这说明一致性约束本身不足以保证生成质量，还需要边界条件 <span class="arithmatex">\(f_\theta(x_0,0)\)</span>=<span class="arithmatex">\(x_0\)</span> 及合适的训练机制。</p>
+<p>实际 Consistency Distillation 通常无法直接获得精确的同轨迹配对点，需要借助教师 ODE 求解器构造近似对应关系。此时还会产生数值积分误差，因此不能将教师生成的离散配对视为精确 ODE 解。</p>
+<h3 id="52-nfe-50-cfg-4">5.2 NFE 账本：教师 50 步 CFG 与学生 4 步</h3>
+<p>假设一个教师扩散模型使用 50 个采样步骤，每步通过 Classifier-Free Guidance（CFG）分别计算条件预测和无条件预测。</p>
+<p>教师的前向评估次数为：</p>
+<div class="arithmatex">\[
+\mathrm{NFE}_{\mathrm{teacher}}
+=50\times 2=100
+\]</div>
+<p>假设学生通过蒸馏学会了指定指导强度下的生成行为，推理仅需 4 步，每步只执行一次网络前向：</p>
+<div class="arithmatex">\[
+\mathrm{NFE}_{\mathrm{student}}
+=4\times 1=4
+\]</div>
+<p>则前向评估次数之比为：</p>
+<div class="arithmatex">\[
+R_{\mathrm{NFE}}=\frac{100}{4}=25
+\]</div>
+<p>性质：在指定 CFG 实现与单次前向计数约定下的精确计算，而非实测加速比。</p>
+<p>如果进一步假设教师与学生单次前向计算成本相等，忽略编码、解码、调度及设备开销，理论网络计算量可降至原来的 1/25。</p>
+<p>更一般地，令教师和学生单次前向成本分别为 <span class="arithmatex">\(C_T\)</span>、<span class="arithmatex">\(C_S\)</span>：</p>
+<div class="arithmatex">\[
+\frac{C_{\mathrm{teacher}}}{C_{\mathrm{student}}}
+=\frac{100C_T}{4C_S}
+=25\frac{C_T}{C_S}
+\]</div>
+<p>性质：简化成本模型下的推导。</p>
+<p>工程中需要避免将 25 倍 NFE 缩减直接宣称为 25 倍端到端加速，原因包括：</p>
+<p>第一，CFG 双路可通过 batch 合并执行，虽然计算量仍大致对应两份预测，但实际延迟并非简单翻倍。第二，学生与教师可能采用不同主干、宽度和数值精度。第三，VAE 解码、文本编码与数据传输不会随采样 NFE 等比例减少。第四，某些高阶求解器每步需要多次网络评估，采样步数并不天然等于 NFE。</p>
+<p>另外，学生若将固定 CFG 强度蒸馏进网络，未必还能在推理阶段自由调节指导强度。这是计算收益之外需要考虑的控制灵活性损失。</p>
+<h3 id="53-progressive-distillation1024-1">5.3 Progressive Distillation：1024 步压缩到 1 步</h3>
+<p>考虑理想化的逐轮步数减半策略。初始教师需要 1024 步，每一轮训练新学生，使其使用原来一半的采样步数。</p>
+<p>设 <span class="arithmatex">\(k\)</span> 为已经完成的蒸馏轮数：</p>
+<div class="arithmatex">\[
+N_k=\frac{1024}{2^k}
+\]</div>
+<p>希望最终达到单步生成：</p>
+<div class="arithmatex">\[
+\begin{aligned}
+\frac{1024}{2^k}&amp;=1,\\
+2^k&amp;=1024=2^{10},\\
+k&amp;=10.
+\end{aligned}
+\]</div>
+<p>因此，步数序列为：</p>
+<p>1024 → 512 → 256 → 128 → 64 → 32 → 16 → 8 → 4 → 2 → 1</p>
+<p>性质：假设每轮严格减半时的精确计算。</p>
+<p>这里有 11 个步数级别，但只有 10 次减半、10 轮蒸馏。其中达到 4 步需要 8 轮，进一步达到 1 步还需 2 轮。</p>
+<p>需要注意：</p>
+<p>一轮蒸馏不是一次梯度更新，而是可能包含大量训练迭代的完整训练阶段。</p>
+<p>步数减半不意味着训练成本减半。每轮仍可能需要教师评估、数据采样及学生参数优化。</p>
+<p>误差可能随多轮蒸馏累积。尤其从 4 步压到 2 步、1 步时，细节还原、复杂条件遵循能力及生成多样性可能受到影响。</p>
+<p>性质：最后一点属于经验风险，并非数学必然结论。 具体退化幅度依赖训练数据、蒸馏目标、模型容量与评测方式。</p>
+<h3 id="54">5.4 三个算例的统一结论</h3>
+<p>一维 PF-ODE 例子说明，Consistency 学习的是同一确定性轨迹上不同状态到共同终点的映射；NFE 例子说明，推理加速来自减少网络评估以及可能省去 CFG 双路；逐轮减半例子则说明，推理成本能够被转移为离线训练成本。</p>
+<p>这些机制并不限定特定的生成空间或网络架构：LDM 选择潜在生成空间，DiT 选择 Transformer 主干，Flow Matching 选择概率路径与速度场训练目标，而 Consistency 与 Distillation 主要解决生成映射的学习和推理加速问题。它们是可以组合的不同设计轴，不是必须依次替换的模型代际。</p>
+<p>最终评估少步生成时，应同时报告 NFE、实际延迟、图像质量、条件遵循、多样性与训练成本。步数更少只能直接证明采样评估次数降低，不能单独证明整体系统更优。</p>
+<h2 id="_4">六、代价、常见误解、自测与参考文献</h2>
+<h3 id="61">6.1 少步生成的代价与工程权衡</h3>
+<p>Consistency Models、Progressive Distillation、LCM、DMD 和 ADD 都试图减少生成所需的网络评估次数（NFE），但推理步数减少不等于生成能力无损保留。</p>
+<p>以下代价主要属于经验观察或工程风险，并非所有模型必然发生的数学结论。</p>
+<p><strong>1. 多样性（Diversity）下降</strong></p>
+<ul>
+<li>
+<p>经验结论：压缩到极少步后，模型可能更倾向生成高概率、常见的视觉模式，罕见构图、复杂场景和细节组合的覆盖率可能下降。</p>
+</li>
+<li>
+<p>一步生成并不等于确定性地只输出一张图片：不同随机初始噪声仍可产生不同结果。</p>
+</li>
+</ul>
+<p>需要区分单张图像质量与分布覆盖率。FID 改善不保证所有类别、构图或长尾样本的覆盖率同步改善。</p>
+<p>工程建议：固定提示词集合，比较不同随机种子的输出差异，并结合 Precision/Recall、人工评估检查模式覆盖情况。</p>
+<p><strong>2. 条件贴合（Condition Alignment）可能变弱</strong></p>
+<p>经验结论：少步学生模型可能难以完整保留教师对复杂条件的响应，尤其是数量关系、空间关系、多主体交互和长提示词。</p>
+<p>DMD 的分布匹配并不保证每个随机种子都复现教师对应的生成结果。</p>
+<p>工程建议：除 CLIP 类指标外，单独评估属性绑定、物体计数、文本渲染及组合指令遵循能力。</p>
+<p><strong>3. 可控性下降与 CFG 范围收窄</strong></p>
+<p>普通扩散模型通常可以通过调整 Classifier-Free Guidance（CFG）强度改变条件贴合程度。</p>
+<p>部分蒸馏模型已经在训练过程中吸收教师的引导效果，推理时继续套用原模型的高 CFG 配置可能造成过饱和、伪影或结构异常。</p>
+<ul>
+<li>
+<p>经验结论：有效 CFG 范围可能明显收窄，甚至需要关闭额外 CFG；具体取决于蒸馏目标、模型和推理实现。</p>
+</li>
+<li>
+<p>工程建议：优先遵循对应模型的 CFG 与 Scheduler 配置，不直接沿用原教师模型参数。</p>
+</li>
+</ul>
+<p><strong>4. LoRA / ControlNet 兼容性存在边界</strong></p>
+<p>LoRA 改变模型权重，而 ControlNet 通过额外分支注入空间条件；二者与少步蒸馏的目标不同。</p>
+<p>LCM-LoRA 证明部分基础模型可以通过少量适配参数获得少步推理能力，但这不意味着任意 LoRA 都可以无损叠加。</p>
+<p>ControlNet 也并非天然不兼容。关键在于主干、条件分支、时间步分布及 Scheduler 是否匹配。</p>
+<ul>
+<li>
+<p>工程风险：低步数可能放大条件分支不协调的问题，使边缘、姿态、深度等约束变弱。</p>
+</li>
+<li>
+<p>工程建议：分别测试原模型、蒸馏模型、蒸馏加 LoRA、蒸馏加 ControlNet，检查结构误差和生成稳定性。</p>
+</li>
+</ul>
+<p><strong>5. 训练成本与部署成本的转移</strong></p>
+<p>蒸馏通常依赖预训练教师、教师轨迹、配对数据或额外判别网络。</p>
+<p>因此，单次推理更便宜，不代表获得这个学生模型的总成本更低。</p>
+<p>推理加速也不严格等于步数压缩比例：VAE 解码、文本编码、数据传输和服务调度仍存在固定开销。</p>
+<h3 id="62">6.2 常见误解</h3>
+<p>误解一：一步生成等于零成本生成。</p>
+<p>错误。一步通常表示一次主要去噪网络评估，而不是零计算。大规模 Transformer 主干的一次前向传播仍可能昂贵，还需计入编码、解码和推理框架开销。</p>
+<p>误解二：蒸馏只是减少步数，不会丢失质量。</p>
+<p>错误。蒸馏优化的是特定训练目标，不能保证教师的所有能力被保留。分布质量、条件遵循、细节与编辑可控性需要分别验证；损失也并非必然发生在每个指标上。</p>
+<p>误解三：Consistency Models 不需要教师，因此一定能达到与教师蒸馏相同的效果。</p>
+<p>错误。Consistency Training 可以不依赖预训练扩散教师；Consistency Distillation 则利用教师轨迹。二者训练信号、计算需求与效果不同。无教师训练不构成质量等价的保证。</p>
+<p>误解四：LCM、DMD、ADD 只是同一种蒸馏损失的不同名称。</p>
+<p>错误。LCM 强调一致性映射，DMD 强调生成分布匹配，ADD 结合扩散蒸馏与对抗训练。它们的优化对象不同，不能仅凭步数直接比较优劣。</p>
+<p>误解五：原模型使用的 CFG、Scheduler 和 ControlNet 参数可以直接复制到少步模型。</p>
+<p>错误。少步模型可能学习了特定时间离散化、噪声分布与引导行为。推理配置不匹配会导致质量下降，甚至使模型偏离训练时的输入分布。</p>
+<p>误解六：Consistency、LDM、DiT 和 Flow Matching 是互相替代的模型世代。</p>
+<p>错误。LDM 决定生成所在的空间，DiT 描述去噪或速度预测主干，Flow Matching 规定概率路径与训练目标，Consistency 及蒸馏方法则主要关注少步生成能力。这些是不同设计轴，可以组合。</p>
+<h3 id="63">6.3 自测题（附答案要点）</h3>
+<p><strong>1. 为什么一步生成仍可能出现多样性不足？</strong></p>
+<p>要点：随机噪声仍提供变化，但少步映射可能无法充分覆盖教师分布；需区分随机输出差异、模式覆盖率与单图质量。</p>
+<p><strong>2. 一个 LCM 模型在提高 CFG 后出现严重过饱和，应该如何排查？</strong></p>
+<p>要点：先检查是否使用匹配的 Scheduler、推荐 CFG 区间与推理步数；确认训练时是否已经蒸馏了 CFG 效果，不应机械增加引导强度。</p>
+<p><strong>3. 如何公平比较四步学生模型与多步教师模型？</strong></p>
+<p>要点：统一数据集、提示词、分辨率和测试硬件；分别记录 NFE、端到端延迟、吞吐量、显存、视觉质量、多样性与条件遵循能力。</p>
+<p><strong>4. 无教师 Consistency Training 是否意味着更低成本、更高质量？</strong></p>
+<p>要点：不必然。它省去了对预训练教师的依赖，但仍需要训练计算；质量取决于训练目标、优化方法、模型规模及资源投入。</p>
+<p><strong>5. 为什么少步生成对图像编辑和 ControlNet 可能更困难？</strong></p>
+<p>要点：可调整的迭代过程减少，结构约束与图像先验需要在更少的网络评估中协调；应通过掩膜保持率、结构误差和条件贴合指标验证。</p>
+<h3 id="64">6.4 速记卡</h3>
+<ul>
+<li>
+<p>核心目标：减少 NFE，降低生成延迟。</p>
+</li>
+<li>
+<p>核心代价：可能损失多样性、条件贴合与细粒度控制能力。</p>
+</li>
+<li>
+<p>核心区别：Consistency 学习跨时间点的一致映射；Progressive Distillation 逐级压缩采样步数；DMD 匹配生成分布；ADD 引入对抗目标。</p>
+</li>
+<li>
+<p>关键原则：少步不等于免费，蒸馏不等于无损，兼容不等于即插即用。</p>
+</li>
+<li>
+<p>评估原则：必须同时报告速度、质量、多样性、条件遵循与工程兼容性。</p>
+</li>
+</ul>
+<h3 id="65">6.5 参考文献</h3>
+<ol>
+<li>
+<p>Song, Y., Dhariwal, P., Chen, M., &amp; Sutskever, I. (2023). Consistency Models. ICML 2023, PMLR 202:32211–32252. 论文。一致性模型的基础工作，提出 Consistency Distillation 与 Consistency Training。</p>
+</li>
+<li>
+<p>Salimans, T., &amp; Ho, J. (2022). Progressive Distillation for Fast Sampling of Diffusion Models. ICLR 2022. 论文。通过逐级蒸馏减少采样步数。</p>
+</li>
+<li>
+<p>Luo, S., Tan, Y., Huang, L., Li, J., &amp; Zhao, H. (2023). Latent Consistency Models: Synthesizing High-Resolution Images with Few-Step Inference. <a href="https://arxiv.org/abs/2310.04378">arXiv:2310.04378</a>. 论文。将一致性蒸馏应用于潜在空间的高分辨率生成。</p>
+</li>
+<li>
+<p>Yin, T., et al. (2024). One-step Diffusion with Distribution Matching Distillation. CVPR 2024. 论文。提出 DMD，通过分布匹配与回归目标训练一步生成器。</p>
+</li>
+<li>
+<p>Sauer, A., Lorenz, D., Blattmann, A., &amp; Rombach, R. (2024). Adversarial Diffusion Distillation. ECCV 2024. 论文。提出 ADD，并展示 SDXL-Turbo 的少步生成能力。</p>
+</li>
+</ol>
+<hr />
+<p>来源：<a href="https://chatgpt.com/c/6b2011d4-c29c-83ea-a2b9-4f19e618c06c">第1节</a>、<a href="https://chatgpt.com/c/6b201260-84b0-83e9-bc9c-cb97b19de475">第2节</a>、<a href="https://chatgpt.com/c/6b2012ed-7aec-83e9-ab83-b72b8d36f3ec">第3节</a>、<a href="https://chatgpt.com/c/6b201388-b57c-83ea-9c78-1ae46244640f">第4节</a>、<a href="https://chatgpt.com/c/6b201406-a0fc-83ea-9f15-a67d22c812e1">第5节</a>、<a href="https://chatgpt.com/c/6b201493-5b14-83e9-b24d-3ca9005c504f">第6节</a> · 实际模型：GPT-6 High（6.2 Locked）。分节独立 session 拼接，公式由 LaTeX 代码块转为 MathJax。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+              </article>
+            </div>
+
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12Z"/></svg>
+  回到页面顶部
+</button>
+
+      </main>
+
+
+        <footer class="md-footer">
+
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+
+
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+
+</div>
+
+        <div class="md-social">
+
+
+
+
+
+
+
+
+    <a href="https://github.com/antgwy" target="_blank" rel="noopener" title="github.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg>
+    </a>
+
+</div>
+
+    </div>
+  </div>
+</footer>
+
+  <!--agw:foot--><nav class="agw agw-foot" aria-label="全站导航（页脚）"><a href="/">主页</a><a href="/blog/">博客</a><a href="/note/">笔记</a><a href="/wiki/">知识库</a></nav><!--/agw:foot-->
+
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+
+
+    <script id="__config" type="application/json">{"base": "../../..", "features": ["navigation.tabs", "navigation.sections", "navigation.top", "search.highlight", "search.share", "content.code.copy"], "search": "../../../assets/javascripts/workers/search.b8dbb3d2.min.js", "translations": {"clipboard.copied": "\u5df2\u590d\u5236", "clipboard.copy": "\u590d\u5236", "search.result.more.one": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.more.other": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 # \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.none": "\u6ca1\u6709\u627e\u5230\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.one": "\u627e\u5230 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.other": "# \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.placeholder": "\u952e\u5165\u4ee5\u5f00\u59cb\u641c\u7d22", "search.result.term.missing": "\u7f3a\u5c11", "select.version": "\u9009\u62e9\u5f53\u524d\u7248\u672c"}}</script>
+
+
+      <script src="../../../assets/javascripts/bundle.fe8b6f2b.min.js"></script>
+
+        <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+
+  </body>
+</html>
