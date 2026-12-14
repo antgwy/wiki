@@ -1,0 +1,3509 @@
+
+<!doctype html>
+<html lang="zh" class="no-js">
+  <head>
+
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+
+        <meta name="description" content="位置编码如何让注意力感知相对距离，RoPE 的长度外推有哪些边界？">
+
+
+        <meta name="author" content="antgwy">
+
+
+        <link rel="canonical" href="https://antgwy.top/wiki/llm/positional-embeddings-rope/">
+
+
+        <link rel="prev" href="../../ai-engineering/llm-fundamentals/scaling-moe-and-model-families/">
+
+
+        <link rel="next" href="../../ai-engineering/llm-fundamentals/training-and-alignment-algorithms/">
+
+
+      <link rel="icon" href="../../img/favicon.ico">
+      <meta name="generator" content="mkdocs-1.6.0, mkdocs-material-9.5.30">
+
+
+
+
+
+        <title>位置编码与 RoPE 深入 - wtyang's wiki</title>
+
+
+
+
+
+      <link rel="stylesheet" href="../../assets/stylesheets/main.3cba04c6.min.css">
+
+
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.06af60db.min.css">
+
+
+
+
+
+
+
+
+
+
+
+
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Ubuntu:300,300i,400,400i,700,700i%7CUbuntu+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Ubuntu";--md-code-font:"Ubuntu Mono"}</style>
+
+
+
+      <link rel="stylesheet" href="/agw/nav.css?v=20261204c">
+
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+
+
+
+
+
+
+
+
+  <meta property="og:title" content="位置编码与 RoPE 深入 - wtyang's wiki">
+  <meta property="og:description" content="位置编码如何让注意力感知相对距离，RoPE 的长度外推有哪些边界？">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://antgwy.top/wiki/llm/positional-embeddings-rope/">
+
+
+  </head>
+
+
+
+
+
+
+
+
+
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+
+
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+
+
+        <a href="#rope" class="md-skip">
+          跳转至
+        </a>
+
+    </div>
+    <div data-md-component="announce">
+
+    </div>
+
+
+  <!--agw:top--><nav class="agw" aria-label="全站导航"><a class="agw-brand" href="/">antgwy.top</a><a href="/">主页</a><a href="/blog/">博客</a><a href="/note/">笔记</a><a href="/wiki/" aria-current="true">知识库</a></nav>
+
+    <!--agw:up--><nav class="agw-up" aria-label="返回上一级"><a href="/wiki/">← 知识库首页</a></nav><!--/agw:up-->
+
+  <!--/agw:top-->
+
+
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="页眉">
+    <a href="../.." title="wtyang&#39;s wiki" class="md-header__button md-logo" aria-label="wtyang's wiki" data-md-component="logo"><img src="../../img/favicon.ico" alt="" width="24" height="24" style="width:24px;height:24px;max-width:2.4rem;max-height:2.4rem;object-fit:contain"></a>
+    <label class="md-header__button md-icon" for="__drawer">
+
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3V6m0 5h18v2H3v-2m0 5h18v2H3v-2Z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            wtyang's wiki
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+
+              位置编码与 RoPE 深入
+
+          </span>
+        </div>
+      </div>
+    </div>
+
+
+        <form class="md-header__option" data-md-component="palette">
+
+
+
+
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12 20 8.69Z"/></svg>
+      </label>
+
+
+
+
+
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12c0-2.42-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12 20 8.69Z"/></svg>
+      </label>
+
+
+</form>
+
+
+
+      <script>var media,input,key,value,palette=__md_get("__palette");if(palette&&palette.color){"(prefers-color-scheme)"===palette.color.media&&(media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']"),palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent"));for([key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+
+
+
+      <label class="md-header__button md-icon" for="__search">
+
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.516 6.516 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5Z"/></svg>
+      </label>
+      <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="搜索" placeholder="搜索" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.516 6.516 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5Z"/></svg>
+
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11h12Z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="查找">
+
+          <a href="javascript:void(0)" class="md-search__icon md-icon" title="分享" aria-label="分享" data-clipboard data-clipboard-text="" data-md-component="search-share" tabindex="-1">
+
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7 0-.24-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9a3 3 0 0 0-3 3 3 3 0 0 0 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.15c-.05.21-.08.43-.08.66 0 1.61 1.31 2.91 2.92 2.91 1.61 0 2.92-1.3 2.92-2.91A2.92 2.92 0 0 0 18 16.08Z"/></svg>
+          </a>
+
+        <button type="reset" class="md-search__icon md-icon" title="清空当前内容" aria-label="清空当前内容" tabindex="-1">
+
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12 19 6.41Z"/></svg>
+        </button>
+      </nav>
+
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            正在初始化搜索引擎
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+      <div class="md-header__source">
+        <a href="https://github.com/antgwy/wiki" title="前往仓库" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M439.55 236.05 244 40.45a28.87 28.87 0 0 0-40.81 0l-40.66 40.63 51.52 51.52c27.06-9.14 52.68 16.77 43.39 43.68l49.66 49.66c34.23-11.8 61.18 31 35.47 56.69-26.49 26.49-70.21-2.87-56-37.34L240.22 199v121.85c25.3 12.54 22.26 41.85 9.08 55a34.34 34.34 0 0 1-48.55 0c-17.57-17.6-11.07-46.91 11.25-56v-123c-20.8-8.51-24.6-30.74-18.64-45L142.57 101 8.45 235.14a28.86 28.86 0 0 0 0 40.81l195.61 195.6a28.86 28.86 0 0 0 40.8 0l194.69-194.69a28.86 28.86 0 0 0 0-40.81z"/></svg>
+  </div>
+  <div class="md-source__repository">
+    antgwy/wiki
+  </div>
+</a>
+      </div>
+
+  </nav>
+
+</header>
+
+
+    <div class="md-container" data-md-component="container">
+
+
+
+
+
+<nav aria-label="分类" class="md-tabs" data-md-component="tabs"><div class="md-grid"><ul class="md-tabs__list">
+<li class="md-tabs__item"><a class="md-tabs__link" href="/wiki/">Home</a></li>
+<li class="md-tabs__item"><a class="md-tabs__link" href="/wiki/cs-basics/">CS Basics</a></li>
+<li class="md-tabs__item"><a class="md-tabs__link" href="/wiki/cpp/">Coding Languages</a></li>
+<li class="md-tabs__item md-tabs__item--active"><a class="md-tabs__link" href="/wiki/llm/" aria-current="true">LLM</a></li>
+<li class="md-tabs__item"><a class="md-tabs__link" href="/wiki/ai-knowledge/">Investing</a></li>
+<li class="md-tabs__item"><a class="md-tabs__link" href="/wiki/options/">Options</a></li>
+<li class="md-tabs__item"><a class="md-tabs__link" href="/wiki/tools/mkdocs/">Tools</a></li>
+<li class="md-tabs__item"><a class="md-tabs__link" href="/wiki/misc/anime/">Misc</a></li>
+</ul></div></nav>
+
+
+
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+
+
+
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+
+
+
+
+
+
+<nav aria-label="导航栏" class="md-nav md-nav--primary md-nav--lifted" data-md-level="0">
+<label class="md-nav__title" for="__drawer">
+<a aria-label="wtyang's wiki" class="md-nav__button md-logo" data-md-component="logo" href="/wiki/" title="wtyang's wiki"><img src="../../img/favicon.ico" alt="" width="24" height="24" style="width:24px;height:24px;max-width:2.4rem;max-height:2.4rem;object-fit:contain"></a>
+    wtyang's wiki
+  </label>
+<div class="md-nav__source">
+<a class="md-source" data-md-component="source" href="https://github.com/antgwy/wiki" title="前往仓库">
+<div class="md-source__icon md-icon">
+<svg viewbox="0 0 448 512" xmlns="http://www.w3.org/2000/svg"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M439.55 236.05 244 40.45a28.87 28.87 0 0 0-40.81 0l-40.66 40.63 51.52 51.52c27.06-9.14 52.68 16.77 43.39 43.68l49.66 49.66c34.23-11.8 61.18 31 35.47 56.69-26.49 26.49-70.21-2.87-56-37.34L240.22 199v121.85c25.3 12.54 22.26 41.85 9.08 55a34.34 34.34 0 0 1-48.55 0c-17.57-17.6-11.07-46.91 11.25-56v-123c-20.8-8.51-24.6-30.74-18.64-45L142.57 101 8.45 235.14a28.86 28.86 0 0 0 0 40.81l195.61 195.6a28.86 28.86 0 0 0 40.8 0l194.69-194.69a28.86 28.86 0 0 0 0-40.81z"></path></svg>
+</div>
+<div class="md-source__repository">
+    antgwy/wiki
+  </div>
+</a>
+</div>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/">
+<span class="md-ellipsis">
+    Home
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+<span class="md-ellipsis">
+    CS Basics
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_label" class="md-nav" data-md-level="1">
+<label class="md-nav__title" for="__nav_2">
+<span class="md-nav__icon md-icon"></span>
+            CS Basics
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2_2" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2_2" id="__nav_2_2_label" tabindex="0">
+<span class="md-ellipsis">
+    Operating System
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_2_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_2_2">
+<span class="md-nav__icon md-icon"></span>
+            Operating System
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/os/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/os/process-thread/">
+<span class="md-ellipsis">
+    进程与线程
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/os/virtual-memory/">
+<span class="md-ellipsis">
+    虚拟内存、分页与地址转换
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/os/concurrency/">
+<span class="md-ellipsis">
+    并发同步、条件等待与死锁
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/os/interview/">
+<span class="md-ellipsis">
+    面试题
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2_3" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2_3" id="__nav_2_3_label" tabindex="0">
+<span class="md-ellipsis">
+    Computer Network
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_3_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_2_3">
+<span class="md-nav__icon md-icon"></span>
+            Computer Network
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/network/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/network/basic/">
+<span class="md-ellipsis">
+    基础知识
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/network/tcp-reliability/">
+<span class="md-ellipsis">
+    TCP 可靠传输、窗口与拥塞控制
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/network/http-tls/">
+<span class="md-ellipsis">
+    HTTP 语义、缓存与 TLS 安全连接
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/network/interview/">
+<span class="md-ellipsis">
+    面试题
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2_4" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2_4" id="__nav_2_4_label" tabindex="0">
+<span class="md-ellipsis">
+    Machine Learning
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_4_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_2_4">
+<span class="md-nav__icon md-icon"></span>
+            Machine Learning
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/ML/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/ML/learning-framework/">
+<span class="md-ellipsis">
+    机器学习的问题、损失与优化
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/ML/generalization-evaluation/">
+<span class="md-ellipsis">
+    过拟合、数据切分与模型评估
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/ML/interview/">
+<span class="md-ellipsis">
+    面试题
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2_5" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2_5" id="__nav_2_5_label" tabindex="0">
+<span class="md-ellipsis">
+    Database &amp; Storage
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_5_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_2_5">
+<span class="md-nav__icon md-icon"></span>
+            Database &amp; Storage
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/sql-basics.html">
+<span class="md-ellipsis">
+    关系模型与 SQL 基础
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/index-btree.html">
+<span class="md-ellipsis">
+    索引与 B+ 树
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/transactions-mvcc.html">
+<span class="md-ellipsis">
+    事务、隔离级别与 MVCC
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/locks-concurrency.html">
+<span class="md-ellipsis">
+    锁与并发控制
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/wal-recovery.html">
+<span class="md-ellipsis">
+    WAL 与崩溃恢复
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/redis-cache.html">
+<span class="md-ellipsis">
+    Redis 与缓存一致性
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/interview.html">
+<span class="md-ellipsis">
+    数据库面试题速查
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2_6" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2_6" id="__nav_2_6_label" tabindex="0">
+<span class="md-ellipsis">
+    Data Structures &amp; Algorithms
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_6_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_2_6">
+<span class="md-nav__icon md-icon"></span>
+            Data Structures &amp; Algorithms
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/algorithms/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/algorithms/complexity-structures.html">
+<span class="md-ellipsis">
+    复杂度与基础结构（哈希表主干）
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/algorithms/trees-heaps.html">
+<span class="md-ellipsis">
+    树与堆
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/algorithms/sorting.html">
+<span class="md-ellipsis">
+    排序与选择
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/algorithms/dynamic-programming.html">
+<span class="md-ellipsis">
+    动态规划
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/algorithms/graphs-search.html">
+<span class="md-ellipsis">
+    图与搜索
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/algorithms/interview-patterns.html">
+<span class="md-ellipsis">
+    模式识别与高频题型（旗舰 · 速查）
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2_7" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2_7" id="__nav_2_7_label" tabindex="0">
+<span class="md-ellipsis">
+    System Design
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_7_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_2_7">
+<span class="md-nav__icon md-icon"></span>
+            System Design
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/system-design/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/system-design/cinema-booking/">
+<span class="md-ellipsis">
+    如何构建一个电影院购票系统（Optiver 一面）
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_3" type="checkbox"/>
+<label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+<span class="md-ellipsis">
+    Coding Languages
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_3_label" class="md-nav" data-md-level="1">
+<label class="md-nav__title" for="__nav_3">
+<span class="md-nav__icon md-icon"></span>
+            Coding Languages
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cpp/">
+<span class="md-ellipsis">
+    C++
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/java/">
+<span class="md-ellipsis">
+    Java
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input checked="" class="md-nav__toggle md-toggle" id="__nav_4" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+<span class="md-ellipsis">
+    LLM
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="true" aria-labelledby="__nav_4_label" class="md-nav" data-md-level="1">
+<label class="md-nav__title" for="__nav_4">
+<span class="md-nav__icon md-icon"></span>
+            LLM
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/">
+<span class="md-ellipsis">
+    AI 工程面试地图
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input checked="" class="md-nav__toggle md-toggle" id="__nav_4_3" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4_3" id="__nav_4_3_label" tabindex="">
+<span class="md-ellipsis">
+    Foundations
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="true" aria-labelledby="__nav_4_3_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_4_3">
+<span class="md-nav__icon md-icon"></span>
+            Foundations
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/">
+<span class="md-ellipsis">
+    索引
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/overview-and-taxonomy/">
+<span class="md-ellipsis">
+    概览与分类
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/tokenization-and-embeddings/">
+<span class="md-ellipsis">
+    分词与嵌入
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/attention/">
+<span class="md-ellipsis">
+    注意力机制
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/transformer-block/">
+<span class="md-ellipsis">
+    Transformer 模块
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/long-context-and-efficient-attention/">
+<span class="md-ellipsis">
+    长上下文与高效注意力
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/scaling-moe-and-model-families/">
+<span class="md-ellipsis">
+    缩放、MoE 与模型家族
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active">
+<input class="md-nav__toggle md-toggle" id="__toc" type="checkbox"/>
+<label class="md-nav__link md-nav__link--active" for="__toc">
+<span class="md-ellipsis">
+    位置编码与 RoPE 深入
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<a class="md-nav__link md-nav__link--active" href="/wiki/llm/positional-embeddings-rope/">
+<span class="md-ellipsis">
+    位置编码与 RoPE 深入
+  </span>
+</a>
+<nav aria-label="目录" class="md-nav md-nav--secondary">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#_1">
+<span class="md-ellipsis">
+      一、学习目标、问题与直觉
+    </span>
+</a>
+<nav aria-label="一、学习目标、问题与直觉" class="md-nav">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#11-token">
+<span class="md-ellipsis">
+      1.1 核心问题：模型如何知道 Token 的先后顺序？
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#12">
+<span class="md-ellipsis">
+      1.2 三种思路：从位置编号到相对旋转
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#13">
+<span class="md-ellipsis">
+      1.3 为什么长度外推是核心难点？
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#14">
+<span class="md-ellipsis">
+      1.4 本页学习目标
+    </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#_2">
+<span class="md-ellipsis">
+      二、机制（一）：绝对与相对位置编码
+    </span>
+</a>
+<nav aria-label="二、机制（一）：绝对与相对位置编码" class="md-nav">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#21">
+<span class="md-ellipsis">
+      2.1 固定正弦位置编码：用不同频率表示位置
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#22">
+<span class="md-ellipsis">
+      2.2 学习式绝对位置编码：简单有效，但存在位置表上限
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#23-token">
+<span class="md-ellipsis">
+      2.3 相对位置偏置：直接修改 Token 之间的分数
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#24-llm">
+<span class="md-ellipsis">
+      2.4 为什么现代 LLM 逐渐离开输入级绝对位置编码？
+    </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#rope_1">
+<span class="md-ellipsis">
+      三、机制（二）：RoPE 推导
+    </span>
+</a>
+<nav aria-label="三、机制（二）：RoPE 推导" class="md-nav">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#31">
+<span class="md-ellipsis">
+      3.1 二维旋转：从绝对位置到相对距离
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#32">
+<span class="md-ellipsis">
+      3.2 从二维推广到高维
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#33">
+<span class="md-ellipsis">
+      3.3 频率谱：为什么采用几何级数？
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#34">
+<span class="md-ellipsis">
+      3.4 复数乘法：同一个机制的另一种写法
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#35-qk-v">
+<span class="md-ellipsis">
+      3.5 为什么旋转 q/k，而不旋转 v？
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#36">
+<span class="md-ellipsis">
+      3.6 推导结论与适用边界
+    </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#_3">
+<span class="md-ellipsis">
+      四、机制（三）：长度外推与缩放
+    </span>
+</a>
+<nav aria-label="四、机制（三）：长度外推与缩放" class="md-nav">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#41">
+<span class="md-ellipsis">
+      4.1 为什么超过训练长度会失效？
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#42">
+<span class="md-ellipsis">
+      4.2 三条主要缩放路线
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#43-rope-base">
+<span class="md-ellipsis">
+      4.3 为什么调大 RoPE Base 能扩窗？
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#44">
+<span class="md-ellipsis">
+      4.4 外推成功的证据边界
+    </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#_4">
+<span class="md-ellipsis">
+      五、手算算例
+    </span>
+</a>
+<nav aria-label="五、手算算例" class="md-nav">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#51-8">
+<span class="md-ellipsis">
+      5.1 设定：8 维向量与四组旋转频率
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#52-3-1">
+<span class="md-ellipsis">
+      5.2 位置 3 与位置 1：验证内积相对性
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#53-4k-16kposition-interpolation">
+<span class="md-ellipsis">
+      5.3 从 4k 到 16k：Position Interpolation 的代价
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#54">
+<span class="md-ellipsis">
+      5.4 结果解释：换取范围，压缩局部分辨率
+    </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#_5">
+<span class="md-ellipsis">
+      六、工程权衡、常见误解、自测与参考文献
+    </span>
+</a>
+<nav aria-label="六、工程权衡、常见误解、自测与参考文献" class="md-nav">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#61">
+<span class="md-ellipsis">
+      6.1 工程选型与架构兼容性
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#62">
+<span class="md-ellipsis">
+      6.2 常见误解与纠正
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#63">
+<span class="md-ellipsis">
+      6.3 自测题（附答案要点）
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#64">
+<span class="md-ellipsis">
+      6.4 速记卡
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#65">
+<span class="md-ellipsis">
+      6.5 参考文献
+    </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_4_4" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4_4" id="__nav_4_4_label" tabindex="">
+<span class="md-ellipsis">
+    Training &amp; Alignment
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_4_4_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_4_4">
+<span class="md-nav__icon md-icon"></span>
+            Training &amp; Alignment
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/training-and-alignment-algorithms/">
+<span class="md-ellipsis">
+    训练与对齐算法
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/fine-tuning/">
+<span class="md-ellipsis">
+    P9a 微调
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/data-curation-and-contamination/">
+<span class="md-ellipsis">
+    预训练数据治理与污染控制
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/pretraining-systems/">
+<span class="md-ellipsis">
+    LLM 预训练工程
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/rlhf-dpo-grpo/">
+<span class="md-ellipsis">
+    对齐方法：RLHF、DPO、GRPO
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/on-policy-distillation/">
+<span class="md-ellipsis">
+    OPD 在策略知识蒸馏
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/opd-gkd/">
+<span class="md-ellipsis">
+    GKD
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/opd-minillm/">
+<span class="md-ellipsis">
+    MiniLLM
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/opd-distillm/">
+<span class="md-ellipsis">
+    DistiLLM
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/opd-opsd/">
+<span class="md-ellipsis">
+    OPSD
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/opd-sdpo/">
+<span class="md-ellipsis">
+    SDPO
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/opd-sdft/">
+<span class="md-ellipsis">
+    SDFT
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/opd-mopd/">
+<span class="md-ellipsis">
+    MOPD
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/opd-eopd/">
+<span class="md-ellipsis">
+    EOPD
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/opd-topk/">
+<span class="md-ellipsis">
+    Top-K OPD
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/opd-grpo-hybrid/">
+<span class="md-ellipsis">
+    OPD+GRPO / G-OPD
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/rl-infra/">
+<span class="md-ellipsis">
+    RL Infra 强化学习基础设施
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_4_5" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4_5" id="__nav_4_5_label" tabindex="">
+<span class="md-ellipsis">
+    Inference Systems
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_4_5_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_4_5">
+<span class="md-nav__icon md-icon"></span>
+            Inference Systems
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/decoding-and-sampling/">
+<span class="md-ellipsis">
+    解码与采样
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/kv-cache-and-prefill/">
+<span class="md-ellipsis">
+    KV 缓存与预填充
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/serving-batching-scheduling/">
+<span class="md-ellipsis">
+    LLM Serving、Batching 与 Scheduling
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/quantization/">
+<span class="md-ellipsis">
+    P7a 量化
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/prefix-caching/">
+<span class="md-ellipsis">
+    Prefix Caching 前缀缓存
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/decode-infra/">
+<span class="md-ellipsis">
+    Decode Infra 解码基础设施
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/kv-cache-infra/">
+<span class="md-ellipsis">
+    KV Cache Infra
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/speculative-decoding/">
+<span class="md-ellipsis">
+    推测解码
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/distributed-inference-parallelism/">
+<span class="md-ellipsis">
+    分布式推理并行
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/dspark/">
+<span class="md-ellipsis">
+    DSpark
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_4_6" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4_6" id="__nav_4_6_label" tabindex="">
+<span class="md-ellipsis">
+    Agents &amp; Applications
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_4_6_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_4_6">
+<span class="md-nav__icon md-icon"></span>
+            Agents &amp; Applications
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/rag/">
+<span class="md-ellipsis">
+    P11 检索增强生成
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/rag-retrieval-and-evaluation/">
+<span class="md-ellipsis">
+    RAG 检索流水线与评估
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/prompt-injection-and-tool-security/">
+<span class="md-ellipsis">
+    Prompt Injection 与工具安全
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/context-engineering-and-evidence/">
+<span class="md-ellipsis">
+    长上下文 Agent 的证据一致性
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_4_6_5" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4_6_5" id="__nav_4_6_5_label" tabindex="0">
+<span class="md-ellipsis">
+    P12 智能体
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_4_6_5_label" class="md-nav" data-md-level="3">
+<label class="md-nav__title" for="__nav_4_6_5">
+<span class="md-nav__icon md-icon"></span>
+            P12 智能体
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/agent/">
+<span class="md-ellipsis">
+    索引
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/agent/principles/">
+<span class="md-ellipsis">
+    决策闭环
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/agent/minimal-loop/">
+<span class="md-ellipsis">
+    最小循环与增量演进
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/agent/tool-schema/">
+<span class="md-ellipsis">
+    工具契约与函数调用
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/agent/mcp-integration/">
+<span class="md-ellipsis">
+    接入 MCP 工具
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/agent/tool-runtime/">
+<span class="md-ellipsis">
+    工具异常与恢复
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/agent/state-planning/">
+<span class="md-ellipsis">
+    状态、记忆与规划
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/agent/evaluation-safety/">
+<span class="md-ellipsis">
+    可观测性、评估与安全
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/agent/multi-agent/">
+<span class="md-ellipsis">
+    多智能体与架构选择
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/mcp/">
+<span class="md-ellipsis">
+    P13 模型上下文协议
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/harness-infra/">
+<span class="md-ellipsis">
+    Harness Infra
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_4_6_8" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4_6_8" id="__nav_4_6_8_label" tabindex="0">
+<span class="md-ellipsis">
+    场景排障
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_4_6_8_label" class="md-nav" data-md-level="3">
+<label class="md-nav__title" for="__nav_4_6_8">
+<span class="md-nav__icon md-icon"></span>
+            场景排障
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/scenarios/">
+<span class="md-ellipsis">
+    索引
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/scenarios/output-control-and-limits/">
+<span class="md-ellipsis">
+    输出控制与限制
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/scenarios/reliability-state-and-training/">
+<span class="md-ellipsis">
+    可靠性、状态与训练
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_4_7" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4_7" id="__nav_4_7_label" tabindex="">
+<span class="md-ellipsis">
+    Advanced Topics
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_4_7_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_4_7">
+<span class="md-nav__icon md-icon"></span>
+            Advanced Topics
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/frontier-models-and-topics/">
+<span class="md-ellipsis">
+    前沿模型与话题
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/">
+<span class="md-ellipsis">
+    LLM Systems &amp; Frontiers
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/rsi/">
+<span class="md-ellipsis">
+    RSI 递归自我改进
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/jev-system-one/">
+<span class="md-ellipsis">
+    Jev 与 System One
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/lrm/">
+<span class="md-ellipsis">
+    大型推理模型 LRM
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/rlm/">
+<span class="md-ellipsis">
+    递归语言模型 RLM
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/dlm/">
+<span class="md-ellipsis">
+    扩散语言模型 DLM
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/llm-watermarking/">
+<span class="md-ellipsis">
+    LLM 水印
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_4_8" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4_8" id="__nav_4_8_label" tabindex="">
+<span class="md-ellipsis">
+    Diffusion
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_4_8_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_4_8">
+<span class="md-nav__icon md-icon"></span>
+            Diffusion
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/generative-model-map/">
+<span class="md-ellipsis">
+    生成模型全景
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/probability-and-noise/">
+<span class="md-ellipsis">
+    概率分布与高斯噪声
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/forward-process-and-schedules/">
+<span class="md-ellipsis">
+    前向扩散与噪声调度
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/ddpm/">
+<span class="md-ellipsis">
+    DDPM：训练与反向采样
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/ddpm-from-scratch/">
+<span class="md-ellipsis">
+    从零实现最小 DDPM
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/elbo-and-training-objectives/">
+<span class="md-ellipsis">
+    ELBO 与扩散训练目标
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/prediction-parameterizations/">
+<span class="md-ellipsis">
+    ε、x₀、v 预测参数化
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/score-matching/">
+<span class="md-ellipsis">
+    Score Matching 与去噪分数匹配
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/sde-ode/">
+<span class="md-ellipsis">
+    SDE、Probability Flow ODE
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/samplers/">
+<span class="md-ellipsis">
+    DDPM、DDIM 与数值采样器
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/guidance-and-cfg/">
+<span class="md-ellipsis">
+    Classifier Guidance 与 CFG
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/vae-and-latent-space/">
+<span class="md-ellipsis">
+    VAE 与潜在空间
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/latent-diffusion-stack/">
+<span class="md-ellipsis">
+    LDM 与 Stable Diffusion 全栈
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/conditioning-and-cross-attention/">
+<span class="md-ellipsis">
+    条件编码与 Cross-Attention
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/dit/">
+<span class="md-ellipsis">
+    Diffusion Transformer
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/flow-matching/">
+<span class="md-ellipsis">
+    Flow Matching 与 Rectified Flow
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/consistency-and-distillation/">
+<span class="md-ellipsis">
+    Consistency 与扩散加速
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/training-recipes/">
+<span class="md-ellipsis">
+    扩散模型训练工程
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/parameter-efficient-finetuning/">
+<span class="md-ellipsis">
+    LoRA 与扩散模型微调
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/subject-personalization/">
+<span class="md-ellipsis">
+    DreamBooth、Textual Inversion 与主体一致性
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/controlnet-and-structural-conditioning/">
+<span class="md-ellipsis">
+    ControlNet 与结构条件控制
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/image-editing-and-inversion/">
+<span class="md-ellipsis">
+    图像编辑与反演
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/evaluation-and-benchmarks/">
+<span class="md-ellipsis">
+    生成图像评估与实验设计
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/pipeline-practice/">
+<span class="md-ellipsis">
+    从推理管线到完整实践
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/video-diffusion/">
+<span class="md-ellipsis">
+    视频扩散与时空一致性
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/audio-generation/">
+<span class="md-ellipsis">
+    音频扩散与条件生成
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/3d-and-multiview/">
+<span class="md-ellipsis">
+    3D 与多视角生成
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/diffusion-language-models/">
+<span class="md-ellipsis">
+    DLM：扩散语言模型
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/diffusion-and-autoregressive/">
+<span class="md-ellipsis">
+    Diffusion 与 AR 的联系及混合架构
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/safety-copyright-provenance/">
+<span class="md-ellipsis">
+    安全、版权、来源与生成内容治理
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/diffusion/paper/guide/">
+<span class="md-ellipsis">
+    论文导读
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/diffusion/code/">
+<span class="md-ellipsis">
+    代码实践
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+<span class="md-ellipsis">
+    Investing
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_label" class="md-nav" data-md-level="1">
+<label class="md-nav__title" for="__nav_5">
+<span class="md-nav__icon md-icon"></span>
+            Investing
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/">
+<span class="md-ellipsis">
+    概览
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5_2" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5_2" id="__nav_5_2_label" tabindex="0">
+<span class="md-ellipsis">
+    经典论文与理论
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_2_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_5_2">
+<span class="md-nav__icon md-icon"></span>
+            经典论文与理论
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/markowitz-capm.html">
+<span class="md-ellipsis">
+    均值方差配置与资产定价基线
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/prospect-ff3.html">
+<span class="md-ellipsis">
+    行为偏差和多因子解释
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5_3" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5_3" id="__nav_5_3_label" tabindex="0">
+<span class="md-ellipsis">
+    量化策略与回测
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_3_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_5_3">
+<span class="md-nav__icon md-icon"></span>
+            量化策略与回测
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/kaggle-momentum-review.html">
+<span class="md-ellipsis">
+    动量模型与安慰剂验收
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/quant-strategies-2020-2026.html">
+<span class="md-ellipsis">
+    现代策略和可复现证据
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/pyramid-v1.html">
+<span class="md-ellipsis">
+    建仓规则的预注册检验
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/gayed-lrs200.html">
+<span class="md-ellipsis">
+    均线轮动的成本与回测
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/defensive-legs.html">
+<span class="md-ellipsis">
+    防御资产选型与实证
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5_4" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5_4" id="__nav_5_4_label" tabindex="0">
+<span class="md-ellipsis">
+    趋势与行情分类
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_4_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_5_4">
+<span class="md-nav__icon md-icon"></span>
+            趋势与行情分类
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/dual-period-trend.html">
+<span class="md-ellipsis">
+    双周期趋势信号检验
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/regime-classification.html">
+<span class="md-ellipsis">
+    状态识别与样本外表现
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/trend-longshort-framework.html">
+<span class="md-ellipsis">
+    趋势多空规则和风控
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5_5" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5_5" id="__nav_5_5_label" tabindex="0">
+<span class="md-ellipsis">
+    行业研究
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_5_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_5_5">
+<span class="md-nav__icon md-icon"></span>
+            行业研究
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/abf-ccl-pcb.html">
+<span class="md-ellipsis">
+    供应链瓶颈与产业约束
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5_6" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5_6" id="__nav_5_6_label" tabindex="0">
+<span class="md-ellipsis">
+    宏观与市场
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_6_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_5_6">
+<span class="md-nav__icon md-icon"></span>
+            宏观与市场
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/fed-briefing-20261028.html">
+<span class="md-ellipsis">
+    政策事件与利率传导
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/midterm-sectors-2026.html">
+<span class="md-ellipsis">
+    选举情景与板块风险溢价
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/replicate-2018.html">
+<span class="md-ellipsis">
+    宏观路径类比与概率框架
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/spx-2026-12-10-selloff.html">
+<span class="md-ellipsis">
+    跨资产证据与市场回撤
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5_7" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5_7" id="__nav_5_7_label" tabindex="0">
+<span class="md-ellipsis">
+    个股研究
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_7_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_5_7">
+<span class="md-nav__icon md-icon"></span>
+            个股研究
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/intc-crash-case.html">
+<span class="md-ellipsis">
+    公司财报事件与跳空处置
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5_8" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5_8" id="__nav_5_8_label" tabindex="0">
+<span class="md-ellipsis">
+    投资体系
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_8_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_5_8">
+<span class="md-nav__icon md-icon"></span>
+            投资体系
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/value-investing-system.html">
+<span class="md-ellipsis">
+    估值、入场和组合流程
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/options/">
+<span class="md-ellipsis">
+    Options
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_7" type="checkbox"/>
+<label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+<span class="md-ellipsis">
+    Tools
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_7_label" class="md-nav" data-md-level="1">
+<label class="md-nav__title" for="__nav_7">
+<span class="md-nav__icon md-icon"></span>
+            Tools
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/tools/mkdocs/">
+<svg viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 2A10 10 0 0 0 2 12a10 10 0 0 0 10 10 10 10 0 0 0 10-10A10 10 0 0 0 12 2M7 9.5C7 8.7 7.7 8 8.5 8s1.5.7 1.5 1.5S9.3 11 8.5 11 7 10.3 7 9.5m5 7.73c-1.75 0-3.29-.73-4.19-1.81L9.23 14c.45.72 1.52 1.23 2.77 1.23s2.32-.51 2.77-1.23l1.42 1.42c-.9 1.08-2.44 1.81-4.19 1.81M15.5 11c-.8 0-1.5-.7-1.5-1.5S14.7 8 15.5 8s1.5.7 1.5 1.5-.7 1.5-1.5 1.5Z"></path></svg>
+<span class="md-ellipsis">
+    Mkdocs 使用
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_8" type="checkbox"/>
+<label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="0">
+<span class="md-ellipsis">
+    Misc
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_8_label" class="md-nav" data-md-level="1">
+<label class="md-nav__title" for="__nav_8">
+<span class="md-nav__icon md-icon"></span>
+            Misc
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/misc/anime/">
+<span class="md-ellipsis">
+    Anime
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/misc/game/">
+<span class="md-ellipsis">
+    Game
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/misc/interview/">
+<span class="md-ellipsis">
+    Interview
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/misc/music/">
+<span class="md-ellipsis">
+    Music
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+
+
+
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+
+
+<nav class="md-nav md-nav--secondary" aria-label="目录">
+
+
+
+
+
+
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+
+        <li class="md-nav__item">
+  <a href="#_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      一、学习目标、问题与直觉
+    </span>
+  </a>
+
+    <nav class="md-nav" aria-label="一、学习目标、问题与直觉">
+      <ul class="md-nav__list">
+
+          <li class="md-nav__item">
+  <a href="#11-token" class="md-nav__link">
+    <span class="md-ellipsis">
+      1.1 核心问题：模型如何知道 Token 的先后顺序？
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#12" class="md-nav__link">
+    <span class="md-ellipsis">
+      1.2 三种思路：从位置编号到相对旋转
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#13" class="md-nav__link">
+    <span class="md-ellipsis">
+      1.3 为什么长度外推是核心难点？
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#14" class="md-nav__link">
+    <span class="md-ellipsis">
+      1.4 本页学习目标
+    </span>
+  </a>
+
+</li>
+
+      </ul>
+    </nav>
+
+</li>
+
+        <li class="md-nav__item">
+  <a href="#_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      二、机制（一）：绝对与相对位置编码
+    </span>
+  </a>
+
+    <nav class="md-nav" aria-label="二、机制（一）：绝对与相对位置编码">
+      <ul class="md-nav__list">
+
+          <li class="md-nav__item">
+  <a href="#21" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.1 固定正弦位置编码：用不同频率表示位置
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#22" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.2 学习式绝对位置编码：简单有效，但存在位置表上限
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#23-token" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.3 相对位置偏置：直接修改 Token 之间的分数
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#24-llm" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.4 为什么现代 LLM 逐渐离开输入级绝对位置编码？
+    </span>
+  </a>
+
+</li>
+
+      </ul>
+    </nav>
+
+</li>
+
+        <li class="md-nav__item">
+  <a href="#rope_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      三、机制（二）：RoPE 推导
+    </span>
+  </a>
+
+    <nav class="md-nav" aria-label="三、机制（二）：RoPE 推导">
+      <ul class="md-nav__list">
+
+          <li class="md-nav__item">
+  <a href="#31" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.1 二维旋转：从绝对位置到相对距离
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#32" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.2 从二维推广到高维
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#33" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.3 频率谱：为什么采用几何级数？
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#34" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.4 复数乘法：同一个机制的另一种写法
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#35-qk-v" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.5 为什么旋转 q/k，而不旋转 v？
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#36" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.6 推导结论与适用边界
+    </span>
+  </a>
+
+</li>
+
+      </ul>
+    </nav>
+
+</li>
+
+        <li class="md-nav__item">
+  <a href="#_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      四、机制（三）：长度外推与缩放
+    </span>
+  </a>
+
+    <nav class="md-nav" aria-label="四、机制（三）：长度外推与缩放">
+      <ul class="md-nav__list">
+
+          <li class="md-nav__item">
+  <a href="#41" class="md-nav__link">
+    <span class="md-ellipsis">
+      4.1 为什么超过训练长度会失效？
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#42" class="md-nav__link">
+    <span class="md-ellipsis">
+      4.2 三条主要缩放路线
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#43-rope-base" class="md-nav__link">
+    <span class="md-ellipsis">
+      4.3 为什么调大 RoPE Base 能扩窗？
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#44" class="md-nav__link">
+    <span class="md-ellipsis">
+      4.4 外推成功的证据边界
+    </span>
+  </a>
+
+</li>
+
+      </ul>
+    </nav>
+
+</li>
+
+        <li class="md-nav__item">
+  <a href="#_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      五、手算算例
+    </span>
+  </a>
+
+    <nav class="md-nav" aria-label="五、手算算例">
+      <ul class="md-nav__list">
+
+          <li class="md-nav__item">
+  <a href="#51-8" class="md-nav__link">
+    <span class="md-ellipsis">
+      5.1 设定：8 维向量与四组旋转频率
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#52-3-1" class="md-nav__link">
+    <span class="md-ellipsis">
+      5.2 位置 3 与位置 1：验证内积相对性
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#53-4k-16kposition-interpolation" class="md-nav__link">
+    <span class="md-ellipsis">
+      5.3 从 4k 到 16k：Position Interpolation 的代价
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#54" class="md-nav__link">
+    <span class="md-ellipsis">
+      5.4 结果解释：换取范围，压缩局部分辨率
+    </span>
+  </a>
+
+</li>
+
+      </ul>
+    </nav>
+
+</li>
+
+        <li class="md-nav__item">
+  <a href="#_5" class="md-nav__link">
+    <span class="md-ellipsis">
+      六、工程权衡、常见误解、自测与参考文献
+    </span>
+  </a>
+
+    <nav class="md-nav" aria-label="六、工程权衡、常见误解、自测与参考文献">
+      <ul class="md-nav__list">
+
+          <li class="md-nav__item">
+  <a href="#61" class="md-nav__link">
+    <span class="md-ellipsis">
+      6.1 工程选型与架构兼容性
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#62" class="md-nav__link">
+    <span class="md-ellipsis">
+      6.2 常见误解与纠正
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#63" class="md-nav__link">
+    <span class="md-ellipsis">
+      6.3 自测题（附答案要点）
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#64" class="md-nav__link">
+    <span class="md-ellipsis">
+      6.4 速记卡
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#65" class="md-nav__link">
+    <span class="md-ellipsis">
+      6.5 参考文献
+    </span>
+  </a>
+
+</li>
+
+      </ul>
+    </nav>
+
+</li>
+
+    </ul>
+
+</nav>
+                  </div>
+                </div>
+              </div>
+
+
+
+            <div class="md-content" data-md-component="content">
+              <article class="md-content__inner md-typeset">
+
+
+
+
+
+
+
+<p><a href="../">↑ 返回 LLM</a></p>
+<h1 id="rope">位置编码与 RoPE 深入</h1>
+<p>所属组：Foundations</p>
+<p>前置知识：<a href="../../ai-engineering/llm-fundamentals/attention/">注意力机制</a>、<a href="../../ai-engineering/llm-fundamentals/transformer-block/">Transformer 模块</a></p>
+<p>后续学习：<a href="../../ai-engineering/llm-fundamentals/long-context-and-efficient-attention/">长上下文与高效注意力</a></p>
+<p>核心问题：位置编码如何让注意力感知相对距离，RoPE 的长度外推有哪些边界？</p>
+<h2 id="_1">一、学习目标、问题与直觉</h2>
+<h3 id="11-token">1.1 核心问题：模型如何知道 Token 的先后顺序？</h3>
+<p>考虑下面两句话：</p>
+<ul>
+<li>
+<p>句子 A：「小猫追逐小狗。」</p>
+</li>
+<li>
+<p>句子 B：「小狗追逐小猫。」</p>
+</li>
+</ul>
+<p>两句话包含几乎相同的 Token，但主语和宾语交换后，语义发生了变化。人类依靠词序理解这种差异，而 Transformer 中的自注意力机制（Self-Attention）并不会天然获得每个 Token 的位置编号。</p>
+<p>核心直觉：注意力负责判断“谁与谁相关”，位置编码负责让模型知道“谁在什么位置，以及彼此相隔多远”。</p>
+<p>严格地说，在不加入位置信息、位置相关掩码或其他位置依赖操作的条件下，标准全连接自注意力具有置换等变性（Permutation Equivariance），而非严格的置换不变性。</p>
+<p>令 <span class="arithmatex">\(X\)</span> 表示长度为 <span class="arithmatex">\(L\)</span>、特征维度为 <span class="arithmatex">\(d\)</span> 的输入序列，<span class="arithmatex">\(P\)</span> 表示对 Token 顺序进行重排的置换矩阵，则有：</p>
+<div class="arithmatex">\[
+\operatorname{Attention}(PX)=P\operatorname{Attention}(X)
+\]</div>
+<ul>
+<li>
+<p>性质：精确恒等式。 该式针对无位置编码、无位置相关掩码的标准全连接注意力，在精确算术下成立。</p>
+</li>
+<li>
+<p>它说明：交换输入 Token 的顺序，只会相应交换输出的位置，不会让注意力自动识别原来的绝对位置。如果后续再进行置换不变的池化操作，最终表示甚至可能完全相同。</p>
+</li>
+</ul>
+<p>需要注意，因果掩码（Causal Mask）本身会引入方向性的顺序约束，因此不能直接将上述恒等式套用于因果注意力。但“只能查看过去”并不等于显式知道两个 Token 相隔多少位置。实际模型仍需要适当的位置表示来学习顺序、距离和结构关系。</p>
+<p>注意力权重的完整计算详见站内「注意力机制」页；本页只讨论位置信息如何改变注意力中的匹配关系。</p>
+<h3 id="12">1.2 三种思路：从位置编号到相对旋转</h3>
+<p>位置编码的发展可以用三个问题串联起来：</p>
+<p>绝对位置编码（Absolute Positional Encoding）：我位于哪里？为位置 <span class="arithmatex">\(m\)</span> 分配可学习或固定的位置向量，例如原始 Transformer 使用的正弦、余弦编码，并将其加入 Token 表示。</p>
+<p>相对位置编码（Relative Positional Encoding）：我们相隔多远？让注意力直接利用位置差 <span class="arithmatex">\(n-m\)</span>，常见实现包括相对位置偏置（Relative Position Bias）等。</p>
+<p>旋转位置编码（Rotary Position Embedding，RoPE）：能否用绝对位置的旋转变换，自然得到相对距离关系？RoPE 根据位置旋转查询与键向量，使两者的点积显式依赖相对位移。</p>
+<p>这里的“三种思路”是教学分类，并非严格互斥的三代技术。RoPE 同时使用绝对位置索引和相对位置关系，不能简单理解为完全抛弃绝对位置编码。</p>
+<p>RoPE 最重要的几何直觉是：将向量的两个相邻维度看成二维平面中的一个点，位置 <span class="arithmatex">\(m\)</span> 对应旋转角 <span class="arithmatex">\(m\omega\)</span>，位置 <span class="arithmatex">\(n\)</span> 对应旋转角 <span class="arithmatex">\(n\omega\)</span>。</p>
+<p>当两个旋转后的向量进行内积时，起作用的是旋转角之差：</p>
+<div class="arithmatex">\[
+n\omega-m\omega=(n-m)\omega
+\]</div>
+<p>性质：精确恒等式。 这只是二维旋转的角度关系；将其推广到多维查询与键的内积，需要进一步利用旋转矩阵的正交性质。</p>
+<p>这一设计使 RoPE 无须为每一种位置差单独存储一张嵌入表，就能让注意力分数体现相对位移。</p>
+<p>RoPE 的数学形式来自 RoFormer（2021 年预印本，2024 年期刊发表）。它在后续大语言模型中得到广泛采用，但并不意味着所有模型都使用 RoPE，或 RoPE 在任何任务和长度上都最优。</p>
+<h3 id="13">1.3 为什么长度外推是核心难点？</h3>
+<p>假设某模型训练时最多见过长度 <span class="arithmatex">\(L=4096\)</span> 的序列，推理时却需要处理 <span class="arithmatex">\(L=16384\)</span>。</p>
+<p>这时出现一个问题：位置编码能够计算新位置，并不代表模型理解这些位置。</p>
+<p>对于 RoPE，位置索引可以继续增大，旋转角度也能继续计算；但训练范围之外的相位组合、相对距离及注意力分数分布，可能偏离模型已经学会的规律。</p>
+<p>因此必须区分：</p>
+<ul>
+<li>
+<p>数学可定义：新位置的旋转矩阵仍然存在。</p>
+</li>
+<li>
+<p>计算可执行：推理实现能够处理更长的序列。</p>
+</li>
+<li>
+<p>统计可泛化：模型在新长度上仍能正确利用信息。</p>
+</li>
+<li>
+<p>任务表现可靠：长距离检索、推理和生成质量经过实际验证。</p>
+</li>
+</ul>
+<p>前三者不能自动推出第四者。</p>
+<p>针对这个问题，Position Interpolation、NTK-aware Scaling、YaRN 等方案尝试重新映射位置或调整不同频率的旋转尺度。它们并非无代价地扩大上下文：压缩位置可能牺牲局部距离分辨率，改变频率可能造成相位分布偏移，继续训练则会增加数据与计算成本。</p>
+<p>这些属于有研究支持、但效果依赖模型和评测设置的工程方法，而非普遍保证。长度外推的系统评测及高效注意力问题，详见站内「长上下文」与「高效注意力」对应页。</p>
+<h3 id="14">1.4 本页学习目标</h3>
+<p>完成本页后，应当能够：</p>
+<ul>
+<li>
+<p>解释必要性：区分置换等变性与置换不变性，说明无位置编码的注意力缺少什么信息。</p>
+</li>
+<li>
+<p>比较设计：说清绝对位置、相对位置与 RoPE 在注入位置、参数开销及表达方式上的差异。</p>
+</li>
+<li>
+<p>完成推导：从二维旋转矩阵出发，推导 RoPE 中查询与键的内积为何依赖 <span class="arithmatex">\(n-m\)</span>，并指出结论成立的条件。</p>
+</li>
+<li>
+<p>识别边界：区分理论上可延长位置索引与实际长上下文泛化能力。</p>
+</li>
+<li>
+<p>评估方案：判断直接外推、位置插值、频率缩放与继续训练各自的收益、代价和潜在失效模式。</p>
+</li>
+<li>
+<p>贯穿本页的判断原则是：RoPE 解决的是位置信息的表示方式，而不是长上下文建模的全部问题；相对位置结构是数学性质，长度外推质量则需要经验证据。</p>
+</li>
+</ul>
+<h2 id="_2">二、机制（一）：绝对与相对位置编码</h2>
+<p>位置编码（Positional Encoding）的核心任务，是让模型区分“相同 Token 出现在不同位置”以及“两个 Token 相距多远”。前者属于绝对位置，后者属于相对位置。两者并非互斥，但注入位置的方式会影响模型的归纳偏置、参数规模与长度外推能力。</p>
+<p>从注入位置看，主要存在两条路线：</p>
+<ul>
+<li>
+<p>输入级注入：将位置向量加到 Token Embedding 上，代表方法包括固定正弦编码与学习式绝对位置编码。</p>
+</li>
+<li>
+<p>注意力级注入：在注意力分数中引入位置关系，代表方法包括 T5 Relative Position Bias、ALiBi，以及后续讨论的 RoPE。</p>
+</li>
+</ul>
+<p>以下只讨论位置机制，不重复注意力权重的完整计算过程，详见站内「注意力机制」与「Transformer 模块」。</p>
+<h3 id="21">2.1 固定正弦位置编码：用不同频率表示位置</h3>
+<p>原始 Transformer 使用 Sinusoidal Positional Encoding。对于模型维度为偶数 <span class="arithmatex">\(d\)</span>、从零开始的位置 <span class="arithmatex">\(m\)</span>，第 <span class="arithmatex">\(i\)</span> 组二维位置特征定义为：</p>
+<div class="arithmatex">\[
+\begin{aligned}
+PE(m,2i)&amp;=\sin\left(\frac{m}{10000^{2i/d}}\right),\\
+PE(m,2i+1)&amp;=\cos\left(\frac{m}{10000^{2i/d}}\right),\\
+i&amp;=0,\ldots,\frac d2-1.
+\end{aligned}
+\]</div>
+<p>令 <span class="arithmatex">\(e_{m}\)</span> 表示位置 <span class="arithmatex">\(m\)</span> 的 Token Embedding，则输入表示为：</p>
+<div class="arithmatex">\[
+h_m=e_m+PE(m)
+\]</div>
+<ul>
+<li>
+<p>性质：构造定义。 位置向量不需要训练，其数值由位置索引直接计算。</p>
+</li>
+<li>
+<p>不同维度使用不同频率：高频分量对局部位移更敏感，低频分量变化较慢，可以表达较大尺度上的位置差异。将多个频率组合起来，相当于为位置构造多尺度坐标。</p>
+</li>
+<li>
+<p>这种设计的重要数学性质是：固定位置偏移可以表示为二维旋转。</p>
+</li>
+</ul>
+<p>令频率 ω_i=10000^{-2i/d}，对于固定偏移 Δ：</p>
+<div class="arithmatex">\[
+\begin{bmatrix}
+\sin((m+\Delta)\omega_i)\\
+\cos((m+\Delta)\omega_i)
+\end{bmatrix}
+=
+\begin{bmatrix}
+\cos(\Delta\omega_i)&amp;\sin(\Delta\omega_i)\\
+-\sin(\Delta\omega_i)&amp;\cos(\Delta\omega_i)
+\end{bmatrix}
+\begin{bmatrix}
+\sin(m\omega_i)\\
+\cos(m\omega_i)
+\end{bmatrix}
+\]</div>
+<p>性质：严格恒等式。 由三角函数加法公式得到，不依赖模型训练。</p>
+<p>这意味着相同的位置偏移对应相同的线性变换，为模型学习相对距离关系提供了结构基础。但它不意味着模型必然学会利用这种关系。</p>
+<p>固定正弦编码还有一个外推优势：计算公式没有预先限定最大位置。即使训练序列长度为 <span class="arithmatex">\(L\)</span>，也能计算 <span class="arithmatex">\(m\ge L\)</span> 的位置向量。</p>
+<p>必须区分：</p>
+<ul>
+<li>
+<p>数学可计算性：任意非负整数位置均可代入公式。</p>
+</li>
+<li>
+<p>模型泛化能力：训练后的模型能否正确利用未见过的位置模式。</p>
+</li>
+</ul>
+<p>前者是机制性质，后者属于经验问题。周期性特征、未见过的相位组合以及注意力分布变化，都可能导致外推性能下降。</p>
+<p>证据：Vaswani 等，2017，NeurIPS，论文已发表。</p>
+<h3 id="22">2.2 学习式绝对位置编码：简单有效，但存在位置表上限</h3>
+<p>Learned Absolute Positional Embedding 不使用固定函数，而是为每个位置学习一个独立向量。</p>
+<p>假设预先定义最大位置数为 M：</p>
+<div class="arithmatex">\[
+P\in\mathbb{R}^{M\times d},\qquad
+h_m=e_m+P_m,\quad 0\le m&lt;M
+\]</div>
+<ul>
+<li>
+<p>性质：构造定义。 <span class="arithmatex">\(P\)</span> 是模型参数的一部分，通过训练更新。</p>
+</li>
+<li>
+<p>这种方式的优势在于灵活：模型不必遵循人为指定的频率结构，可以直接学习训练任务中有用的位置表示。</p>
+</li>
+</ul>
+<p>但也存在三个限制：</p>
+<ul>
+<li>
+<p>有限索引范围：当 <span class="arithmatex">\(m\ge M\)</span> 时，原始参数表没有对应向量，不能直接访问。</p>
+</li>
+<li>
+<p>缺乏连续性约束：相邻位置的参数可以完全独立，结构本身不保证位置平移后的关系一致。</p>
+</li>
+<li>
+<p>长度扩展需要处理：增大位置表、插值或额外训练均可作为工程方案，但不等价于模型自然具备外推能力。</p>
+</li>
+</ul>
+<p>其中，位置插值属于对原始表示的数值改造，而非严格等价变换；新增位置参数也不能仅凭初始化就获得可靠的语义。</p>
+<p>需要注意：位置表上限不等于整个模型的上下文上限。注意力计算、训练分布和实际推理资源也构成限制；反过来，扩大位置表并不能自动解决这些问题。</p>
+<h3 id="23-token">2.3 相对位置偏置：直接修改 Token 之间的分数</h3>
+<p>相对位置方法不一定为每个 Token 构造独立的位置向量，而是根据查询位置 <span class="arithmatex">\(m\)</span> 与键位置 <span class="arithmatex">\(n\)</span> 的相对距离调整注意力分数。</p>
+<p>以单个注意力头为例，令 <span class="arithmatex">\(d_{h}\)</span> 为头维度：</p>
+<div class="arithmatex">\[
+s_{m,n}=
+\frac{q_m^\top k_n}{\sqrt{d_h}}
++b(m-n)
+\]</div>
+<p>这里 <span class="arithmatex">\(b(m-n)\)</span> 是位置偏置。若其他项保持不变，整体平移两个位置索引而保持距离不变，位置偏置也不变。</p>
+<ul>
+<li>
+<p>性质：在偏置仅依赖相对位移的假设下，位置偏置具有平移不变性。 这并不要求完整注意力分数也保持不变。</p>
+</li>
+<li>
+<p>T5：分桶式相对位置偏置</p>
+</li>
+</ul>
+<p>T5 使用 Relative Position Bucketing，将相对距离映射到离散 Bucket，再查找可学习的偏置参数。</p>
+<p>基本思想是：</p>
+<p>近距离采用较细的区分粒度。</p>
+<p>较远距离使用近似对数增长的桶边界。</p>
+<p>超过指定范围的距离合并到末端桶。</p>
+<p>双向注意力可区分前后方向；因果注意力只需处理可见的历史位置。</p>
+<p>原始 T5 的一种设置使用 32 个 Bucket，并将较远距离合并到最大距离为 128 的分桶范围内。这是论文中的具体配置，不是分桶方法的通用限制。</p>
+<p>例如，距离 1 与距离 2 可以使用不同偏置，而较远的两个距离可能落入同一个桶。</p>
+<p>性质：分桶规则下的精确共享，不是对真实距离的精确表示。</p>
+<p>它牺牲了远距离上的精细距离分辨率，换取较少的位置参数和更强的距离归纳偏置。距离被合并并不意味着远处 Token 被禁止访问；内容分数仍可区分它们，多层网络也可能组合出更复杂的远距离依赖。</p>
+<ul>
+<li>
+<p>证据：Raffel 等，2020，JMLR，论文已发表。</p>
+</li>
+<li>
+<p>ALiBi：距离越远，惩罚越大</p>
+</li>
+</ul>
+<p>ALiBi（Attention with Linear Biases）进一步取消可学习的位置表，直接在注意力分数上施加线性距离惩罚。</p>
+<p>对于因果注意力中 <span class="arithmatex">\(n\le m\)</span> 的位置：</p>
+<div class="arithmatex">\[
+s_{m,n}^{(h)}
+=
+\frac{q_m^\top k_n}{\sqrt{d_h}}
+-a_h(m-n),\qquad a_h&gt;0
+\]</div>
+<p>其中 <span class="arithmatex">\(a_{h}\)</span> 是第 <span class="arithmatex">\(h\)</span> 个注意力头的预设斜率，不同头可以使用不同斜率。</p>
+<p>性质：定义上的精确线性惩罚。 距离每增加一个单位，偏置就降低 <span class="arithmatex">\(a_{h}\)</span>，但内容分数仍可能抵消这种惩罚。</p>
+<p>ALiBi 的主要取舍是：</p>
+<p>不需要学习独立的位置参数，能够直接计算更长距离的偏置。</p>
+<p>显式鼓励关注较近的历史 Token。</p>
+<p>远距离 Token 承受更大惩罚，可能不利于需要精确远程检索的任务。</p>
+<p>线性函数表达能力有限，难以单独表示复杂的距离周期或非单调位置偏好。</p>
+<ul>
+<li>
+<p>经验结论（2022，论文已发表）：ALiBi 在原论文的特定语言建模实验中展示了训练短序列、测试长序列的外推效果；该结果不能推广为所有模型规模和任务上的普遍优势。</p>
+</li>
+<li>
+<p>证据：Press 等，2022，ICLR。</p>
+</li>
+</ul>
+<h3 id="24-llm">2.4 为什么现代 LLM 逐渐离开输入级绝对位置编码？</h3>
+<p>经验结论（2023—2026）：许多主流开放权重 LLM 已不再采用简单的输入级绝对位置向量相加，而更多采用 RoPE 等注意力级位置机制。Llama 系列是代表性实例，但并非所有模型都采用相同方案。</p>
+<p>这一趋势主要有三个原因。</p>
+<p>首先，语言建模中的许多依赖关系更关注相对距离，而非 Token 的全局编号。其次，独立学习的位置表缺乏天然的长度扩展规则。最后，相对位置机制更容易引入与距离有关的结构性归纳偏置。</p>
+<p>不过，“离开绝对编码”不意味着彻底放弃绝对位置索引。RoPE 仍然使用绝对位置计算旋转角度，只是在查询与键的交互中体现相对位移关系。其数学机制详见下一节。</p>
+<p>关键结论：固定正弦编码解决了位置的可计算性，学习式绝对编码提高了表示灵活性，T5 分桶偏置强调距离分辨率的取舍，ALiBi 则引入明确的距离惩罚。它们都不能单凭编码形式保证可靠的长上下文外推。</p>
+<h2 id="rope_1">三、机制（二）：RoPE 推导</h2>
+<p>RoPE（Rotary Position Embedding）的核心思想是：通过旋转向量编码绝对位置，使 Query 与 Key 的内积自然呈现相对位置依赖。</p>
+<p>传统加性位置编码将位置向量与 Token 表示相加；RoPE 则在生成 <span class="arithmatex">\(q\)</span>、<span class="arithmatex">\(k\)</span> 后，根据所在位置旋转其二维分量对。它不需要显式构造相对位置偏置矩阵，也不改变向量的维度。</p>
+<p>这一机制由 RoFormer 提出（2021 年预印本，2024 年发表于 Neurocomputing，证据等级：论文已发表）。下面从二维旋转出发，推导其相对位置性质。</p>
+<h3 id="31">3.1 二维旋转：从绝对位置到相对距离</h3>
+<p>先考虑二维向量。定义旋转矩阵：</p>
+<div class="arithmatex">\[
+R(\phi)=
+\begin{pmatrix}
+\cos\phi &amp; -\sin\phi\\
+\sin\phi &amp; \cos\phi
+\end{pmatrix}
+\]</div>
+<p>设两个 Token 分别位于位置 <span class="arithmatex">\(m\)</span>、<span class="arithmatex">\(n\)</span>，其尚未注入位置信息的 Query 和 Key 为：</p>
+<div class="arithmatex">\[
+q=
+\begin{pmatrix}
+a\\b
+\end{pmatrix},
+\qquad
+k=
+\begin{pmatrix}
+c\\d
+\end{pmatrix}
+\]</div>
+<p>RoPE 将位置映射为旋转角度。设角频率为 <span class="arithmatex">\(\theta\)</span>，则：</p>
+<div class="arithmatex">\[
+\begin{aligned}
+\widetilde q_m &amp;= R(m\theta)q\\
+\widetilde k_n &amp;= R(n\theta)k
+\end{aligned}
+\]</div>
+<p>这里的 <span class="arithmatex">\(\theta\)</span> 是旋转角频率，不是表示全部模型参数的 <span class="arithmatex">\(\theta\)</span>。</p>
+<p>旋转矩阵具有两个重要性质：</p>
+<div class="arithmatex">\[
+\begin{aligned}
+R(\phi)^\top &amp;= R(-\phi)\\
+R(\alpha)R(\beta)&amp;=R(\alpha+\beta)
+\end{aligned}
+\]</div>
+<p>性质：严格数学恒等式。 第一式来自旋转矩阵的正交性，第二式来自二维旋转角度的可加性。</p>
+<p>现在计算两个经过 RoPE 处理的向量的内积：</p>
+<div class="arithmatex">\[
+\begin{aligned}
+\widetilde q_m^\top\widetilde k_n
+&amp;=\left[R(m\theta)q\right]^\top
+  \left[R(n\theta)k\right]\\
+&amp;=q^\top R(m\theta)^\top R(n\theta)k\\
+&amp;=q^\top R(-m\theta)R(n\theta)k\\
+&amp;=q^\top R((n-m)\theta)k
+\end{aligned}
+\]</div>
+<p>注意最后一行：原本分别包含绝对位置 <span class="arithmatex">\(m\)</span>、<span class="arithmatex">\(n\)</span> 的旋转，在内积中合并为只包含位置差 <span class="arithmatex">\(n-m\)</span> 的旋转。</p>
+<p>令相对距离 <span class="arithmatex">\(\Delta=m-n\)</span>，展开得到：</p>
+<div class="arithmatex">\[
+\widetilde q_m^\top\widetilde k_n
+=
+(ac+bd)\cos(\Delta\theta)
++
+(ad-bc)\sin(\Delta\theta)
+\]</div>
+<p>这是二维 RoPE 最关键的结果。</p>
+<p>它说明：</p>
+<p>ac+bd 是原始向量的内积，代表一部分内容相似性。</p>
+<p>ad-bc 是与二维向量相对方向有关的交叉项。</p>
+<p><span class="arithmatex">\(\cos(\Delta\theta)\)</span>、<span class="arithmatex">\(\sin(\Delta\theta)\)</span> 将相对距离引入两种内容项的组合。</p>
+<p>同时平移两个位置，即 <span class="arithmatex">\(m\)</span>、<span class="arithmatex">\(n\)</span> 都增加相同整数，旋转后的内积保持不变。</p>
+<ul>
+<li>
+<p>性质：严格恒等式，而非近似或经验结论。</p>
+</li>
+<li>
+<p>但需要准确理解“只依赖相对位置”：这里指的是位置编码引入的显式位置依赖。原始 <span class="arithmatex">\(q\)</span>、<span class="arithmatex">\(k\)</span> 仍由各位置的 Token 表示产生，不意味着不同内容的 Token 只要距离相同，就一定具有相同注意力分数。</p>
+</li>
+</ul>
+<h3 id="32">3.2 从二维推广到高维</h3>
+<p>实际注意力头中的向量通常具有多个维度。设单个注意力头的维度为 <span class="arithmatex">\(d_{h}\)</span>，并假设 <span class="arithmatex">\(d_{h}\)</span> 为偶数。</p>
+<p>RoPE 将向量划分成 d_h/2 个二维分量对，每一对使用不同的旋转频率：</p>
+<div class="arithmatex">\[
+q=
+(q_0,q_1,q_2,q_3,\ldots,q_{d_h-2},q_{d_h-1})^\top
+\]</div>
+<p>第 <span class="arithmatex">\(i\)</span> 对分量为：</p>
+<div class="arithmatex">\[
+q^{(i)}=
+\begin{pmatrix}
+q_{2i}\\q_{2i+1}
+\end{pmatrix},
+\qquad
+0\le i&lt;d_h/2
+\]</div>
+<p>完整旋转矩阵是由二维旋转矩阵组成的分块对角矩阵：</p>
+<div class="arithmatex">\[
+R_m=
+\operatorname{diag}
+\left(
+R(m\theta_0),
+R(m\theta_1),
+\ldots,
+R(m\theta_{d_h/2-1})
+\right)
+\]</div>
+<p>因此：</p>
+<div class="arithmatex">\[
+\begin{aligned}
+\operatorname{RoPE}(q,m)&amp;=R_mq\\
+\operatorname{RoPE}(k,n)&amp;=R_nk
+\end{aligned}
+\]</div>
+<p>由于各二维分量对之间互不混合，完整内积可以写为：</p>
+<div class="arithmatex">\[
+\begin{aligned}
+\langle R_mq,R_nk\rangle
+&amp;=q^\top R_m^\top R_nk\\
+&amp;=\sum_{i=0}^{d_h/2-1}
+\left(q^{(i)}\right)^\top
+R((n-m)\theta_i)k^{(i)}
+\end{aligned}
+\]</div>
+<p>性质：在全部分量按上述规则成对旋转的假设下，严格成立。</p>
+<p>每个二维子空间都只引入相对位置差，因此这些子空间的内积求和后仍保持相对位置性质。</p>
+<p>另外，旋转不改变欧氏范数：</p>
+<div class="arithmatex">\[
+\|R_mq\|_2=\|q\|_2
+\]</div>
+<p>这意味着 RoPE 不通过放大或缩小向量来注入位置，而是改变其方向。</p>
+<p>需要注意，实际架构也可能只旋转注意力头的部分维度。此时被旋转部分仍满足上述性质，未旋转部分则保持原始内积。</p>
+<h3 id="33">3.3 频率谱：为什么采用几何级数？</h3>
+<p>如果所有二维分量对都以同一个频率旋转，位置表达只有单一周期，难以兼顾不同尺度的距离。</p>
+<p>RoPE 因此使用一组几何级数角频率。经典构造为：</p>
+<div class="arithmatex">\[
+\theta_i=B^{-2i/d_h},
+\qquad
+i=0,1,\ldots,d_h/2-1
+\]</div>
+<p>其中 <span class="arithmatex">\(B\)</span> 是频率底数；原始 RoFormer 使用 <span class="arithmatex">\(B=10000\)</span>。</p>
+<p>相邻频率的比值为：</p>
+<div class="arithmatex">\[
+\frac{\theta_{i+1}}{\theta_i}
+=B^{-2/d_h}
+\]</div>
+<p>性质：严格恒等式。 各维度频率按固定比例递减，形成从高频到低频的多尺度谱。</p>
+<p>由于位置每增加一个 Token，旋转角度增加 <span class="arithmatex">\(\theta_i\)</span>，第 <span class="arithmatex">\(i\)</span> 个分量对的周期，即按连续位置计算的波长，为：</p>
+<div class="arithmatex">\[
+\lambda_i
+=\frac{2\pi}{\theta_i}
+=2\pi B^{2i/d_h}
+\]</div>
+<p>这里的波长单位是 Token 位置间隔。</p>
+<p>由此得到直观解释：</p>
+<ul>
+<li>
+<p>高频分量：每前进一个 Token，旋转角度较大，能够对较小的位置变化产生明显响应，但相位也更快循环。</p>
+</li>
+<li>
+<p>低频分量：每前进一个 Token，旋转角度较小，跨越更长距离后才完成一次旋转，提供较长尺度的位置变化信号。</p>
+</li>
+<li>
+<p>多频率组合：不同二维子空间在不同距离尺度上提供不同的相位关系，让模型可以学习利用这些特征。</p>
+</li>
+</ul>
+<p>这是对频率作用的数学解释，并不意味着高频维度必然学习局部语义、低频维度必然学习全局语义。具体使用方式仍由训练得到的模型参数决定。</p>
+<p>尤其要避免一个误解：多尺度频率不等于无限长度外推能力。 正弦、余弦具有周期性；超出训练长度后，即使旋转运算仍完全有效，模型也未必能正确解释新的相位组合。长上下文中的频率缩放、位置插值等改造详见站内对应页。</p>
+<h3 id="34">3.4 复数乘法：同一个机制的另一种写法</h3>
+<p>二维旋转还可以等价地写成复数乘法。</p>
+<p>将每个二维分量对视为一个复数：</p>
+<div class="arithmatex">\[
+Q_i=q_{2i}+\mathrm{i}q_{2i+1},
+\qquad
+K_i=k_{2i}+\mathrm{i}k_{2i+1}
+\]</div>
+<p>其中 <span class="arithmatex">\(\mathrm{i}\)</span> 为虚数单位。</p>
+<p>根据欧拉公式：</p>
+<div class="arithmatex">\[
+e^{\mathrm{i}\phi}
+=\cos\phi+\mathrm{i}\sin\phi
+\]</div>
+<p>在位置 <span class="arithmatex">\(m\)</span> 处执行二维旋转，等价于：</p>
+<div class="arithmatex">\[
+\widetilde Q_{m,i}
+=Q_i e^{\mathrm{i}m\theta_i}
+\]</div>
+<p>对 Key 同理：</p>
+<div class="arithmatex">\[
+\widetilde K_{n,i}
+=K_i e^{\mathrm{i}n\theta_i}
+\]</div>
+<p>计算二维实向量内积时，取复数乘积的实部：</p>
+<div class="arithmatex">\[
+\begin{aligned}
+\operatorname{Re}
+\left(
+\widetilde Q_{m,i}
+\overline{\widetilde K_{n,i}}
+\right)
+&amp;=
+\operatorname{Re}
+\left(
+Q_i\overline{K_i}
+e^{\mathrm{i}(m-n)\theta_i}
+\right)
+\end{aligned}
+\]</div>
+<p>这里上划线表示复共轭。</p>
+<p>性质：与二维实数旋转严格等价。 复数写法不是另一种位置编码算法，只是同一运算的不同数学表示。工程实现既可以显式使用正弦、余弦和分量重排，也可以借助复数运算；两者在精确算术下等价，在有限精度下可能存在微小数值差异。</p>
+<h3 id="35-qk-v">3.5 为什么旋转 q/k，而不旋转 v？</h3>
+<p>标准 RoPE 作用于 Query 和 Key，不直接作用于 Value。这与三者的职责有关。</p>
+<p>在注意力计算中，<span class="arithmatex">\(q\)</span>、<span class="arithmatex">\(k\)</span> 决定 Token 之间的匹配分数，v 则提供被加权聚合的内容。RoPE 希望相对位置影响的是“读取哪些内容、赋予多大权重”。</p>
+<p>因此，标准计算形式为：</p>
+<div class="arithmatex">\[
+\begin{aligned}
+s_{mn}
+&amp;=
+\frac{
+\operatorname{RoPE}(q_m,m)^\top
+\operatorname{RoPE}(k_n,n)
+}{\sqrt{d_h}}\\
+\alpha_{mn}
+&amp;=\operatorname{softmax}_n(s_{mn})\\
+o_m&amp;=\sum_n\alpha_{mn}v_n
+\end{aligned}
+\]</div>
+<p>位置关系已经进入注意力权重，而 <span class="arithmatex">\(v_{n}\)</span> 保留在共同的特征坐标系中供聚合。</p>
+<p>如果额外旋转 Value，输出将变成：</p>
+<div class="arithmatex">\[
+o_m'=\sum_n\alpha_{mn}R_nv_n
+\]</div>
+<p>这会把各 Key 的绝对位置旋转直接引入输出表示。它不再是标准 RoPE 的加权聚合形式，也不自动保持前述相对位置性质。</p>
+<p>性质区分：</p>
+<ul>
+<li>
+<p>已确立机制：旋转 q/k 足以使注意力分数具有相对位置依赖。</p>
+</li>
+<li>
+<p>设计选择：不旋转 v 是标准 RoPE 的架构约定，并非数学上禁止旋转 Value。</p>
+</li>
+<li>
+<p>工程结论：若设计旋转 Value 的变体，需要另外说明输出坐标系及其位置性质，不能直接沿用标准 RoPE 的推导。</p>
+</li>
+</ul>
+<p>注意力的 Softmax、输出投影及多头结构详见站内「注意力机制」与「Transformer 模块」，本节不再展开。</p>
+<h3 id="36">3.6 推导结论与适用边界</h3>
+<p>RoPE 的关键不是单纯利用正弦和余弦，而是利用旋转矩阵的正交性与角度可加性，将绝对位置旋转转换为相对位置内积。</p>
+<p>可以用三层结论总结：</p>
+<ul>
+<li>
+<p>数学恒等式：对 q/k 同时施加相应位置旋转后，位置相关项由 <span class="arithmatex">\(m-n\)</span> 决定；旋转不改变各自向量的范数。</p>
+</li>
+<li>
+<p>构造假设：标准 RoPE 使用成对维度及几何级数频率；改变频率谱、旋转比例或位置映射，需要重新明确对应性质。</p>
+</li>
+<li>
+<p>经验边界：相对位置性质不保证长距离依赖一定有效，也不保证模型在训练窗口之外保持性能。</p>
+</li>
+</ul>
+<p>RoPE 的优势在于将绝对位置编码与相对位置匹配统一到简单的旋转运算中，但它解决的是位置信息的注入方式，不是长上下文泛化的全部问题。</p>
+<p>原始机制依据：RoFormer（2021，预印本）；RoFormer（2024，期刊论文）。</p>
+<h2 id="_3">四、机制（三）：长度外推与缩放</h2>
+<p>RoPE 具有相对位置建模能力，但相对位置性质不等于长度外推能力。当推理序列超过训练时见过的最大长度，模型可能出现注意力分布漂移、困惑度上升、远距离检索失败等问题。</p>
+<p>长度扩展方法的共同目标，是在不完全重新预训练模型的前提下，尽量保留原有的位置关系，并使模型适应更长的输入。</p>
+<h3 id="41">4.1 为什么超过训练长度会失效？</h3>
+<p>设预训练最大序列长度为 <span class="arithmatex">\(L_{0}\)</span>，目标长度为 <span class="arithmatex">\(L_{1}\)</span>，扩展倍率为 <span class="arithmatex">\(s\)</span>=L_1/L_0。</p>
+<p>RoPE 将相对距离映射为不同频率上的旋转相位。虽然旋转函数本身可以计算任意位置，但模型只在有限距离范围内学习过这些相位组合与语义关联。</p>
+<p>超过 <span class="arithmatex">\(L_{0}\)</span> 后，主要存在三类风险：</p>
+<ul>
+<li>
+<p>相位分布漂移：低频维度进入训练时未覆盖的旋转区间；不同频率的周期叠加可能产生新的相位组合，使原先学到的距离偏好不再可靠。</p>
+</li>
+<li>
+<p>注意力分数异常：旋转矩阵始终有界且保持向量范数，但多个频率分量组合得到的注意力分数，仍可能在训练范围之外异常增大。不能从三角函数有界推断模型外推稳定。</p>
+</li>
+<li>
+<p>注意力熵变化：随着可关注的键数量增加，注意力概率质量可能被大量无关 token 分散，也可能因异常高分而集中到少数错误位置。</p>
+</li>
+</ul>
+<p>对于某个注意力头，熵定义为：</p>
+<div class="arithmatex">\[
+H(p)=-\sum_{n=1}^{L}p_n\log p_n
+\]</div>
+<p>其中 <span class="arithmatex">\(p_{n}\)</span> 是某个查询位置对第 <span class="arithmatex">\(n\)</span> 个键位置的注意力权重。</p>
+<p>性质区分：</p>
+<ul>
+<li>
+<p>数学恒等式：均匀注意力分布的熵为 log <span class="arithmatex">\(L\)</span>。</p>
+</li>
+<li>
+<p>条件性结论：若新增键的分数具有相近分布，序列增长可能使注意力变得更加分散。</p>
+</li>
+<li>
+<p>经验观察：实际模型的熵不一定随长度单调增长，不同层、不同头可能同时出现过度分散和过度集中。</p>
+</li>
+</ul>
+<p>因此，长度外推不仅涉及位置索引，还涉及注意力分数统计、位置分辨率与训练数据分布。</p>
+<h3 id="42">4.2 三条主要缩放路线</h3>
+<ol>
+<li>Position Interpolation（PI）</li>
+</ol>
+<p>出处：Chen et al., 2023，ICLR 2024 论文。</p>
+<p>PI 的核心是不直接访问训练范围之外的位置相位，而是将新窗口压缩映射回旧窗口。</p>
+<div class="arithmatex">\[
+\operatorname{RoPE}_{PI}(x,m)
+=
+\operatorname{RoPE}(x,m/s)
+\]</div>
+<p>这里假设原始 RoPE 频率保持不变，所有旋转维度采用统一缩放。</p>
+<p>例如，将窗口从 4K 扩展到 16K，<span class="arithmatex">\(s=4\)</span>，原本相隔 400 个 token 的位置，在旋转相位上相当于旧编码中的 100 个位置。</p>
+<p>这种映射属于精确的位置变换，但不意味着变换后的模型与原模型功能等价。</p>
+<p>优点是结构简单、旋转相位不会超出原始位置范围，且适合配合少量长序列微调。</p>
+<p>代价是所有频率一起缩小：原本用于区分相邻 token 的高频变化也被压缩，局部位置分辨率可能下降。扩展倍率越大，越需要通过训练重新适应。</p>
+<ol>
+<li>
+<p>NTK-aware Scaling</p>
+</li>
+<li>
+<p>出处：bloc97 于 2023 年提出的社区工程方法，后由 Peng et al., YaRN（2023，ICLR 2024） 系统讨论。</p>
+</li>
+<li>
+<p>NTK-aware 的出发点是：高频维度负责更细的局部变化，低频维度更适合承载长距离变化，不应全部等比例压缩。</p>
+</li>
+</ol>
+<p>设注意力头的旋转维度为 <span class="arithmatex">\(d_{h}\)</span>，RoPE 频率基数为 <span class="arithmatex">\(B\)</span>：</p>
+<div class="arithmatex">\[
+\omega_j=B^{-2j/d_h},
+\qquad
+j=0,\ldots,d_h/2-1
+\]</div>
+<p>在一种常见 NTK-aware 参数化中，令：</p>
+<div class="arithmatex">\[
+B'=B\cdot s^{d_h/(d_h-2)}
+\]</div>
+<p>其中要求 <span class="arithmatex">\(d_{h}\)</span>&gt;2。</p>
+<p>这样，最高频维度基本不变，较低频维度受到更大的缩放，试图同时维持局部距离辨识能力与远距离覆盖范围。</p>
+<p>这是一种频谱重分配策略，不是严格证明所有模型都满足的最优 NTK 解。</p>
+<p>Dynamic NTK 进一步根据当前上下文长度动态改变缩放倍率。但如果解码过程中修改了旋转频率，历史键向量的旋转结果也可能需要更新；与 KV Cache 的兼容细节详见站内对应页。</p>
+<ol>
+<li>YaRN</li>
+</ol>
+<p>出处：Peng et al., 2023；ICLR 2024 同行评议论文。</p>
+<p>YaRN（Yet another RoPE extensioN）在 NTK-aware 思想上进一步引入两项关键设计：</p>
+<p>NTK-by-parts：依据各频率在原始训练窗口中完成的旋转圈数，保留高频、插值低频，并对中间频带平滑过渡。</p>
+<p>Attention Temperature Scaling：调整 Softmax 前注意力 logits 的整体尺度，缓解扩窗后的注意力分布变化。</p>
+<p>其温度调整可以写成：</p>
+<div class="arithmatex">\[
+p_n=
+\operatorname{softmax}_n
+\left(
+\frac{q_m^\top k_n}{t\sqrt{d_h}}
+\right)
+\]</div>
+<p>其中 <span class="arithmatex">\(t\)</span> 是注意力温度参数，不能与扩散模型的时间步混淆。</p>
+<p>当 <span class="arithmatex">\(t\)</span>&lt;1 时，固定 logits 下的注意力分布通常更加尖锐；但这种调整是否改善模型质量，仍需要实验验证。</p>
+<p>YaRN 论文通过实验拟合温度与扩展倍率之间的关系，并结合长序列微调获得效果提升。其参数经验来自特定模型族，不能直接视为跨架构通用常数。</p>
+<p>三种方法的关键区别是：PI 统一压缩位置；NTK-aware 按频率差异缩放；YaRN 进一步进行分频带处理和注意力温度校正。</p>
+<h3 id="43-rope-base">4.3 为什么调大 RoPE Base 能扩窗？</h3>
+<p>由前述频率公式，某一维度的旋转波长为：</p>
+<div class="arithmatex">\[
+\lambda_j=2\pi B^{2j/d_h}
+\]</div>
+<p>数学结论：对于 j&gt;0，增大 <span class="arithmatex">\(B\)</span> 会使对应频率降低、波长变长。</p>
+<p>原本某个低频维度在较短距离内完成的相位变化，可以被延展到更大的距离范围。模型因此有机会在更长窗口内看到与原训练范围相近的低频相位变化。</p>
+<p>但这里存在明确的分辨率代价：</p>
+<p>波长变长，有利于覆盖更大的位置跨度。</p>
+<p>每个 token 对应的相位增量减小，使部分频带对邻近位置变化的敏感程度降低。</p>
+<p>最高频维度相对保留，因此增大 Base 通常比统一 PI 更能保护局部细节，但仍不能消除全部权衡。</p>
+<ul>
+<li>
+<p>这类似于调整多尺度位置坐标系：扩大低频尺度的覆盖范围，并不等于凭空增加位置表示的信息容量。</p>
+</li>
+<li>
+<p>工程经验：更大的 Base 并非总是更好。实际效果受到模型权重、训练长度、频率配置、扩窗倍率及微调策略影响，应同时测试短上下文质量和长距离任务能力。</p>
+</li>
+</ul>
+<h3 id="44">4.4 外推成功的证据边界</h3>
+<p>长度扩展需要区分三个层次：</p>
+<ul>
+<li>
+<p>可计算长度：位置编码可以生成、模型能够完成前向计算。</p>
+</li>
+<li>
+<p>语言建模有效长度：在指定数据集和评估协议下，困惑度仍然可接受。</p>
+</li>
+<li>
+<p>任务有效长度：模型能够稳定检索、组合和利用长距离信息。</p>
+</li>
+</ul>
+<p>这三个长度不必相等。</p>
+<p>论文证据（2024）：Lost in the Middle 发现，在多文档问答与键值检索任务中，相关信息位于上下文中部时，部分长上下文模型的表现明显下降。</p>
+<p>RULER（COLM 2024） 则通过多种可控任务检验模型真正可利用的上下文范围，而非只依赖单一检索指标。</p>
+<p>因此，评估扩窗方案时应同时覆盖困惑度、不同位置的检索准确率、多跳推理、长文档理解，以及原始短窗口内的性能退化。</p>
+<p>对于公开的长窗口宣称，还应记录模型版本、训练或微调长度、目标窗口、缩放配置和测试设置，并区分同行评议论文、预印本、官方文档、工程经验与未复现宣称。</p>
+<p>最终需要牢记：RoPE 缩放解决的是位置表示的适配问题，而不是自动赋予模型长程理解能力。困惑度良好不等于长程任务表现良好，名义上下文窗口也不等于有效上下文窗口。</p>
+<p>更完整的长上下文训练、评测与计算成本讨论，详见站内「长上下文」及「高效注意力」对应页。</p>
+<p>Is this conversation helpful so far?</p>
+<h2 id="_4">五、手算算例</h2>
+<p>本节用一个完全虚构的低维模型，手算 RoPE 的频率、波长、旋转角度及相对位置内积，再观察 Position Interpolation（PI）如何改变位置分辨率。所有数字均为教学构造，不代表真实模型的配置或实验结果。</p>
+<h3 id="51-8">5.1 设定：8 维向量与四组旋转频率</h3>
+<p>假设一个单头注意力模型，其向量维度 <span class="arithmatex">\(d=8\)</span>，全部维度参与 RoPE，频率基数 base=10000。</p>
+<p>RoPE 将八维向量拆成四个二维分量对：(0,1)、(2,3)、(4,5)、(6,7)。每组按自己的角频率旋转。这里采用相邻维度配对约定；实际实现也可能先重排维度再旋转。</p>
+<p>第 j 组的角频率 ω_j 与波长 λ_j 为：</p>
+<div class="arithmatex">\[
+\omega_j = \mathrm{base}^{-2j/d},
+\qquad
+\lambda_j = \frac{2\pi}{\omega_j},
+\qquad j=0,1,2,3
+\]</div>
+<p>代入 <span class="arithmatex">\(d=8\)</span>、base=10000：</p>
+<div class="arithmatex">\[
+\omega_j
+=10000^{-j/4}
+=10^{-j}
+\]</div>
+<p>四组结果如下：</p>
+<ul>
+<li>
+<p>j=0：ω_0=1 rad/token，λ_0≈6.283 token。</p>
+</li>
+<li>
+<p>j=1：ω_1=0.1 rad/token，λ_1≈62.832 token。</p>
+</li>
+<li>
+<p>j=2：ω_2=0.01 rad/token，λ_2≈628.319 token。</p>
+</li>
+<li>
+<p>j=3：ω_3=0.001 rad/token，λ_3≈6283.185 token。</p>
+</li>
+<li>
+<p>性质：频率关系为数学恒等式；波长小数为数值近似。</p>
+</li>
+</ul>
+<p>波长表示对应二维旋转相位完成一周所需的位置间隔，而不是模型能够处理的最大序列长度。</p>
+<p>第一组约六个位置便转过一周，第四组需要约六千多个位置。不同频率组合在一起，使位置表示同时包含变化较快与较慢的相位信息。</p>
+<h3 id="52-3-1">5.2 位置 3 与位置 1：验证内积相对性</h3>
+<p>取第一组分量，令旋转前的查询与键均为：</p>
+<div class="arithmatex">\[
+q=(1,0),\qquad k=(1,0)
+\]</div>
+<p>其他分量对均设为零，因此本例的八维内积完全由第一组决定。</p>
+<p>二维旋转矩阵定义为：</p>
+<div class="arithmatex">\[
+R(\phi)=
+\begin{pmatrix}
+\cos\phi &amp; -\sin\phi\\
+\sin\phi &amp; \cos\phi
+\end{pmatrix}
+\]</div>
+<p>对于位置 <span class="arithmatex">\(m=3\)</span> 的查询和位置 <span class="arithmatex">\(n=1\)</span> 的键，因 ω_0=1，旋转角分别为 3 和 1 弧度：</p>
+<div class="arithmatex">\[
+q_3=R(3)q=(\cos3,\sin3)
+\]</div>
+<div class="arithmatex">\[
+k_1=R(1)k=(\cos1,\sin1)
+\]</div>
+<p>计算内积：</p>
+<div class="arithmatex">\[
+\begin{aligned}
+q_3^\top k_1
+&amp;=\cos3\cos1+\sin3\sin1\\
+&amp;=\cos(3-1)\\
+&amp;=\cos2\\
+&amp;\approx-0.416147
+\end{aligned}
+\]</div>
+<p>虽然两个向量分别在绝对位置 3 与 1 旋转，最终内积只涉及位置差 <span class="arithmatex">\(m-n\)</span>=2。</p>
+<p>换成位置 <span class="arithmatex">\(m=4\)</span>、<span class="arithmatex">\(n=2\)</span>，得到：</p>
+<div class="arithmatex">\[
+q_4^\top k_2
+=\cos(4-2)
+=\cos2
+\approx-0.416147
+\]</div>
+<p>这两个结果相同并非巧合。</p>
+<p>对任意二维向量 <span class="arithmatex">\(q\)</span>、<span class="arithmatex">\(k\)</span>，利用旋转矩阵的正交性和旋转角可加性：</p>
+<div class="arithmatex">\[
+\begin{aligned}
+(R(m\omega_j)q)^\top(R(n\omega_j)k)
+&amp;=q^\top R(-m\omega_j)R(n\omega_j)k\\
+&amp;=q^\top R((n-m)\omega_j)k
+\end{aligned}
+\]</div>
+<p>性质：严格数学恒等式。 它不要求 <span class="arithmatex">\(q\)</span>=<span class="arithmatex">\(k\)</span>，也不要求两者为单位向量。</p>
+<p>因此，RoPE 的核心不是让每个位置获得一个独立且永不重复的编码，而是让查询与键的内积自然依赖相对位移。</p>
+<p>对于第二组频率 ω_1=0.1，相同的位置差产生的角度差仅为：</p>
+<div class="arithmatex">\[
+\Delta\phi_1=(3-1)\times0.1=0.2
+\]</div>
+<p>这说明相同的相对距离在不同频率通道中对应不同的相位变化。</p>
+<p>需要注意：相对位置依赖是已确立的代数性质，但不等于模型天然具备任意长度外推能力。 内积还取决于查询、键的内容，以及模型训练过程中学到的参数。</p>
+<h3 id="53-4k-16kposition-interpolation">5.3 从 4k 到 16k：Position Interpolation 的代价</h3>
+<p>继续使用上述虚构模型。假设原始训练上下文长度为 <span class="arithmatex">\(L=4096\)</span>，希望扩展至 <span class="arithmatex">\(L\)</span>'=16384，扩展比例为：</p>
+<div class="arithmatex">\[
+s=\frac{L'}{L}=\frac{16384}{4096}=4
+\]</div>
+<p>标准线性 PI 将位置坐标压缩为原来的四分之一：</p>
+<div class="arithmatex">\[
+m'=\frac{m}{4}
+\]</div>
+<p>于是第 j 组在新位置 <span class="arithmatex">\(m\)</span> 的旋转角变为：</p>
+<div class="arithmatex">\[
+\phi_j^{\mathrm{PI}}(m)
+=\frac{m\omega_j}{4}
+\]</div>
+<p>相邻两个 token 的旋转角差从 ω_j 变成 ω_j/4：</p>
+<div class="arithmatex">\[
+\Delta\phi_j^{\mathrm{original}}=\omega_j,
+\qquad
+\Delta\phi_j^{\mathrm{PI}}=\frac{\omega_j}{4}
+\]</div>
+<p>四组频率对应的相邻位置角差变化如下：</p>
+<ul>
+<li>
+<p>j=0：1 → 0.25 rad。</p>
+</li>
+<li>
+<p>j=1：0.1 → 0.025 rad。</p>
+</li>
+<li>
+<p>j=2：0.01 → 0.0025 rad。</p>
+</li>
+<li>
+<p>j=3：0.001 → 0.00025 rad。</p>
+</li>
+</ul>
+<p>相应地，以新 token 位置为单位衡量，各组有效波长全部变为原来的四倍：</p>
+<p>λ'_0≈25.133 token。</p>
+<p>λ'_1≈251.327 token。</p>
+<p>λ'_2≈2513.274 token。</p>
+<p>λ'_3≈25132.741 token。</p>
+<p>性质：上述角差缩小四倍、有效波长扩大四倍，是给定线性 PI 映射下的严格结果；小数为数值近似。</p>
+<p>例如第一组原本相邻位置的相位差为 1 rad，插值后仅有 0.25 rad。对本例中的单位向量，原本相邻位置旋转后的内积约为 cos(1)≈0.540302，插值后则为 cos(0.25)≈0.968912。</p>
+<p>这意味着相邻位置在该分量对的相位上更加接近。</p>
+<h3 id="54">5.4 结果解释：换取范围，压缩局部分辨率</h3>
+<p>PI 的直觉是：让更长的物理 token 序列落入接近原训练位置坐标的范围，从而减轻直接使用极大位置索引造成的相位分布偏移。</p>
+<p>但它不是无损扩展。对于相同的物理位置差，PI 也把相对旋转角压缩至四分之一。原先距离四个 token 的角差，在插值后仅相当于原先距离一个 token 的角差。</p>
+<p>因此必须区分：</p>
+<ul>
+<li>
+<p>数学恒等式： PI 后的旋转内积仍然具有相对位置形式，只是相对位移被缩放。</p>
+</li>
+<li>
+<p>数值与几何影响： 相邻位置角差减小，单个频率通道对近邻位移的相位区分也随之减弱。</p>
+</li>
+<li>
+<p>工程经验（2023 年 PI 研究）： 位置插值可以配合长上下文微调改善长度扩展效果，但成功程度依赖训练与评测设置，不能单凭角度计算推断质量。</p>
+</li>
+<li>
+<p>不能推出的结论： 扩展到 16k 不代表模型必然能可靠检索、推理或利用全部 16k 内容。</p>
+</li>
+<li>
+<p>一句话总结：RoPE 通过旋转内积实现相对位置依赖；PI 通过压缩相位变化范围换取更长的位置覆盖，但也压缩了相邻位置的角度分辨率。 长度外推的实际可靠性仍须通过长距离检索、多位置任务和真实长文本评测验证，详见站内「长上下文」对应页。</p>
+</li>
+</ul>
+<h2 id="_5">六、工程权衡、常见误解、自测与参考文献</h2>
+<h3 id="61">6.1 工程选型与架构兼容性</h3>
+<p>位置编码没有脱离模型架构的绝对最优解。选型时应同时考虑位置表达能力、长度外推、推理开销、KV 缓存布局及已有模型权重的兼容性。</p>
+<p>RoPE 的主要工程优势在于：无需学习独立的位置向量，通过对 q/k 施加旋转，使注意力分数显式依赖相对位置；同时能够适配多种 Transformer 实现。但它并不自动解决长上下文的计算成本和质量退化问题。</p>
+<p>需要特别注意以下边界：</p>
+<ul>
+<li>
+<ol>
+<li><strong>RoPE + MHA/GQA：</strong>通常能够保持原有注意力计算结构，但实现时必须确保 q/k 使用一致的旋转约定，包括频率、维度配对方式和位置索引。KV 缓存中的 <span class="arithmatex">\(k\)</span> 必须与当前 <span class="arithmatex">\(q\)</span> 处于兼容的位置坐标系。</li>
+</ol>
+</li>
+<li>
+<ol>
+<li><strong>RoPE + MLA：</strong>Multi-head Latent Attention 通过压缩 KV 表示降低缓存开销，但对压缩内容路径直接施加 RoPE，可能破坏投影矩阵吸收优化。DeepSeek-V2（2024，预印本）采用 Decoupled RoPE，将位置相关分量与压缩内容分量分离。这是特定架构设计，不能认为所有 MLA 实现都必须完全相同。详见站内高效注意力与 KV 缓存对应页。</li>
+</ol>
+</li>
+<li>
+<ol>
+<li><strong>RoPE + 滑动窗口注意力：</strong>两者原则上兼容。滑动窗口限制可访问的历史位置，RoPE 负责窗口内的位置关系。滚动缓存时，不能简单把绝对位置当作缓存槽位编号重复使用；若采用位置重映射，必须保证已缓存的旋转键与查询一致。</li>
+</ol>
+</li>
+<li>
+<ol>
+<li><strong>RoPE + 长度扩展：</strong>Position Interpolation（PI）和 YaRN 等方法修改位置映射或旋转频率策略。部署时应检查训练与推理配置是否一致，并分别测试短上下文回退、长距离检索和多跳推理。详见站内长上下文对应页。</li>
+</ol>
+</li>
+<li>
+<p><strong>工程经验（2026）：</strong>对已有预训练模型，优先保持其原生位置编码及配置；若确需扩窗，应在可复现评测后选择扩展方法，而不是仅修改配置中的最大序列长度。</p>
+</li>
+</ul>
+<h3 id="62">6.2 常见误解与纠正</h3>
+<ul>
+<li>
+<p>误解一：RoPE 具有相对位置性质，因此模型天然理解任意长距离。</p>
+</li>
+<li>
+<p>性质：数学机制与经验效果的区别。</p>
+</li>
+</ul>
+<p>RoPE 的旋转内积可表达相对位置依赖，这是代数性质；模型能否利用训练范围外的距离完成任务，则依赖参数学习、频率分布和训练数据。</p>
+<p>相对位置表达能力不等于长距离推理能力。</p>
+<ul>
+<li>
+<p>误解二：调大 RoPE base 就能免费扩展上下文。</p>
+</li>
+<li>
+<p>性质：经验结论。</p>
+</li>
+</ul>
+<p>修改 base 会改变各旋转维度的频率，可能缓解部分长距离位置变化过快的问题，但也改变模型已学习的位置模式。</p>
+<p>它不能保证原有短上下文性能不下降，更不保证长距离检索和推理正确率。扩窗还会带来实际计算、显存和延迟成本。</p>
+<ul>
+<li>
+<p>误解三：ALiBi 已被 RoPE 淘汰，没有研究价值。</p>
+</li>
+<li>
+<p>性质：有实验支持的架构权衡。</p>
+</li>
+</ul>
+<p>ALiBi 在注意力分数中加入与距离有关的线性偏置，不需要旋转 q/k。Press 等人（ICLR 2022）在其语言建模实验中验证了训练短序列、测试长序列的外推效果。</p>
+<p>RoPE 在许多现代语言模型中得到广泛应用，不代表 ALiBi 在结构简单性、距离偏置研究或特定模型中失去价值。</p>
+<ul>
+<li>
+<p>误解四：正弦位置编码超过训练长度就无法工作。</p>
+</li>
+<li>
+<p>性质：数学性质。</p>
+</li>
+</ul>
+<p>正弦函数对训练范围外的位置仍有定义，因此固定正弦编码可以继续计算。</p>
+<p>但数学上可计算不等于模型能够可靠泛化。周期性、频率混叠和训练分布偏移仍可能影响表现。</p>
+<ul>
+<li>
+<p>误解五：RoPE 可以消除长序列注意力的二次复杂度。</p>
+</li>
+<li>
+<p>性质：复杂度分析。</p>
+</li>
+</ul>
+<p>RoPE 改变位置注入方式，不改变完整注意力的两两 token 交互数量。标准全注意力随 <span class="arithmatex">\(L\)</span> 增长仍具有二次级别的注意力计算复杂度。</p>
+<p>滑动窗口、稀疏注意力及缓存优化解决的是不同问题，不能归功于 RoPE。</p>
+<ul>
+<li>
+<p>误解六：长度扩展成功，就说明模型获得了等比例增长的有效上下文。</p>
+</li>
+<li>
+<p>性质：经验结论。</p>
+</li>
+</ul>
+<p>能够处理更长输入、通过特定检索测试和完成复杂长文推理，是三个不同层次的能力。</p>
+<p>应区分标称窗口、可稳定处理的长度以及任务上的有效上下文，不能只依据 Needle-in-a-Haystack 单项测试作结论。</p>
+<h3 id="63">6.3 自测题（附答案要点）</h3>
+<ol>
+<li>
+<p>为什么 RoPE 具有相对位置性质，却不能保证任意长度外推？</p>
+<p>答案要点：旋转矩阵的组合关系使内积依赖位置差，这是确定的数学结构；训练范围外的位置差、相位组合和语义依赖未必被模型充分学习。需区分表达机制与泛化质量。</p>
+</li>
+<li>
+<p>如果把模型的 RoPE base 从原值增大，是否必然改善长文本能力？</p>
+<p>答案要点：不必然。频率变化可能有利于部分距离范围，也可能扰动已学习的位置模式。必须对比短文本性能、长距离检索、推理任务和不同长度区间。</p>
+</li>
+<li>
+<p>MLA 为什么可能需要 Decoupled RoPE？</p>
+<p>答案要点：MLA 希望通过低秩 KV 压缩和矩阵吸收节省缓存及计算；位置相关旋转会使部分投影无法直接吸收。将位置分量单独处理，是解决这种冲突的一种架构方案。</p>
+</li>
+<li>
+<p>在滑动窗口 KV 缓存中，为什么不能直接把循环缓冲区槽号当作绝对位置？</p>
+<p>答案要点：槽号会周期性复用，而 token 的序列位置持续增长。若查询和已缓存键采用不一致的旋转位置，注意力分数将错误表达相对距离。必须正确维护位置索引或实施一致的重映射。</p>
+</li>
+<li>
+<p>如何证明一种 RoPE 扩窗方案真正有效？</p>
+<p>答案要点：固定模型、数据与推理条件，比较扩窗前后在原始长度和目标长度上的表现；覆盖检索、摘要、多跳推理、不同信息位置，并记录延迟、显存、失败案例与重复实验结果。单一任务成功不足以证明全面提升。</p>
+</li>
+</ol>
+<h3 id="64">6.4 速记卡</h3>
+<ul>
+<li>
+<p><strong>正弦编码：</strong>固定周期函数，可计算到任意位置，不保证任意长度泛化。</p>
+</li>
+<li>
+<p><strong>RoPE：</strong>旋转注入绝对位置，使 q/k 内积具有相对位置依赖。</p>
+</li>
+<li>
+<p><strong>ALiBi：</strong>注意力分数叠加线性距离偏置，是另一种有价值的位置建模路线。</p>
+</li>
+<li>
+<p><strong>PI：</strong>压缩位置坐标，以插值方式处理超出原训练窗口的位置。</p>
+</li>
+<li>
+<p><strong>YaRN：</strong>结合频率相关的扩展策略与注意力缩放，旨在更高效地扩展 RoPE 上下文。</p>
+</li>
+<li>
+<p><strong>工程底线：</strong>位置编码决定如何表示位置，模型训练决定如何利用位置，注意力架构决定访问范围和成本。</p>
+</li>
+</ul>
+<h3 id="65">6.5 参考文献</h3>
+<p>以下区分首次公开年份与正式发表年份，避免将预印本误写为同期同行评审论文。</p>
+<ol>
+<li>
+<p>Vaswani, A., et al. (2017). Attention Is All You Need. NeurIPS 2017。提出 Transformer，并使用固定正弦位置编码作为位置注入方案。NeurIPS 原文。证据等级：已发表论文。</p>
+</li>
+<li>
+<p>Su, J., et al. (2021). RoFormer: Enhanced Transformer with Rotary Position Embedding. arXiv:2104.09864，2021 年首次公开；后发表于 Neurocomputing, 568, 127063（2024）。RoPE 的核心原始文献。arXiv。证据等级：2021 年预印本，2024 年期刊论文。</p>
+</li>
+<li>
+<p>Press, O., Smith, N. A., &amp; Lewis, M. (2022). Train Short, Test Long: Attention with Linear Biases Enables Input Length Extrapolation. ICLR 2022。提出 ALiBi，并在论文实验条件下研究长度外推。论文与代码。证据等级：已发表论文。</p>
+</li>
+<li>
+<p>Chen, S., Wong, S., Chen, L., &amp; Tian, Y. (2023). Extending Context Window of Large Language Models via Positional Interpolation. arXiv:2306.15595。提出 Position Interpolation，用于扩展 RoPE 模型的上下文窗口。arXiv。证据等级：2023 年预印本。</p>
+</li>
+<li>
+<p>Peng, B., et al. (2023). YaRN: Efficient Context Window Extension of Large Language Models. arXiv:2309.00071，2023 年首次公开；发表于 ICLR 2024。研究更高效的 RoPE 上下文扩展方法。arXiv · ICLR 2024。证据等级：2023 年预印本，2024 年已发表论文。</p>
+</li>
+</ol>
+<hr />
+<p>来源：<a href="https://chatgpt.com/c/6b2061bd-a3cc-83e9-92ad-ad440f186a33">第1节</a>、<a href="https://chatgpt.com/c/6b20622d-5370-83ea-b4a1-2ffc415374b6">第2节</a>、<a href="https://chatgpt.com/c/6b2062b8-0a44-83ea-b75d-ddcfe60db034">第3节</a>、<a href="https://chatgpt.com/c/6b206343-4a20-83ea-906b-2097877e7a3f">第4节</a>、<a href="https://chatgpt.com/c/6b2063ce-658c-83e9-97ac-feeaeb29a7de">第5节</a>、<a href="https://chatgpt.com/c/6b206459-a83c-83ea-a2a8-7071fd99475d">第6节</a>。实际模型：GPT-6 High（6.2 Locked）。分节独立 session 拼接，公式由 LaTeX 代码块转为 MathJax。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+              </article>
+            </div>
+
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12Z"/></svg>
+  回到页面顶部
+</button>
+
+      </main>
+
+
+        <footer class="md-footer">
+
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+
+
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+
+</div>
+
+        <div class="md-social">
+
+
+
+
+
+
+
+
+    <a href="https://github.com/antgwy" target="_blank" rel="noopener" title="github.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg>
+    </a>
+
+</div>
+
+    </div>
+  </div>
+</footer>
+
+  <!--agw:foot--><nav class="agw agw-foot" aria-label="全站导航（页脚）"><a href="/">主页</a><a href="/blog/">博客</a><a href="/note/">笔记</a><a href="/wiki/">知识库</a></nav><!--/agw:foot-->
+
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+
+
+    <script id="__config" type="application/json">{"base": "../..", "features": ["navigation.tabs", "navigation.sections", "navigation.top", "search.highlight", "search.share", "content.code.copy"], "search": "../../assets/javascripts/workers/search.b8dbb3d2.min.js", "translations": {"clipboard.copied": "\u5df2\u590d\u5236", "clipboard.copy": "\u590d\u5236", "search.result.more.one": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.more.other": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 # \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.none": "\u6ca1\u6709\u627e\u5230\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.one": "\u627e\u5230 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.other": "# \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.placeholder": "\u952e\u5165\u4ee5\u5f00\u59cb\u641c\u7d22", "search.result.term.missing": "\u7f3a\u5c11", "select.version": "\u9009\u62e9\u5f53\u524d\u7248\u672c"}}</script>
+
+
+      <script src="../../assets/javascripts/bundle.fe8b6f2b.min.js"></script>
+
+        <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+
+  </body>
+</html>

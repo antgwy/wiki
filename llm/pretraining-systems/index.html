@@ -1,0 +1,3256 @@
+
+<!doctype html>
+<html lang="zh" class="no-js">
+  <head>
+
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+
+        <meta name="description" content="如何估算预训练的显存与吞吐，并在集群故障后恢复训练？">
+
+
+        <meta name="author" content="antgwy">
+
+
+        <link rel="canonical" href="https://antgwy.top/wiki/llm/pretraining-systems/">
+
+
+        <link rel="prev" href="../data-curation-and-contamination/">
+
+
+        <link rel="next" href="../rlhf-dpo-grpo/">
+
+
+      <link rel="icon" href="../../img/favicon.ico">
+      <meta name="generator" content="mkdocs-1.6.0, mkdocs-material-9.5.30">
+
+
+
+
+
+        <title>LLM 预训练工程 - wtyang's wiki</title>
+
+
+
+
+
+      <link rel="stylesheet" href="../../assets/stylesheets/main.3cba04c6.min.css">
+
+
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.06af60db.min.css">
+
+
+
+
+
+
+
+
+
+
+
+
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Ubuntu:300,300i,400,400i,700,700i%7CUbuntu+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Ubuntu";--md-code-font:"Ubuntu Mono"}</style>
+
+
+
+      <link rel="stylesheet" href="/agw/nav.css?v=20261204c">
+
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+
+
+
+
+
+
+
+
+  <meta property="og:title" content="LLM 预训练工程 - wtyang's wiki">
+  <meta property="og:description" content="如何估算预训练的显存与吞吐，并在集群故障后恢复训练？">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://antgwy.top/wiki/llm/pretraining-systems/">
+
+
+  </head>
+
+
+
+
+
+
+
+
+
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+
+
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+
+
+        <a href="#llm" class="md-skip">
+          跳转至
+        </a>
+
+    </div>
+    <div data-md-component="announce">
+
+    </div>
+
+
+  <!--agw:top--><nav class="agw" aria-label="全站导航"><a class="agw-brand" href="/">antgwy.top</a><a href="/">主页</a><a href="/blog/">博客</a><a href="/note/">笔记</a><a href="/wiki/" aria-current="true">知识库</a></nav>
+
+    <!--agw:up--><nav class="agw-up" aria-label="返回上一级"><a href="/wiki/">← 知识库首页</a></nav><!--/agw:up-->
+
+  <!--/agw:top-->
+
+
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="页眉">
+    <a href="../.." title="wtyang&#39;s wiki" class="md-header__button md-logo" aria-label="wtyang's wiki" data-md-component="logo"><img src="../../img/favicon.ico" alt="" width="24" height="24" style="width:24px;height:24px;max-width:2.4rem;max-height:2.4rem;object-fit:contain"></a>
+    <label class="md-header__button md-icon" for="__drawer">
+
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3V6m0 5h18v2H3v-2m0 5h18v2H3v-2Z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            wtyang's wiki
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+
+              LLM 预训练工程
+
+          </span>
+        </div>
+      </div>
+    </div>
+
+
+        <form class="md-header__option" data-md-component="palette">
+
+
+
+
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12 20 8.69Z"/></svg>
+      </label>
+
+
+
+
+
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12c0-2.42-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12 20 8.69Z"/></svg>
+      </label>
+
+
+</form>
+
+
+
+      <script>var media,input,key,value,palette=__md_get("__palette");if(palette&&palette.color){"(prefers-color-scheme)"===palette.color.media&&(media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']"),palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent"));for([key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+
+
+
+      <label class="md-header__button md-icon" for="__search">
+
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.516 6.516 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5Z"/></svg>
+      </label>
+      <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="搜索" placeholder="搜索" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.516 6.516 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5Z"/></svg>
+
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11h12Z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="查找">
+
+          <a href="javascript:void(0)" class="md-search__icon md-icon" title="分享" aria-label="分享" data-clipboard data-clipboard-text="" data-md-component="search-share" tabindex="-1">
+
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7 0-.24-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9a3 3 0 0 0-3 3 3 3 0 0 0 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.15c-.05.21-.08.43-.08.66 0 1.61 1.31 2.91 2.92 2.91 1.61 0 2.92-1.3 2.92-2.91A2.92 2.92 0 0 0 18 16.08Z"/></svg>
+          </a>
+
+        <button type="reset" class="md-search__icon md-icon" title="清空当前内容" aria-label="清空当前内容" tabindex="-1">
+
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12 19 6.41Z"/></svg>
+        </button>
+      </nav>
+
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            正在初始化搜索引擎
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+      <div class="md-header__source">
+        <a href="https://github.com/antgwy/wiki" title="前往仓库" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M439.55 236.05 244 40.45a28.87 28.87 0 0 0-40.81 0l-40.66 40.63 51.52 51.52c27.06-9.14 52.68 16.77 43.39 43.68l49.66 49.66c34.23-11.8 61.18 31 35.47 56.69-26.49 26.49-70.21-2.87-56-37.34L240.22 199v121.85c25.3 12.54 22.26 41.85 9.08 55a34.34 34.34 0 0 1-48.55 0c-17.57-17.6-11.07-46.91 11.25-56v-123c-20.8-8.51-24.6-30.74-18.64-45L142.57 101 8.45 235.14a28.86 28.86 0 0 0 0 40.81l195.61 195.6a28.86 28.86 0 0 0 40.8 0l194.69-194.69a28.86 28.86 0 0 0 0-40.81z"/></svg>
+  </div>
+  <div class="md-source__repository">
+    antgwy/wiki
+  </div>
+</a>
+      </div>
+
+  </nav>
+
+</header>
+
+
+    <div class="md-container" data-md-component="container">
+
+
+
+
+
+<nav aria-label="分类" class="md-tabs" data-md-component="tabs"><div class="md-grid"><ul class="md-tabs__list">
+<li class="md-tabs__item"><a class="md-tabs__link" href="/wiki/">Home</a></li>
+<li class="md-tabs__item"><a class="md-tabs__link" href="/wiki/cs-basics/">CS Basics</a></li>
+<li class="md-tabs__item"><a class="md-tabs__link" href="/wiki/cpp/">Coding Languages</a></li>
+<li class="md-tabs__item md-tabs__item--active"><a class="md-tabs__link" href="/wiki/llm/" aria-current="true">LLM</a></li>
+<li class="md-tabs__item"><a class="md-tabs__link" href="/wiki/ai-knowledge/">Investing</a></li>
+<li class="md-tabs__item"><a class="md-tabs__link" href="/wiki/options/">Options</a></li>
+<li class="md-tabs__item"><a class="md-tabs__link" href="/wiki/tools/mkdocs/">Tools</a></li>
+<li class="md-tabs__item"><a class="md-tabs__link" href="/wiki/misc/anime/">Misc</a></li>
+</ul></div></nav>
+
+
+
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+
+
+
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+
+
+
+
+
+
+<nav aria-label="导航栏" class="md-nav md-nav--primary md-nav--lifted" data-md-level="0">
+<label class="md-nav__title" for="__drawer">
+<a aria-label="wtyang's wiki" class="md-nav__button md-logo" data-md-component="logo" href="/wiki/" title="wtyang's wiki"><img src="../../img/favicon.ico" alt="" width="24" height="24" style="width:24px;height:24px;max-width:2.4rem;max-height:2.4rem;object-fit:contain"></a>
+    wtyang's wiki
+  </label>
+<div class="md-nav__source">
+<a class="md-source" data-md-component="source" href="https://github.com/antgwy/wiki" title="前往仓库">
+<div class="md-source__icon md-icon">
+<svg viewbox="0 0 448 512" xmlns="http://www.w3.org/2000/svg"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M439.55 236.05 244 40.45a28.87 28.87 0 0 0-40.81 0l-40.66 40.63 51.52 51.52c27.06-9.14 52.68 16.77 43.39 43.68l49.66 49.66c34.23-11.8 61.18 31 35.47 56.69-26.49 26.49-70.21-2.87-56-37.34L240.22 199v121.85c25.3 12.54 22.26 41.85 9.08 55a34.34 34.34 0 0 1-48.55 0c-17.57-17.6-11.07-46.91 11.25-56v-123c-20.8-8.51-24.6-30.74-18.64-45L142.57 101 8.45 235.14a28.86 28.86 0 0 0 0 40.81l195.61 195.6a28.86 28.86 0 0 0 40.8 0l194.69-194.69a28.86 28.86 0 0 0 0-40.81z"></path></svg>
+</div>
+<div class="md-source__repository">
+    antgwy/wiki
+  </div>
+</a>
+</div>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/">
+<span class="md-ellipsis">
+    Home
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+<span class="md-ellipsis">
+    CS Basics
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_label" class="md-nav" data-md-level="1">
+<label class="md-nav__title" for="__nav_2">
+<span class="md-nav__icon md-icon"></span>
+            CS Basics
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2_2" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2_2" id="__nav_2_2_label" tabindex="0">
+<span class="md-ellipsis">
+    Operating System
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_2_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_2_2">
+<span class="md-nav__icon md-icon"></span>
+            Operating System
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/os/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/os/process-thread/">
+<span class="md-ellipsis">
+    进程与线程
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/os/virtual-memory/">
+<span class="md-ellipsis">
+    虚拟内存、分页与地址转换
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/os/concurrency/">
+<span class="md-ellipsis">
+    并发同步、条件等待与死锁
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/os/interview/">
+<span class="md-ellipsis">
+    面试题
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2_3" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2_3" id="__nav_2_3_label" tabindex="0">
+<span class="md-ellipsis">
+    Computer Network
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_3_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_2_3">
+<span class="md-nav__icon md-icon"></span>
+            Computer Network
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/network/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/network/basic/">
+<span class="md-ellipsis">
+    基础知识
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/network/tcp-reliability/">
+<span class="md-ellipsis">
+    TCP 可靠传输、窗口与拥塞控制
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/network/http-tls/">
+<span class="md-ellipsis">
+    HTTP 语义、缓存与 TLS 安全连接
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/network/interview/">
+<span class="md-ellipsis">
+    面试题
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2_4" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2_4" id="__nav_2_4_label" tabindex="0">
+<span class="md-ellipsis">
+    Machine Learning
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_4_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_2_4">
+<span class="md-nav__icon md-icon"></span>
+            Machine Learning
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/ML/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/ML/learning-framework/">
+<span class="md-ellipsis">
+    机器学习的问题、损失与优化
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/ML/generalization-evaluation/">
+<span class="md-ellipsis">
+    过拟合、数据切分与模型评估
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/ML/interview/">
+<span class="md-ellipsis">
+    面试题
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2_5" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2_5" id="__nav_2_5_label" tabindex="0">
+<span class="md-ellipsis">
+    Database &amp; Storage
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_5_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_2_5">
+<span class="md-nav__icon md-icon"></span>
+            Database &amp; Storage
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/sql-basics.html">
+<span class="md-ellipsis">
+    关系模型与 SQL 基础
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/index-btree.html">
+<span class="md-ellipsis">
+    索引与 B+ 树
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/transactions-mvcc.html">
+<span class="md-ellipsis">
+    事务、隔离级别与 MVCC
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/locks-concurrency.html">
+<span class="md-ellipsis">
+    锁与并发控制
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/wal-recovery.html">
+<span class="md-ellipsis">
+    WAL 与崩溃恢复
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/redis-cache.html">
+<span class="md-ellipsis">
+    Redis 与缓存一致性
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/interview.html">
+<span class="md-ellipsis">
+    数据库面试题速查
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2_6" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2_6" id="__nav_2_6_label" tabindex="0">
+<span class="md-ellipsis">
+    Data Structures &amp; Algorithms
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_6_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_2_6">
+<span class="md-nav__icon md-icon"></span>
+            Data Structures &amp; Algorithms
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/algorithms/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/algorithms/complexity-structures.html">
+<span class="md-ellipsis">
+    复杂度与基础结构（哈希表主干）
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/algorithms/trees-heaps.html">
+<span class="md-ellipsis">
+    树与堆
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/algorithms/sorting.html">
+<span class="md-ellipsis">
+    排序与选择
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/algorithms/dynamic-programming.html">
+<span class="md-ellipsis">
+    动态规划
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/algorithms/graphs-search.html">
+<span class="md-ellipsis">
+    图与搜索
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/algorithms/interview-patterns.html">
+<span class="md-ellipsis">
+    模式识别与高频题型（旗舰 · 速查）
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2_7" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2_7" id="__nav_2_7_label" tabindex="0">
+<span class="md-ellipsis">
+    System Design
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_7_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_2_7">
+<span class="md-nav__icon md-icon"></span>
+            System Design
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/system-design/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/system-design/cinema-booking/">
+<span class="md-ellipsis">
+    如何构建一个电影院购票系统（Optiver 一面）
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_3" type="checkbox"/>
+<label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+<span class="md-ellipsis">
+    Coding Languages
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_3_label" class="md-nav" data-md-level="1">
+<label class="md-nav__title" for="__nav_3">
+<span class="md-nav__icon md-icon"></span>
+            Coding Languages
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cpp/">
+<span class="md-ellipsis">
+    C++
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/java/">
+<span class="md-ellipsis">
+    Java
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input checked="" class="md-nav__toggle md-toggle" id="__nav_4" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+<span class="md-ellipsis">
+    LLM
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="true" aria-labelledby="__nav_4_label" class="md-nav" data-md-level="1">
+<label class="md-nav__title" for="__nav_4">
+<span class="md-nav__icon md-icon"></span>
+            LLM
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/">
+<span class="md-ellipsis">
+    AI 工程面试地图
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_4_3" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4_3" id="__nav_4_3_label" tabindex="">
+<span class="md-ellipsis">
+    Foundations
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_4_3_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_4_3">
+<span class="md-nav__icon md-icon"></span>
+            Foundations
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/">
+<span class="md-ellipsis">
+    索引
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/overview-and-taxonomy/">
+<span class="md-ellipsis">
+    概览与分类
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/tokenization-and-embeddings/">
+<span class="md-ellipsis">
+    分词与嵌入
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/attention/">
+<span class="md-ellipsis">
+    注意力机制
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/transformer-block/">
+<span class="md-ellipsis">
+    Transformer 模块
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/long-context-and-efficient-attention/">
+<span class="md-ellipsis">
+    长上下文与高效注意力
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/scaling-moe-and-model-families/">
+<span class="md-ellipsis">
+    缩放、MoE 与模型家族
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/positional-embeddings-rope/">
+<span class="md-ellipsis">
+    位置编码与 RoPE 深入
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input checked="" class="md-nav__toggle md-toggle" id="__nav_4_4" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4_4" id="__nav_4_4_label" tabindex="">
+<span class="md-ellipsis">
+    Training &amp; Alignment
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="true" aria-labelledby="__nav_4_4_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_4_4">
+<span class="md-nav__icon md-icon"></span>
+            Training &amp; Alignment
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/training-and-alignment-algorithms/">
+<span class="md-ellipsis">
+    训练与对齐算法
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/fine-tuning/">
+<span class="md-ellipsis">
+    P9a 微调
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/data-curation-and-contamination/">
+<span class="md-ellipsis">
+    预训练数据治理与污染控制
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active">
+<input class="md-nav__toggle md-toggle" id="__toc" type="checkbox"/>
+<label class="md-nav__link md-nav__link--active" for="__toc">
+<span class="md-ellipsis">
+    LLM 预训练工程
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<a class="md-nav__link md-nav__link--active" href="/wiki/llm/pretraining-systems/">
+<span class="md-ellipsis">
+    LLM 预训练工程
+  </span>
+</a>
+<nav aria-label="目录" class="md-nav md-nav--secondary">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#_1">
+<span class="md-ellipsis">
+      一、学习目标、问题与直觉
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#_2">
+<span class="md-ellipsis">
+      二、机制（一）：并行策略谱系
+    </span>
+</a>
+<nav aria-label="二、机制（一）：并行策略谱系" class="md-nav">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#21-data-parallelismdp">
+<span class="md-ellipsis">
+      2.1 数据并行（Data Parallelism，DP）
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#22-zero">
+<span class="md-ellipsis">
+      2.2 ZeRO：把重复存储的模型状态分片
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#23-tensor-parallelismtp">
+<span class="md-ellipsis">
+      2.3 张量并行（Tensor Parallelism，TP）
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#24-pipeline-parallelismpp">
+<span class="md-ellipsis">
+      2.4 流水线并行（Pipeline Parallelism，PP）
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#25">
+<span class="md-ellipsis">
+      2.5 序列并行与上下文并行
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#26-3d">
+<span class="md-ellipsis">
+      2.6 3D 并行：多种切分方式协同
+    </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#_3">
+<span class="md-ellipsis">
+      三、机制（二）：显存账与优化器状态
+    </span>
+</a>
+<nav aria-label="三、机制（二）：显存账与优化器状态" class="md-nav">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#31-adam">
+<span class="md-ellipsis">
+      3.1 混合精度下的参数与 Adam 显存账
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#32">
+<span class="md-ellipsis">
+      3.2 状态分片如何改变单卡预算
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#33-oom">
+<span class="md-ellipsis">
+      3.3 激活显存：为什么模型装得下仍然 OOM
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#34-gradient-checkpointing">
+<span class="md-ellipsis">
+      3.4 Gradient Checkpointing：用算力换显存
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#35-batch">
+<span class="md-ellipsis">
+      3.5 Batch、序列长度与预算联动
+    </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#checkpoint">
+<span class="md-ellipsis">
+      四、机制（三）：吞吐、Checkpoint 与故障恢复
+    </span>
+</a>
+<nav aria-label="四、机制（三）：吞吐、Checkpoint 与故障恢复" class="md-nav">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#41-mfu-hfu">
+<span class="md-ellipsis">
+      4.1 MFU 与 HFU：区分有效计算和硬件忙碌程度
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#42-checkpoint">
+<span class="md-ellipsis">
+      4.2 Checkpoint 频率与存储带宽
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#43-checkpoint">
+<span class="md-ellipsis">
+      4.3 异步 Checkpoint：缩短停顿而非消除成本
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#44-loss-spike">
+<span class="md-ellipsis">
+      4.4 硬件故障、自动恢复与 Loss Spike
+    </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#_4">
+<span class="md-ellipsis">
+      五、显存与吞吐算例
+    </span>
+</a>
+<nav aria-label="五、显存与吞吐算例" class="md-nav">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#51">
+<span class="md-ellipsis">
+      5.1 算例设定
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#52">
+<span class="md-ellipsis">
+      5.2 第一步：计算静态显存
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#53-zero-3-64">
+<span class="md-ellipsis">
+      5.3 第二步：ZeRO-3 分片到 64 卡
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#54-token">
+<span class="md-ellipsis">
+      5.4 第三步：由 token 目标估算训练天数
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#55">
+<span class="md-ellipsis">
+      5.5 第四步：将理想天数转成工程计划
+    </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#_5">
+<span class="md-ellipsis">
+      六、常见误解、自测与参考文献
+    </span>
+</a>
+<nav aria-label="六、常见误解、自测与参考文献" class="md-nav">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#61">
+<span class="md-ellipsis">
+      6.1 常见误解
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#62">
+<span class="md-ellipsis">
+      6.2 自测题（附答案要点）
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#63">
+<span class="md-ellipsis">
+      6.3 速记
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#64">
+<span class="md-ellipsis">
+      6.4 参考文献
+    </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/rlhf-dpo-grpo/">
+<span class="md-ellipsis">
+    对齐方法：RLHF、DPO、GRPO
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/on-policy-distillation/">
+<span class="md-ellipsis">
+    OPD 在策略知识蒸馏
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/opd-gkd/">
+<span class="md-ellipsis">
+    GKD
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/opd-minillm/">
+<span class="md-ellipsis">
+    MiniLLM
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/opd-distillm/">
+<span class="md-ellipsis">
+    DistiLLM
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/opd-opsd/">
+<span class="md-ellipsis">
+    OPSD
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/opd-sdpo/">
+<span class="md-ellipsis">
+    SDPO
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/opd-sdft/">
+<span class="md-ellipsis">
+    SDFT
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/opd-mopd/">
+<span class="md-ellipsis">
+    MOPD
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/opd-eopd/">
+<span class="md-ellipsis">
+    EOPD
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/opd-topk/">
+<span class="md-ellipsis">
+    Top-K OPD
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/opd-grpo-hybrid/">
+<span class="md-ellipsis">
+    OPD+GRPO / G-OPD
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/rl-infra/">
+<span class="md-ellipsis">
+    RL Infra 强化学习基础设施
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_4_5" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4_5" id="__nav_4_5_label" tabindex="">
+<span class="md-ellipsis">
+    Inference Systems
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_4_5_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_4_5">
+<span class="md-nav__icon md-icon"></span>
+            Inference Systems
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/decoding-and-sampling/">
+<span class="md-ellipsis">
+    解码与采样
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/kv-cache-and-prefill/">
+<span class="md-ellipsis">
+    KV 缓存与预填充
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/serving-batching-scheduling/">
+<span class="md-ellipsis">
+    LLM Serving、Batching 与 Scheduling
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/quantization/">
+<span class="md-ellipsis">
+    P7a 量化
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/prefix-caching/">
+<span class="md-ellipsis">
+    Prefix Caching 前缀缓存
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/decode-infra/">
+<span class="md-ellipsis">
+    Decode Infra 解码基础设施
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/kv-cache-infra/">
+<span class="md-ellipsis">
+    KV Cache Infra
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/speculative-decoding/">
+<span class="md-ellipsis">
+    推测解码
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/distributed-inference-parallelism/">
+<span class="md-ellipsis">
+    分布式推理并行
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/dspark/">
+<span class="md-ellipsis">
+    DSpark
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_4_6" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4_6" id="__nav_4_6_label" tabindex="">
+<span class="md-ellipsis">
+    Agents &amp; Applications
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_4_6_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_4_6">
+<span class="md-nav__icon md-icon"></span>
+            Agents &amp; Applications
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/rag/">
+<span class="md-ellipsis">
+    P11 检索增强生成
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/rag-retrieval-and-evaluation/">
+<span class="md-ellipsis">
+    RAG 检索流水线与评估
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/prompt-injection-and-tool-security/">
+<span class="md-ellipsis">
+    Prompt Injection 与工具安全
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/context-engineering-and-evidence/">
+<span class="md-ellipsis">
+    长上下文 Agent 的证据一致性
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_4_6_5" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4_6_5" id="__nav_4_6_5_label" tabindex="0">
+<span class="md-ellipsis">
+    P12 智能体
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_4_6_5_label" class="md-nav" data-md-level="3">
+<label class="md-nav__title" for="__nav_4_6_5">
+<span class="md-nav__icon md-icon"></span>
+            P12 智能体
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/agent/">
+<span class="md-ellipsis">
+    索引
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/agent/principles/">
+<span class="md-ellipsis">
+    决策闭环
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/agent/minimal-loop/">
+<span class="md-ellipsis">
+    最小循环与增量演进
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/agent/tool-schema/">
+<span class="md-ellipsis">
+    工具契约与函数调用
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/agent/mcp-integration/">
+<span class="md-ellipsis">
+    接入 MCP 工具
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/agent/tool-runtime/">
+<span class="md-ellipsis">
+    工具异常与恢复
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/agent/state-planning/">
+<span class="md-ellipsis">
+    状态、记忆与规划
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/agent/evaluation-safety/">
+<span class="md-ellipsis">
+    可观测性、评估与安全
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/agent/multi-agent/">
+<span class="md-ellipsis">
+    多智能体与架构选择
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/mcp/">
+<span class="md-ellipsis">
+    P13 模型上下文协议
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/harness-infra/">
+<span class="md-ellipsis">
+    Harness Infra
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_4_6_8" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4_6_8" id="__nav_4_6_8_label" tabindex="0">
+<span class="md-ellipsis">
+    场景排障
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_4_6_8_label" class="md-nav" data-md-level="3">
+<label class="md-nav__title" for="__nav_4_6_8">
+<span class="md-nav__icon md-icon"></span>
+            场景排障
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/scenarios/">
+<span class="md-ellipsis">
+    索引
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/scenarios/output-control-and-limits/">
+<span class="md-ellipsis">
+    输出控制与限制
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/scenarios/reliability-state-and-training/">
+<span class="md-ellipsis">
+    可靠性、状态与训练
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_4_7" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4_7" id="__nav_4_7_label" tabindex="">
+<span class="md-ellipsis">
+    Advanced Topics
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_4_7_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_4_7">
+<span class="md-nav__icon md-icon"></span>
+            Advanced Topics
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/frontier-models-and-topics/">
+<span class="md-ellipsis">
+    前沿模型与话题
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/">
+<span class="md-ellipsis">
+    LLM Systems &amp; Frontiers
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/rsi/">
+<span class="md-ellipsis">
+    RSI 递归自我改进
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/jev-system-one/">
+<span class="md-ellipsis">
+    Jev 与 System One
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/lrm/">
+<span class="md-ellipsis">
+    大型推理模型 LRM
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/rlm/">
+<span class="md-ellipsis">
+    递归语言模型 RLM
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/dlm/">
+<span class="md-ellipsis">
+    扩散语言模型 DLM
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/llm-watermarking/">
+<span class="md-ellipsis">
+    LLM 水印
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_4_8" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4_8" id="__nav_4_8_label" tabindex="">
+<span class="md-ellipsis">
+    Diffusion
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_4_8_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_4_8">
+<span class="md-nav__icon md-icon"></span>
+            Diffusion
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/generative-model-map/">
+<span class="md-ellipsis">
+    生成模型全景
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/probability-and-noise/">
+<span class="md-ellipsis">
+    概率分布与高斯噪声
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/forward-process-and-schedules/">
+<span class="md-ellipsis">
+    前向扩散与噪声调度
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/ddpm/">
+<span class="md-ellipsis">
+    DDPM：训练与反向采样
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/ddpm-from-scratch/">
+<span class="md-ellipsis">
+    从零实现最小 DDPM
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/elbo-and-training-objectives/">
+<span class="md-ellipsis">
+    ELBO 与扩散训练目标
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/prediction-parameterizations/">
+<span class="md-ellipsis">
+    ε、x₀、v 预测参数化
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/score-matching/">
+<span class="md-ellipsis">
+    Score Matching 与去噪分数匹配
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/sde-ode/">
+<span class="md-ellipsis">
+    SDE、Probability Flow ODE
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/samplers/">
+<span class="md-ellipsis">
+    DDPM、DDIM 与数值采样器
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/guidance-and-cfg/">
+<span class="md-ellipsis">
+    Classifier Guidance 与 CFG
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/vae-and-latent-space/">
+<span class="md-ellipsis">
+    VAE 与潜在空间
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/latent-diffusion-stack/">
+<span class="md-ellipsis">
+    LDM 与 Stable Diffusion 全栈
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/conditioning-and-cross-attention/">
+<span class="md-ellipsis">
+    条件编码与 Cross-Attention
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/dit/">
+<span class="md-ellipsis">
+    Diffusion Transformer
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/flow-matching/">
+<span class="md-ellipsis">
+    Flow Matching 与 Rectified Flow
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/consistency-and-distillation/">
+<span class="md-ellipsis">
+    Consistency 与扩散加速
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/training-recipes/">
+<span class="md-ellipsis">
+    扩散模型训练工程
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/parameter-efficient-finetuning/">
+<span class="md-ellipsis">
+    LoRA 与扩散模型微调
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/subject-personalization/">
+<span class="md-ellipsis">
+    DreamBooth、Textual Inversion 与主体一致性
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/controlnet-and-structural-conditioning/">
+<span class="md-ellipsis">
+    ControlNet 与结构条件控制
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/image-editing-and-inversion/">
+<span class="md-ellipsis">
+    图像编辑与反演
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/evaluation-and-benchmarks/">
+<span class="md-ellipsis">
+    生成图像评估与实验设计
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/pipeline-practice/">
+<span class="md-ellipsis">
+    从推理管线到完整实践
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/video-diffusion/">
+<span class="md-ellipsis">
+    视频扩散与时空一致性
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/audio-generation/">
+<span class="md-ellipsis">
+    音频扩散与条件生成
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/3d-and-multiview/">
+<span class="md-ellipsis">
+    3D 与多视角生成
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/diffusion-language-models/">
+<span class="md-ellipsis">
+    DLM：扩散语言模型
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/diffusion-and-autoregressive/">
+<span class="md-ellipsis">
+    Diffusion 与 AR 的联系及混合架构
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/safety-copyright-provenance/">
+<span class="md-ellipsis">
+    安全、版权、来源与生成内容治理
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/diffusion/paper/guide/">
+<span class="md-ellipsis">
+    论文导读
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/diffusion/code/">
+<span class="md-ellipsis">
+    代码实践
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+<span class="md-ellipsis">
+    Investing
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_label" class="md-nav" data-md-level="1">
+<label class="md-nav__title" for="__nav_5">
+<span class="md-nav__icon md-icon"></span>
+            Investing
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/">
+<span class="md-ellipsis">
+    概览
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5_2" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5_2" id="__nav_5_2_label" tabindex="0">
+<span class="md-ellipsis">
+    经典论文与理论
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_2_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_5_2">
+<span class="md-nav__icon md-icon"></span>
+            经典论文与理论
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/markowitz-capm.html">
+<span class="md-ellipsis">
+    均值方差配置与资产定价基线
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/prospect-ff3.html">
+<span class="md-ellipsis">
+    行为偏差和多因子解释
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5_3" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5_3" id="__nav_5_3_label" tabindex="0">
+<span class="md-ellipsis">
+    量化策略与回测
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_3_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_5_3">
+<span class="md-nav__icon md-icon"></span>
+            量化策略与回测
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/kaggle-momentum-review.html">
+<span class="md-ellipsis">
+    动量模型与安慰剂验收
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/quant-strategies-2020-2026.html">
+<span class="md-ellipsis">
+    现代策略和可复现证据
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/pyramid-v1.html">
+<span class="md-ellipsis">
+    建仓规则的预注册检验
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/gayed-lrs200.html">
+<span class="md-ellipsis">
+    均线轮动的成本与回测
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/defensive-legs.html">
+<span class="md-ellipsis">
+    防御资产选型与实证
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5_4" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5_4" id="__nav_5_4_label" tabindex="0">
+<span class="md-ellipsis">
+    趋势与行情分类
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_4_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_5_4">
+<span class="md-nav__icon md-icon"></span>
+            趋势与行情分类
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/dual-period-trend.html">
+<span class="md-ellipsis">
+    双周期趋势信号检验
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/regime-classification.html">
+<span class="md-ellipsis">
+    状态识别与样本外表现
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/trend-longshort-framework.html">
+<span class="md-ellipsis">
+    趋势多空规则和风控
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5_5" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5_5" id="__nav_5_5_label" tabindex="0">
+<span class="md-ellipsis">
+    行业研究
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_5_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_5_5">
+<span class="md-nav__icon md-icon"></span>
+            行业研究
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/abf-ccl-pcb.html">
+<span class="md-ellipsis">
+    供应链瓶颈与产业约束
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5_6" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5_6" id="__nav_5_6_label" tabindex="0">
+<span class="md-ellipsis">
+    宏观与市场
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_6_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_5_6">
+<span class="md-nav__icon md-icon"></span>
+            宏观与市场
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/fed-briefing-20261028.html">
+<span class="md-ellipsis">
+    政策事件与利率传导
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/midterm-sectors-2026.html">
+<span class="md-ellipsis">
+    选举情景与板块风险溢价
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/replicate-2018.html">
+<span class="md-ellipsis">
+    宏观路径类比与概率框架
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/spx-2026-12-10-selloff.html">
+<span class="md-ellipsis">
+    跨资产证据与市场回撤
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5_7" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5_7" id="__nav_5_7_label" tabindex="0">
+<span class="md-ellipsis">
+    个股研究
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_7_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_5_7">
+<span class="md-nav__icon md-icon"></span>
+            个股研究
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/intc-crash-case.html">
+<span class="md-ellipsis">
+    公司财报事件与跳空处置
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5_8" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5_8" id="__nav_5_8_label" tabindex="0">
+<span class="md-ellipsis">
+    投资体系
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_8_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_5_8">
+<span class="md-nav__icon md-icon"></span>
+            投资体系
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/value-investing-system.html">
+<span class="md-ellipsis">
+    估值、入场和组合流程
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/options/">
+<span class="md-ellipsis">
+    Options
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_7" type="checkbox"/>
+<label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+<span class="md-ellipsis">
+    Tools
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_7_label" class="md-nav" data-md-level="1">
+<label class="md-nav__title" for="__nav_7">
+<span class="md-nav__icon md-icon"></span>
+            Tools
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/tools/mkdocs/">
+<svg viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 2A10 10 0 0 0 2 12a10 10 0 0 0 10 10 10 10 0 0 0 10-10A10 10 0 0 0 12 2M7 9.5C7 8.7 7.7 8 8.5 8s1.5.7 1.5 1.5S9.3 11 8.5 11 7 10.3 7 9.5m5 7.73c-1.75 0-3.29-.73-4.19-1.81L9.23 14c.45.72 1.52 1.23 2.77 1.23s2.32-.51 2.77-1.23l1.42 1.42c-.9 1.08-2.44 1.81-4.19 1.81M15.5 11c-.8 0-1.5-.7-1.5-1.5S14.7 8 15.5 8s1.5.7 1.5 1.5-.7 1.5-1.5 1.5Z"></path></svg>
+<span class="md-ellipsis">
+    Mkdocs 使用
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_8" type="checkbox"/>
+<label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="0">
+<span class="md-ellipsis">
+    Misc
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_8_label" class="md-nav" data-md-level="1">
+<label class="md-nav__title" for="__nav_8">
+<span class="md-nav__icon md-icon"></span>
+            Misc
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/misc/anime/">
+<span class="md-ellipsis">
+    Anime
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/misc/game/">
+<span class="md-ellipsis">
+    Game
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/misc/interview/">
+<span class="md-ellipsis">
+    Interview
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/misc/music/">
+<span class="md-ellipsis">
+    Music
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+
+
+
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+
+
+<nav class="md-nav md-nav--secondary" aria-label="目录">
+
+
+
+
+
+
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+
+        <li class="md-nav__item">
+  <a href="#_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      一、学习目标、问题与直觉
+    </span>
+  </a>
+
+</li>
+
+        <li class="md-nav__item">
+  <a href="#_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      二、机制（一）：并行策略谱系
+    </span>
+  </a>
+
+    <nav class="md-nav" aria-label="二、机制（一）：并行策略谱系">
+      <ul class="md-nav__list">
+
+          <li class="md-nav__item">
+  <a href="#21-data-parallelismdp" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.1 数据并行（Data Parallelism，DP）
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#22-zero" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.2 ZeRO：把重复存储的模型状态分片
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#23-tensor-parallelismtp" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.3 张量并行（Tensor Parallelism，TP）
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#24-pipeline-parallelismpp" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.4 流水线并行（Pipeline Parallelism，PP）
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#25" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.5 序列并行与上下文并行
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#26-3d" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.6 3D 并行：多种切分方式协同
+    </span>
+  </a>
+
+</li>
+
+      </ul>
+    </nav>
+
+</li>
+
+        <li class="md-nav__item">
+  <a href="#_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      三、机制（二）：显存账与优化器状态
+    </span>
+  </a>
+
+    <nav class="md-nav" aria-label="三、机制（二）：显存账与优化器状态">
+      <ul class="md-nav__list">
+
+          <li class="md-nav__item">
+  <a href="#31-adam" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.1 混合精度下的参数与 Adam 显存账
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#32" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.2 状态分片如何改变单卡预算
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#33-oom" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.3 激活显存：为什么模型装得下仍然 OOM
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#34-gradient-checkpointing" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.4 Gradient Checkpointing：用算力换显存
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#35-batch" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.5 Batch、序列长度与预算联动
+    </span>
+  </a>
+
+</li>
+
+      </ul>
+    </nav>
+
+</li>
+
+        <li class="md-nav__item">
+  <a href="#checkpoint" class="md-nav__link">
+    <span class="md-ellipsis">
+      四、机制（三）：吞吐、Checkpoint 与故障恢复
+    </span>
+  </a>
+
+    <nav class="md-nav" aria-label="四、机制（三）：吞吐、Checkpoint 与故障恢复">
+      <ul class="md-nav__list">
+
+          <li class="md-nav__item">
+  <a href="#41-mfu-hfu" class="md-nav__link">
+    <span class="md-ellipsis">
+      4.1 MFU 与 HFU：区分有效计算和硬件忙碌程度
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#42-checkpoint" class="md-nav__link">
+    <span class="md-ellipsis">
+      4.2 Checkpoint 频率与存储带宽
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#43-checkpoint" class="md-nav__link">
+    <span class="md-ellipsis">
+      4.3 异步 Checkpoint：缩短停顿而非消除成本
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#44-loss-spike" class="md-nav__link">
+    <span class="md-ellipsis">
+      4.4 硬件故障、自动恢复与 Loss Spike
+    </span>
+  </a>
+
+</li>
+
+      </ul>
+    </nav>
+
+</li>
+
+        <li class="md-nav__item">
+  <a href="#_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      五、显存与吞吐算例
+    </span>
+  </a>
+
+    <nav class="md-nav" aria-label="五、显存与吞吐算例">
+      <ul class="md-nav__list">
+
+          <li class="md-nav__item">
+  <a href="#51" class="md-nav__link">
+    <span class="md-ellipsis">
+      5.1 算例设定
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#52" class="md-nav__link">
+    <span class="md-ellipsis">
+      5.2 第一步：计算静态显存
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#53-zero-3-64" class="md-nav__link">
+    <span class="md-ellipsis">
+      5.3 第二步：ZeRO-3 分片到 64 卡
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#54-token" class="md-nav__link">
+    <span class="md-ellipsis">
+      5.4 第三步：由 token 目标估算训练天数
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#55" class="md-nav__link">
+    <span class="md-ellipsis">
+      5.5 第四步：将理想天数转成工程计划
+    </span>
+  </a>
+
+</li>
+
+      </ul>
+    </nav>
+
+</li>
+
+        <li class="md-nav__item">
+  <a href="#_5" class="md-nav__link">
+    <span class="md-ellipsis">
+      六、常见误解、自测与参考文献
+    </span>
+  </a>
+
+    <nav class="md-nav" aria-label="六、常见误解、自测与参考文献">
+      <ul class="md-nav__list">
+
+          <li class="md-nav__item">
+  <a href="#61" class="md-nav__link">
+    <span class="md-ellipsis">
+      6.1 常见误解
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#62" class="md-nav__link">
+    <span class="md-ellipsis">
+      6.2 自测题（附答案要点）
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#63" class="md-nav__link">
+    <span class="md-ellipsis">
+      6.3 速记
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#64" class="md-nav__link">
+    <span class="md-ellipsis">
+      6.4 参考文献
+    </span>
+  </a>
+
+</li>
+
+      </ul>
+    </nav>
+
+</li>
+
+    </ul>
+
+</nav>
+                  </div>
+                </div>
+              </div>
+
+
+
+            <div class="md-content" data-md-component="content">
+              <article class="md-content__inner md-typeset">
+
+
+
+
+
+
+
+<p><a href="../">↑ 返回 LLM</a></p>
+<h1 id="llm">LLM 预训练工程</h1>
+<p>所属组：Training &amp; Alignment</p>
+<p>前置知识：<a href="../data-curation-and-contamination/">预训练数据治理与污染控制</a></p>
+<p>后续学习：<a href="../rlhf-dpo-grpo/">对齐方法：RLHF、DPO、GRPO</a></p>
+<p>核心问题：如何估算预训练的显存与吞吐，并在集群故障后恢复训练？</p>
+<h2 id="_1">一、学习目标、问题与直觉</h2>
+<p>大语言模型预训练（LLM Pretraining）不仅是优化模型参数 <span class="arithmatex">\(\theta\)</span> 的数学问题，更是一项涉及计算、存储、通信、调度与容错的系统工程。</p>
+<p>当模型规模达到数百亿甚至数千亿参数、训练数据达到万亿 Token 级别时，一次预训练可能持续数周，使用数千张加速卡。此时，决定训练能否成功的，不只是模型能不能收敛，还有集群能不能装下模型、持续提供算力，并在故障后恢复训练。</p>
+<p>可以把预训练的工程挑战概括为三个直观问题：</p>
+<p>第一，单卡装不下。</p>
+<p>训练时显存不仅存放模型权重，还需要容纳梯度、优化器状态和中间激活（Activations）。例如，采用典型的混合精度 Adam 配置，每个参数可能需要约 16 字节，包括 FP16 权重、FP16 梯度、FP32 主权重及两组 FP32 优化器状态。</p>
+<p>因此，一个 70 亿参数模型仅这些状态就需要约 112 GB 显存，尚未计算激活、临时缓冲区和框架开销。</p>
+<p>解决办法不是简单增加 GPU 数量，而是决定哪些状态需要复制，哪些可以切分，哪些能够重新计算或卸载。</p>
+<p>第二，单卡算不完。</p>
+<p>预训练的主要计算来自前向传播与反向传播。对于标准稠密 Decoder-only Transformer，忽略部分注意力计算及其他开销时，可以使用以下粗略估算：</p>
+<div class="arithmatex">\[
+F_{\mathrm{train}}\approx 6ND
+\]</div>
+<p>其中：</p>
+<ul>
+<li>
+<p><span class="arithmatex">\(N\)</span>：模型参数量。</p>
+</li>
+<li>
+<p>D：训练期间处理的 Token 总数。</p>
+</li>
+<li>
+<p><span class="arithmatex">\(F_{\mathrm{train}}\)</span>：训练所需的近似浮点运算量（FLOPs）。</p>
+</li>
+<li>
+<p>性质：近似估算，不是严格恒等式。 该表达式适合初步容量规划；当序列长度 <span class="arithmatex">\(L\)</span> 很大、采用 MoE、激活重计算或特殊训练结构时，需要调整计算口径。</p>
+</li>
+</ul>
+<p>增加计算设备可以提高集群总算力，但也引入跨设备通信、同步等待与负载不均衡。设备数量翻倍，并不意味着训练速度必然翻倍。</p>
+<p>第三，集群运行期间会发生故障。</p>
+<p>训练涉及大量 GPU、网络连接、存储设备和软件进程。随着运行时间与设备规模增长，遇到节点失联、硬件错误、存储异常或进程崩溃的风险也随之增加。</p>
+<p>如果训练状态只存在于内存，一次故障就可能导致大量计算成果丢失。</p>
+<p>因此，需要定期保存 Checkpoint，并设计可靠的恢复流程。Checkpoint 不只是模型权重，还可能包括优化器状态、学习率调度器状态、训练进度与随机数生成器状态。</p>
+<p>这里的持久化 Checkpoint 与用于节省显存的 Activation Checkpointing 不是同一概念：前者服务于故障恢复，后者通过重新计算中间激活换取显存空间。</p>
+<p>理解 MFU：显卡理论算力有多少真正用于模型计算？</p>
+<p>衡量预训练效率时，常使用模型 FLOPs 利用率（Model FLOPs Utilization，MFU）。</p>
+<div class="arithmatex">\[
+\mathrm{MFU}
+=
+\frac{F_{\mathrm{model}}/T_{\mathrm{step}}}
+{R_{\mathrm{peak}}}
+\]</div>
+<p>其中，<span class="arithmatex">\(F_{\mathrm{model}}\)</span> 是每步训练所需的理论模型运算量，<span class="arithmatex">\(T_{\mathrm{step}}\)</span> 是实际测得的步耗时，<span class="arithmatex">\(R_{\mathrm{peak}}\)</span> 是参与训练设备在指定数值精度下的理论峰值总算力。</p>
+<ul>
+<li>
+<p>性质：在明确 FLOPs 统计口径后，这是 MFU 的定义式。</p>
+</li>
+<li>
+<p>直观地说，MFU 衡量的是：实际训练吞吐对应的有效模型计算速率，占硬件理论峰值的多少。</p>
+</li>
+</ul>
+<p>例如，MFU 为 40% 并不意味着剩余 60% 的 GPU 时间完全空闲。数据搬运、通信、同步、内核调度及激活重计算都可能消耗资源，却不全部计入 MFU 分子。</p>
+<p>MFU 也不同于包含额外重计算操作的硬件 FLOPs 利用率（HFU）。PaLM 论文报告，其 540B 模型在 6,144 个 TPU v4 芯片上训练时，MFU 为 46.2%，HFU 为 57.8%（证据：已发表论文，2023；该论文特定模型和配置，不是通用基准）。</p>
+<p>jmlr.org</p>
+<p>因此，不能脱离模型结构、计算精度、FLOPs 口径和硬件配置直接比较 MFU。</p>
+<p>本页读完应该能够做什么？</p>
+<p>本页不重复数据治理、模型训练原理及对齐算法的讲解，相关内容详见站内对应页。重点是建立以下工程判断能力：</p>
+<ul>
+<li>
+<p>算显存账：估算参数、梯度、Adam 状态和激活占用，理解数据并行、张量并行、流水线并行与状态分片各自解决什么问题。</p>
+</li>
+<li>
+<p>算吞吐账：从参数量、Token 数量、设备峰值算力和 MFU，估算理想训练时长，并识别通信与流水线空泡等瓶颈。</p>
+</li>
+<li>
+<p>算恢复账：理解 Checkpoint 周期、保存成本、故障后丢失的计算量与恢复耗时之间的权衡。</p>
+</li>
+<li>
+<p>做系统取舍：解释为什么显存更省的方案不一定更快、GPU 更多的方案不一定更便宜、单步吞吐最高的配置不一定最可靠。</p>
+</li>
+<li>
+<p>贯穿本页的一条主线是：预训练优化的最终目标不是让某张 GPU 跑得最快，而是在给定资源、预算与可靠性约束下，以尽可能低的总成本完成目标训练任务。</p>
+</li>
+</ul>
+<p>这意味着显存、吞吐、并行效率和故障恢复不能分别孤立优化，而必须放在同一张工程账本中考虑。</p>
+<h2 id="_2">二、机制（一）：并行策略谱系</h2>
+<p>大模型预训练的并行策略，本质上是在回答三个问题：计算由谁执行、模型状态存在哪里、跨设备需要交换什么数据？</p>
+<p>仅增加 GPU 数量并不保证训练加速。不同并行方式切分的维度不同，节省的显存、引入的通信与同步开销也不同。选择并行策略时，应先确定瓶颈是模型状态显存、激活显存、单层计算能力，还是设备间通信。</p>
+<h3 id="21-data-parallelismdp">2.1 数据并行（Data Parallelism，DP）</h3>
+<p>数据并行将一个训练批次划分给多个设备，每个设备保留完整模型副本，独立执行前向与反向传播，再同步梯度。</p>
+<p>设有 <span class="arithmatex">\(D\)</span> 个数据并行设备，每个设备计算局部梯度 <span class="arithmatex">\(g_{i}\)</span>。当各设备处理等量样本、使用一致的损失归一化与参数时，全局平均梯度为：</p>
+<div class="arithmatex">\[
+g=\frac{1}{D}\sum_{i=1}^{D}g_i
+\]</div>
+<p>性质：条件下等价。 在上述假设成立且计算精确时，该结果等价于完整批次的平均梯度；实际浮点归约顺序不同，可能产生数值差异。</p>
+<p>常见实现为 Distributed Data Parallel（DDP）：</p>
+<p>每张 GPU 保存相同参数与优化器状态。</p>
+<p>各 GPU 处理不同数据分片。</p>
+<p>反向传播过程中，通过 All-Reduce 聚合梯度。</p>
+<p>各设备使用同步后的梯度更新参数。</p>
+<p>通信代价： 主要发生在梯度同步阶段，通信数据量与模型梯度规模相关。即使计算可以并行，慢设备或网络拥塞也可能延迟全局更新。</p>
+<p>DP 实现简单、适合模型能完整放入单卡的场景，但参数、梯度和优化器状态在设备间重复存储，并不能直接解决超大模型的显存问题。</p>
+<h3 id="22-zero">2.2 ZeRO：把重复存储的模型状态分片</h3>
+<p>ZeRO（Zero Redundancy Optimizer）保留数据并行的计算思路，通过分片减少模型状态的冗余副本。</p>
+<p>训练状态主要包含：</p>
+<ul>
+<li>
+<p>参数（Parameters）： 模型权重，混合精度训练还可能维护 FP32 主权重。</p>
+</li>
+<li>
+<p>梯度（Gradients）： 反向传播产生的参数梯度。</p>
+</li>
+<li>
+<p>优化器状态（Optimizer States）： 例如 Adam 的一阶、二阶动量。</p>
+</li>
+</ul>
+<p>ZeRO 分为三个累进阶段：</p>
+<p>ZeRO-1：分片优化器状态。</p>
+<p>各设备仍保存完整参数和梯度，但只负责一部分参数的优化器更新。更新完成后，需要同步更新后的参数分片。</p>
+<p>ZeRO-2：进一步分片梯度。</p>
+<p>在 ZeRO-1 基础上，将归约后的梯度也进行分片。常使用 Reduce-Scatter，使每个设备只保留自己负责更新的梯度。</p>
+<p>ZeRO-3：进一步分片模型参数。</p>
+<p>参数、梯度、优化器状态都进行分片。执行某个模块时，按需通过 All-Gather 收集必要参数，计算完成后根据策略释放或重新分片。</p>
+<p>设完整参数、梯度、优化器状态分别占用 <span class="arithmatex">\(M_{p}\)</span>、<span class="arithmatex">\(M_{g}\)</span>、<span class="arithmatex">\(M_{o}\)</span> 字节，分片设备数为 <span class="arithmatex">\(D\)</span>，则理想化的常驻状态显存近似为：</p>
+<div class="arithmatex">\[
+\begin{aligned}
+M_{\mathrm{DP}} &amp;= M_p+M_g+M_o\\
+M_{\mathrm{ZeRO1}} &amp;\approx M_p+M_g+\frac{M_o}{D}\\
+M_{\mathrm{ZeRO2}} &amp;\approx M_p+\frac{M_g+M_o}{D}\\
+M_{\mathrm{ZeRO3}} &amp;\approx \frac{M_p+M_g+M_o}{D}
+\end{aligned}
+\]</div>
+<p>性质：理想化估算，不是峰值显存恒等式。 它忽略激活、临时参数聚合缓冲区、通信缓冲区、内存碎片等开销。</p>
+<p>ZeRO 的关键权衡是用额外通信和状态管理换取显存容量。ZeRO-3 节省更多常驻显存，但参数收集频繁，可能增加通信时间，也使 Checkpoint 的分片保存与恢复更复杂。</p>
+<p>证据：ZeRO 原始研究（2020，论文已发表）；DeepSpeed ZeRO 文档（2026，官方文档）。</p>
+<p>DeepSpeed 0.20.4 documentation</p>
+<h3 id="23-tensor-parallelismtp">2.3 张量并行（Tensor Parallelism，TP）</h3>
+<p>数据并行切数据，张量并行则切分单个算子的权重矩阵及其计算。</p>
+<p>以线性层为例：</p>
+<div class="arithmatex">\[
+Y=XW
+\]</div>
+<p>采用按输出维度切分的列并行时：</p>
+<div class="arithmatex">\[
+W=[W_1,W_2,\ldots,W_T]
+\]</div>
+<p>每个设备只计算对应输出分片：</p>
+<div class="arithmatex">\[
+Y_i=XW_i
+\]</div>
+<p>性质：代数恒等式。 在矩阵维度匹配时，拼接各分片结果即可得到完整输出；实际并行计算仍存在浮点数值差异。</p>
+<p>对于按输入维度切分的行并行，设备计算部分乘积，再通过求和归约形成结果。</p>
+<p>典型 Transformer 实现可对注意力投影和 MLP 权重进行切分。注意力机制本身详见站内对应页。</p>
+<ul>
+<li>
+<p>通信代价： TP 常在层内发生 All-Reduce、All-Gather 或 Reduce-Scatter。由于每层可能反复通信，对网络带宽和延迟较敏感。</p>
+</li>
+<li>
+<p>工程经验： 优先将频繁通信的 TP 设备安排在具有高速互连的同一节点内。TP 度数越高，并不意味着吞吐必然越高，因为单设备计算量减少的同时，通信占比可能上升。</p>
+</li>
+</ul>
+<h3 id="24-pipeline-parallelismpp">2.4 流水线并行（Pipeline Parallelism，PP）</h3>
+<p>流水线并行沿模型深度切分，将连续的 Transformer 层分配到不同设备。</p>
+<p>例如，24 层模型可以分为四个阶段，每阶段负责六层。训练批次进一步拆成多个 Micro-batch，使不同阶段同时处理不同微批次。</p>
+<p>其执行方式类似生产流水线：</p>
+<p>前一阶段计算完成后，将激活发送给后一阶段。</p>
+<p>反向传播时，梯度沿相反方向传递。</p>
+<p>常见的 1F1B 调度交替执行前向与反向任务。</p>
+<ul>
+<li>
+<p>通信代价： 主要是相邻阶段之间的激活与梯度传输，通常不需要像 TP 那样在每个层内进行全组归约。</p>
+</li>
+<li>
+<p>但 PP 存在 Pipeline Bubble：流水线启动和排空时，部分设备处于空闲状态。</p>
+</li>
+</ul>
+<p>在阶段负载均衡、忽略通信及调度开销的简化模型中，若有 <span class="arithmatex">\(P\)</span> 个阶段、<span class="arithmatex">\(m\)</span> 个 Micro-batch，采用基础非交错调度，Bubble 时间占比近似为：</p>
+<div class="arithmatex">\[
+f_{\mathrm{bubble}}\approx\frac{P-1}{m+P-1}
+\]</div>
+<p>性质：特定调度假设下的近似式。</p>
+<p>增加 Micro-batch 数量通常能够摊薄空泡，但也受到批次大小、梯度累积、激活显存和阶段负载不均衡的约束。交错流水线与虚拟阶段可以改变这一权衡。</p>
+<h3 id="25">2.5 序列并行与上下文并行</h3>
+<p>两者都涉及序列维度，但不能混为一谈。</p>
+<p>序列并行（Sequence Parallelism，SP）</p>
+<p>在 Megatron 风格实现中，SP 通常配合 TP，将 LayerNorm、Dropout 等不需要跨 Token 聚合的激活沿序列维度分片，从而减少重复存储。</p>
+<p>它在相关层边界引入 All-Gather 和 Reduce-Scatter，并不意味着整个注意力计算天然可以独立分片。</p>
+<p>上下文并行（Context Parallelism，CP）</p>
+<p>CP 将长度为 <span class="arithmatex">\(L\)</span> 的上下文分配到多个设备，各设备负责部分 Token 的激活与计算。</p>
+<p>由于一个 Token 的注意力计算仍可能依赖其他位置的 k/v，设备间必须交换必要的 KV 信息。Ring Attention 一类方案利用环形通信，分块执行注意力计算。</p>
+<p>因此：</p>
+<p>SP 主要消除部分算子上的激活冗余。</p>
+<p>CP 进一步分摊长上下文的计算与激活存储。</p>
+<p>CP 的代价集中于跨设备 KV 交换与相关同步。</p>
+<p>二者的具体通信实现依赖框架，不能简单视为等价技术。长上下文注意力的算法细节详见站内对应页。</p>
+<p>证据：Megatron Core 并行策略与上下文并行文档（2026，官方文档）。</p>
+<p>Megatron Core</p>
+<h3 id="26-3d">2.6 3D 并行：多种切分方式协同</h3>
+<p>传统 3D 并行通常指 DP × TP × PP，分别沿数据、层内张量和模型深度三个方向划分计算。</p>
+<p>例如，64 张 GPU 可以采用：</p>
+<ul>
+<li>
+<p>TP=4：每层分布于四张 GPU。</p>
+</li>
+<li>
+<p>PP=4：模型深度划分为四个阶段。</p>
+</li>
+<li>
+<p>DP=4：复制四组完整的模型并行流水线，处理不同数据。</p>
+</li>
+</ul>
+<p>总设备数量满足：</p>
+<div class="arithmatex">\[
+N_{\mathrm{GPU}}=D_{\mathrm{DP}}D_{\mathrm{TP}}D_{\mathrm{PP}}
+\]</div>
+<ul>
+<li>
+<p>性质：在设备组正交划分、不考虑其他并行维度时的计数恒等式。</p>
+</li>
+<li>
+<p>工程经验： TP 优先利用节点内高速互连，PP 沿模型深度分散容量压力，DP 负责扩大有效训练批次，并可结合 ZeRO 减少状态冗余。</p>
+</li>
+</ul>
+<p>当长序列成为主要瓶颈时，可以增加 CP 维度；对于 MoE 模型，还可能引入专家并行（EP）。这些方案不再局限于传统三维结构。</p>
+<p>Megatron Core</p>
+<p>最终选型并非“并行维度越多越好”，而是让各类通信与计算尽可能重叠，同时控制峰值显存、流水线空泡和跨节点流量。并行拓扑还会决定 Checkpoint 如何分片、故障后需要重建哪些通信组。因此，预训练工程必须把可训练性、稳态吞吐与故障恢复能力作为共同约束，而非只追求单次迭代速度。</p>
+<h2 id="_3">三、机制（二）：显存账与优化器状态</h2>
+<p>预训练的显存预算不能只看模型参数量。训练过程中，GPU 不仅保存权重，还需要梯度、优化器状态、反向传播所需的激活值，以及通信与计算产生的临时缓冲区。</p>
+<p>一个实用的思维模型是：</p>
+<div class="arithmatex">\[
+M_{\mathrm{peak}}
+=
+M_{\mathrm{state}}
++
+M_{\mathrm{activation}}
++
+M_{\mathrm{communication}}
++
+M_{\mathrm{temporary}}
++
+M_{\mathrm{runtime}}
+\]</div>
+<p>性质：工程分类等式。 各项须按互不重叠的显存占用定义；峰值估计还必须考虑不同张量生命周期的重叠。不能简单用模型文件大小判断训练能否运行。</p>
+<h3 id="31-adam">3.1 混合精度下的参数与 Adam 显存账</h3>
+<p>设模型具有 <span class="arithmatex">\(P\)</span> 个可训练参数。考虑一种典型配置：BF16/FP16 计算权重、低精度梯度、FP32 Adam 状态，以及独立的 FP32 master weights。</p>
+<p>每个参数对应：</p>
+<ul>
+<li>
+<p>计算参数（Parameters）：BF16/FP16，2 Bytes。</p>
+</li>
+<li>
+<p>梯度（Gradients）：假设以 BF16/FP16 持久保存，2 Bytes。</p>
+</li>
+<li>
+<p>一阶动量（First Moment）：Adam 的 <span class="arithmatex">\(m\)</span>，FP32，4 Bytes。</p>
+</li>
+<li>
+<p>二阶矩（Second Moment）：Adam 的 v，FP32，4 Bytes。</p>
+</li>
+<li>
+<p>主权重（Master Weights）：FP32，4 Bytes，用于较高精度的参数更新。</p>
+</li>
+</ul>
+<p>因此：</p>
+<div class="arithmatex">\[
+\begin{aligned}
+M_{\mathrm{state}}
+&amp;=P(s_w+s_g+s_m+s_v+s_{\mathrm{master}})\\
+&amp;=P(2+2+4+4+4)\\
+&amp;=16P\ \mathrm{Bytes}
+\end{aligned}
+\]</div>
+<p>性质：特定混合精度 Adam 配置下的理论字节账，不是所有训练框架的恒等式。</p>
+<p>例如，70 亿参数模型：</p>
+<div class="arithmatex">\[
+M_{\mathrm{state}}
+=7\times10^9\times16
+=112\times10^9\ \mathrm{Bytes}
+\]</div>
+<p>即约 112 GB（十进制），或 104.3 GiB。即使完全不考虑激活值，也无法将这套完整训练状态放入单张 80 GB 显存的 GPU。</p>
+<p>有三个容易忽略的条件：</p>
+<p>Master weights 并非必然存在。 某些 BF16 优化器实现直接使用 FP32 参数或采用不同的状态布局。若移除独立 master weights 且其他假设不变，则降为 12P Bytes。</p>
+<p>AMP 不等于模型参数全部变成 FP16。 PyTorch autocast 可以保留 FP32 参数，并按算子选择计算精度；此时必须重新核对参数和梯度副本，不能机械套用 16P。证据：PyTorch AMP 官方文档。</p>
+<p>GitHub</p>
+<p>低精度计算不等于优化器状态低精度。 Adam 的动量和方差可能仍以 FP32 保存。8-bit Optimizer 等方法会改变字节账，但需额外评估数值稳定性和训练收敛表现。</p>
+<h3 id="32">3.2 状态分片如何改变单卡预算</h3>
+<p>传统数据并行（Data Parallelism）通常在每张 GPU 上复制完整训练状态。因此，增加数据并行卡数并不会自动降低每卡的参数与优化器显存。</p>
+<p>ZeRO 通过逐步消除冗余副本降低这一成本：</p>
+<ul>
+<li>
+<p>ZeRO-1：分片优化器状态。</p>
+</li>
+<li>
+<p>ZeRO-2：进一步分片梯度。</p>
+</li>
+<li>
+<p>ZeRO-3：进一步分片模型参数。</p>
+</li>
+</ul>
+<p>假设数据并行度为 D，采用前述 16P 字节账，且各类状态均匀分片，则：</p>
+<div class="arithmatex">\[
+\begin{aligned}
+M_{\mathrm{DP}} &amp;= 16P\\
+M_{\mathrm{ZeRO1}} &amp;\approx 4P+\frac{12P}{D}\\
+M_{\mathrm{ZeRO2}} &amp;\approx 2P+\frac{14P}{D}\\
+M_{\mathrm{ZeRO3}} &amp;\approx \frac{16P}{D}
+\end{aligned}
+\]</div>
+<p>性质：均匀分片、忽略通信缓冲与瞬时参数聚合时的理想化估算。</p>
+<p>ZeRO-3 的实际峰值可能显著高于最后一行，因为前向和反向计算需要按需聚合参数，并占用通信缓冲区。</p>
+<p>同时，状态分片减少的是副本冗余，并未消除模型本身的计算量。分片越深入，通信和内存管理的约束通常越突出。</p>
+<p>证据：ZeRO 论文（2020，已发表）及 DeepSpeed 官方文档。</p>
+<p>Microsoft Research</p>
+<h3 id="33-oom">3.3 激活显存：为什么模型装得下仍然 OOM</h3>
+<p>参数状态主要由模型规模和优化器决定，而激活显存（Activation Memory）与训练时的输入形状直接相关。</p>
+<p>设 Transformer 层数为 <span class="arithmatex">\(N\)</span>，每卡微批大小为 <span class="arithmatex">\(b\)</span>，序列长度为 <span class="arithmatex">\(L\)</span>，隐藏维度为 <span class="arithmatex">\(d\)</span>，每个激活元素占用 <span class="arithmatex">\(s_{a}\)</span> Bytes。</p>
+<p>仅考虑逐层保存的隐藏状态，可建立以下数量级估算：</p>
+<div class="arithmatex">\[
+M_{\mathrm{hidden}}
+\approx cNbLd\,s_a
+\]</div>
+<p>其中 <span class="arithmatex">\(c\)</span> 表示实现中实际保存的中间张量数量系数。</p>
+<p>性质：数量级近似，不是完整激活显存公式。</p>
+<p>真实训练还可能保存 LayerNorm 输入、MLP 中间结果、Dropout Mask 等张量。</p>
+<p>如果显式物化注意力矩阵，其显存还可能包含与 <span class="arithmatex">\(L^2\)</span> 成正比的部分。FlashAttention 等分块算法避免完整保存这类矩阵，但并不消除注意力计算本身的二次复杂度。具体机制详见站内注意力机制与长上下文对应页。</p>
+<p>因此，同一个模型即使能够完成短序列训练，也可能在增加 <span class="arithmatex">\(L\)</span> 后突然触发 OOM。</p>
+<h3 id="34-gradient-checkpointing">3.4 Gradient Checkpointing：用算力换显存</h3>
+<p>Gradient Checkpointing（又称 Activation Checkpointing）不保存所有反向传播所需的中间激活，而只保留选定计算区域的输入或边界状态。</p>
+<p>其执行过程为：</p>
+<p>前向传播时仅保留必要的检查点张量。</p>
+<p>反向传播到对应区域时，重新执行部分前向计算。</p>
+<p>使用重计算得到的激活完成梯度求解。</p>
+<p>释放不再需要的临时张量。</p>
+<p>已确立机制：减少需要长期保存的激活，以额外计算换取显存。 这与用于故障恢复的持久化 Checkpoint 不同，后者将在后续章节讨论。</p>
+<p>在确定性算子、相同随机状态与一致数值行为等条件下，重计算可得到与原前向一致的结果；实际浮点执行可能仍存在数值差异。含随机操作、状态副作用的模块尤其需要检查。</p>
+<p>重计算通常会降低单步执行速度，但若因此能使用更大的微批、减少内存溢出或改善硬件利用率，整体训练吞吐未必下降。</p>
+<p>证据：PyTorch 官方文档与技术博客（2025，官方文档）。</p>
+<p>PyTorch 2.15 documentation</p>
+<h3 id="35-batch">3.5 Batch、序列长度与预算联动</h3>
+<p>需要区分三个训练参数：</p>
+<ul>
+<li>
+<p>b：每张数据并行 GPU 上的 Micro-batch Size。</p>
+</li>
+<li>
+<p>A：梯度累积步数（Gradient Accumulation Steps）。</p>
+</li>
+<li>
+<p>D：数据并行副本数。</p>
+</li>
+</ul>
+<p>在等长序列、各副本配置一致的条件下：</p>
+<div class="arithmatex">\[
+B_{\mathrm{global}}=bAD
+\]</div>
+<p>每次优化器更新处理的 Token 数量为：</p>
+<div class="arithmatex">\[
+T_{\mathrm{update}}=bADL
+\]</div>
+<p>性质：固定序列长度、不考虑 Padding 和丢弃样本时的精确计数。</p>
+<p>其中，增大 <span class="arithmatex">\(b\)</span> 通常直接增加激活峰值；增大 <span class="arithmatex">\(A\)</span> 则主要增加每次更新所需的前向、反向次数，而不会按比例复制激活显存。</p>
+<p>增大 <span class="arithmatex">\(L\)</span> 更复杂：不仅使隐藏状态显存随长度增长，还可能显著增加注意力计算与其他中间张量开销。</p>
+<p>例如，在 <span class="arithmatex">\(T_{\mathrm{update}}\)</span> 固定的情况下，将序列长度翻倍、微批大小减半，虽然每次更新的 Token 总数不变，但不能保证显存和执行时间保持不变。</p>
+<ul>
+<li>
+<p>工程经验： 当单卡显存不足时，可先降低 b 并增加 A，尽量保持全局 Batch 不变；若瓶颈来自长序列，再考虑激活重计算、序列并行或更高效的注意力实现。</p>
+</li>
+<li>
+<p>但梯度累积并非完全没有代价：过小的微批可能降低 GPU 利用率，改变 Batch 还可能影响优化稳定性。训练调参应同时监控峰值显存、有效 Token/s、优化器更新频率及通信等待时间。</p>
+</li>
+</ul>
+<p>最终，预训练显存预算应以实际训练步的峰值测量校验理论字节账，并预留运行时缓冲，而不是将 GPU 标称容量全部分配给模型状态。</p>
+<h2 id="checkpoint">四、机制（三）：吞吐、Checkpoint 与故障恢复</h2>
+<p>大规模预训练的工程目标不是让 GPU 始终满载，而是在有限资源和故障风险下，以尽可能短的实际墙钟时间（Wall-clock Time），稳定完成目标 token 数的训练，并得到可恢复、可复现的模型状态。</p>
+<p>因此，必须同时衡量计算效率、Checkpoint 开销、故障恢复成本与训练数值稳定性。</p>
+<h3 id="41-mfu-hfu">4.1 MFU 与 HFU：区分有效计算和硬件忙碌程度</h3>
+<p>Model FLOPs Utilization（MFU） 衡量模型理论必要计算量对应的吞吐，与硬件峰值计算能力的比值。设 <span class="arithmatex">\(N\)</span> 为模型参数量、<span class="arithmatex">\(R\)</span> 为实际训练吞吐（tokens/s）、<span class="arithmatex">\(P_{\mathrm{peak}}\)</span> 为参与训练的加速器理论总峰值算力：</p>
+<div class="arithmatex">\[
+\mathrm{MFU}=\frac{F_{\mathrm{model}}\cdot R}{P_{\mathrm{peak}}}
+\]</div>
+<p>其中 <span class="arithmatex">\(F_{\mathrm{model}}\)</span> 为每 token 的理论前向与反向计算量。对于稠密、全参数训练的 Decoder-only Transformer，忽略注意力二次项及部分非矩阵运算时，存在常用近似：</p>
+<div class="arithmatex">\[
+F_{\mathrm{model}}\approx 6N
+\]</div>
+<p>性质：数值近似，而非严格恒等式。 注意力计算、输出层、稀疏激活及不同训练目标均可能改变实际计算量。若模型较小而序列长度 <span class="arithmatex">\(L\)</span> 较大，忽略注意力项造成的误差尤其需要检查。</p>
+<p>Hardware FLOPs Utilization（HFU） 则衡量硬件实际执行的计算量占峰值算力的比例。其统计可能包含激活重计算（Activation Recomputation）等额外操作，具体取决于计算量估算或硬件计数方法。</p>
+<p>二者的核心区别是：</p>
+<ul>
+<li>
+<p>MFU：有效模型计算占理论算力的比例，更适合比较训练系统效率。</p>
+</li>
+<li>
+<p>HFU：实际执行计算占理论算力的比例，可能因重复计算而升高。</p>
+</li>
+<li>
+<p>实际吞吐：每秒处理的有效 token 数，还需结合总训练时长与故障停机时间判断。</p>
+</li>
+</ul>
+<p>例如，激活重计算可以节省显存，却增加执行 FLOPs；即使 HFU 更高，MFU 也不一定提高。</p>
+<p>公开案例提供了参考量级：</p>
+<ul>
+<li>
+<p>PaLM 540B：6144 个 TPU v4、平均约 23.83 万 tokens/s，MFU 为 46.2%，包含重计算的解析估算 HFU 为 57.8%。来源：Chowdhery 等，JMLR，2023，§4.1、附录 <span class="arithmatex">\(B\)</span>。证据等级：论文已发表。</p>
+</li>
+<li>
+<p>Llama 3 405B：在 BF16、约 8192 至 16384 个 H100 GPU 及不同并行配置下，MFU 为 38%–43%。来源：Dubey 等，2024，§3.3.2、表 4。证据等级：预印本。</p>
+</li>
+</ul>
+<p>这些案例说明大型训练可达到约三至五成 MFU，但不能将其视为所有模型和硬件的合格线。比较前必须统一精度、峰值算力口径、模型计算量、序列长度及吞吐测量窗口。</p>
+<h3 id="42-checkpoint">4.2 Checkpoint 频率与存储带宽</h3>
+<p>Checkpoint 是故障恢复的持久化边界。可恢复训练通常需要保存模型参数、优化器状态、学习率调度器状态、训练步数、随机数生成器状态，以及数据采样位置或可重建的数据顺序。使用混合精度、参数分片或其他有状态组件时，还需保存相应状态与分片元数据。</p>
+<p>Checkpoint 越频繁，单次故障造成的重算越少，但训练停顿、存储写入和网络竞争越严重。</p>
+<p>设单次 Checkpoint 大小为 <span class="arithmatex">\(S\)</span>，有效聚合写入带宽为 <span class="arithmatex">\(B_{\mathrm{eff}}\)</span>：</p>
+<div class="arithmatex">\[
+t_{\mathrm{write}}\gtrsim\frac{S}{B_{\mathrm{eff}}}
+\]</div>
+<p>性质：理想带宽下界估计。 实际保存时间还包括状态整理、设备间复制、文件创建、元数据提交和同步开销。</p>
+<p>例如，假设完整 Checkpoint 为 1 TB、实际可用聚合带宽为 10 GB/s，仅数据传输的理想耗时就约为 100 秒。这是教学假设，并非特定系统的测量结果。</p>
+<p>Checkpoint 周期可借助 Young/Daly 模型理解。设 <span class="arithmatex">\(C\)</span> 为同步保存的有效停顿时间，<span class="arithmatex">\(M\)</span> 为整个训练作业的平均故障间隔，<span class="arithmatex">\(\tau\)</span> 为两次保存之间的有效计算时间：</p>
+<div class="arithmatex">\[
+E(\tau)\approx\frac{C}{\tau}+\frac{\tau}{2M}
+\]</div>
+<p>前项代表保存开销，后项代表故障后预期重算损失。对该近似式求极小值：</p>
+<div class="arithmatex">\[
+\tau^\star\approx\sqrt{2CM}
+\]</div>
+<p>性质：特定假设下的近似最优解。 它假设故障近似独立、故障发生时刻在保存周期内近似均匀，且保存开销稳定；不直接涵盖重启耗时、突发故障及复杂异步 I/O。详见 Daly，2006。</p>
+<h3 id="43-checkpoint">4.3 异步 Checkpoint：缩短停顿而非消除成本</h3>
+<p>同步保存会阻塞训练关键路径。异步保存通常先把模型与优化器状态复制到独立缓冲区，再在计算继续运行时写入存储。</p>
+<p>PyTorch Distributed Checkpoint 提供 <code>async_save</code>；其常规路径仍可能在 GPU 到 CPU 的暂存阶段阻塞训练，而较新的异步暂存能力可进一步重叠复制与计算。证据等级：官方文档（2026），参见 PyTorch DCP 异步保存教程。</p>
+<p>异步机制并不免费：CPU 内存占用、PCIe 传输、网络带宽竞争和后台写入积压都可能影响吞吐。工程上应限制并发保存数量，监控暂存峰值内存，并在写入完成、校验成功后才发布新的有效 Checkpoint。</p>
+<p>尤其需要区分 Checkpoint 已发起 与 Checkpoint 已持久化完成。故障恢复不得依赖仍在写入或部分文件缺失的快照。可采用临时目录、完整性校验及原子提交清单，保留最近数个已验证恢复点。</p>
+<p>证据等级：工程经验（2026）。 异步保存的价值应通过实际训练停顿、持续吞吐、写入积压和恢复测试评价，而不是仅比较保存接口的返回耗时。</p>
+<h3 id="44-loss-spike">4.4 硬件故障、自动恢复与 Loss Spike</h3>
+<p>训练规模扩大后，单卡可靠性不等于整个训练作业的可靠性。在各设备故障独立、故障率稳定的简化假设下，设备数量增加会使整作业的平均无故障运行时间缩短；实际还存在共享网络、电力和存储故障，因此不能直接用单卡故障率线性外推。</p>
+<p>Llama 3 405B 的训练报告记录了连续 54 天中的 466 次作业中断，其中 419 次为意外中断，约 78% 的意外中断归因于确认或疑似硬件问题。依靠自动化诊断与恢复，仅有三次需要显著人工干预。证据等级：预印本（2024），见 §3.3.4、表 5。 这些数据反映特定集群的运行情况，不是通用故障率。</p>
+<p>自动恢复应形成闭环：检测心跳或通信超时、定位故障节点、隔离或替换资源、重新建立通信组、加载最后一个完整 Checkpoint、恢复数据顺序与训练状态，然后验证恢复后的 loss、梯度范数及吞吐。</p>
+<p>另一类风险是 Loss Spike（损失突增）。它可能由异常 batch、数据损坏、数值溢出、梯度异常或优化器不稳定引起，不能见到曲线上升就认定训练发散。</p>
+<p>常见处置按证据逐级升级：</p>
+<ul>
+<li>
+<p>跳过 batch：适用于已定位的损坏数据或可复现的异常样本；应记录样本标识，维持数据消费状态可追踪。证据等级：工程经验（2026）。</p>
+</li>
+<li>
+<p>回滚 Checkpoint：适用于状态已出现非有限数值、持续恶化或疑似不可逆污染的情况；回滚后应复查数据和硬件原因。证据等级：工程经验（2026）。</p>
+</li>
+<li>
+<p>降低学习率：在确认存在优化不稳定、且排除输入异常与硬件故障后考虑；它不是所有 spike 的通用解法，可能改变原定训练轨迹。证据等级：工程经验（2026）。</p>
+</li>
+</ul>
+<p>判断时应结合异常持续步数、梯度范数、学习率、混合精度溢出记录和固定验证集表现。偶发 spike 可能自行恢复；盲目回滚既浪费计算，也可能掩盖真正故障。Llama 3 报告亦指出其训练出现少量 loss spike，但未因此需要干预模型训练的收敛过程（Dubey 等，2024，§3.4.1）。</p>
+<p>最终应以有效训练吞吐、恢复成功率、可接受的重算成本和稳定的收敛轨迹共同衡量预训练系统，而不能只看 MFU。计算效率决定正常运行时有多快，Checkpoint 决定故障损失有多大，自动恢复与数值监控则决定一次长期训练能否真正完成。</p>
+<p>Is this conversation helpful so far?</p>
+<h2 id="_4">五、显存与吞吐算例</h2>
+<p>本节通过一个完全虚构的 7B 参数模型预训练任务，串联静态显存、ZeRO-3 分片、训练计算量、MFU 与实际训练周期。</p>
+<p>所有训练配置、MFU 和耗时均为假设或推算，不代表真实实验结果。重点不是得到精确天数，而是建立一套可复用的工程估算方法。</p>
+<h3 id="51">5.1 算例设定</h3>
+<p>假设训练一个稠密 Decoder-only Transformer，采用以下配置：</p>
+<ul>
+<li>
+<p>模型：参数量 <span class="arithmatex">\(N\)</span> = 7 × 10^9，不使用 MoE，所有参数参与训练。</p>
+</li>
+<li>
+<p>硬件：64 张 NVIDIA A100 80GB SXM GPU。</p>
+</li>
+<li>
+<p>精度：BF16 模型参数与梯度，FP32 主权重及 Adam 优化器状态。</p>
+</li>
+<li>
+<p>并行：64 路数据并行，启用 ZeRO-3，不使用 Tensor Parallel 或 Pipeline Parallel。</p>
+</li>
+<li>
+<p>训练目标：处理 D = 10^12 个 token，即 1T token。</p>
+</li>
+<li>
+<p>序列长度：<span class="arithmatex">\(L\)</span> = 2048，每卡 micro-batch 为 2，梯度累积 16 次。</p>
+</li>
+<li>
+<p>性能假设：MFU 为 40%，暂不考虑中断、额外验证和 Checkpoint 开销。</p>
+</li>
+</ul>
+<p>根据 NVIDIA 2021 年 A100 官方规格，A100 的 BF16 Tensor Core 非稀疏理论峰值约为 312 TFLOP/s。该数字是硬件计算上限，不代表训练可持续吞吐。证据等级：官方文档（2021）。</p>
+<p>NVIDIA</p>
+<h3 id="52">5.2 第一步：计算静态显存</h3>
+<p>混合精度 Adam 训练需要保存的不只是模型权重，还包括梯度、主权重和优化器状态。</p>
+<p>按照本例明确约定的存储方式，每个参数需要：</p>
+<ul>
+<li>
+<p>BF16 模型参数：2 Byte。</p>
+</li>
+<li>
+<p>BF16 梯度：2 Byte。</p>
+</li>
+<li>
+<p>FP32 主权重：4 Byte。</p>
+</li>
+<li>
+<p>Adam 一阶矩 <span class="arithmatex">\(m\)</span>：4 Byte。</p>
+</li>
+<li>
+<p>Adam 二阶矩 v：4 Byte。</p>
+</li>
+</ul>
+<p>因此，每个参数共需 16 Byte。</p>
+<p>性质：给定存储假设下的静态账本恒等式。</p>
+<div class="arithmatex">\[
+\begin{aligned}
+M_{\text{state}}
+&amp;=N(2+2+4+4+4)\\
+&amp;=7\times10^9\times16\\
+&amp;=112\times10^9\ \text{Byte}\\
+&amp;=112\ \text{GB}
+\end{aligned}
+\]</div>
+<p>对应的显存分布为：模型参数 14 GB、梯度 14 GB、FP32 主权重 28 GB、Adam 两组动量状态合计 56 GB。</p>
+<p>这里的 GB 使用十进制单位，112 GB 约为 104.3 GiB。</p>
+<ul>
+<li>
+<p>结论： 即使采用 BF16，完整复制一份模型训练状态也需要 112 GB，超过单张 A100 80GB 的显存容量。普通数据并行不会因为 GPU 数量增加而自动减少每卡的模型状态副本。</p>
+</li>
+<li>
+<p>但这不是完整训练显存：尚未计入 Activation、临时张量、通信缓冲区和 CUDA 工作空间。</p>
+</li>
+</ul>
+<p>特别注意，部分训练实现会使用 FP32 梯度缓冲或额外的梯度累积副本，不能机械套用 16 Byte/parameter。</p>
+<h3 id="53-zero-3-64">5.3 第二步：ZeRO-3 分片到 64 卡</h3>
+<p>ZeRO-3 将参数、梯度和优化器状态沿数据并行维度分片。其核心机制由 ZeRO 论文提出，并在 DeepSpeed 中实现。证据等级：已发表论文（2020）与官方文档。</p>
+<p>arXiv</p>
+<p>DeepSpeed 0.20.4 documentation</p>
+<p>假设 64 张 GPU 均匀分担全部模型状态，没有额外复制或对齐损耗，则：</p>
+<p>性质：理想均匀分片假设下的等价计算。</p>
+<div class="arithmatex">\[
+\begin{aligned}
+M_{\text{ZeRO-3}}
+&amp;=\frac{M_{\text{state}}}{64}\\
+&amp;=\frac{112}{64}\\
+&amp;=1.75\ \text{GB/GPU}\\
+&amp;\approx1.63\ \text{GiB/GPU}
+\end{aligned}
+\]</div>
+<p>具体到每张 GPU：</p>
+<ul>
+<li>
+<p>BF16 参数：0.21875 GB。</p>
+</li>
+<li>
+<p>BF16 梯度：0.21875 GB。</p>
+</li>
+<li>
+<p>FP32 主权重：0.4375 GB。</p>
+</li>
+<li>
+<p>Adam 一阶矩与二阶矩：合计 0.875 GB。</p>
+</li>
+</ul>
+<p>这意味着，长期分片保存的模型状态理论上仅占每卡约 1.75 GB，但绝不意味着训练进程只需 1.75 GB 显存。</p>
+<p>ZeRO-3 在 Forward 和 Backward 过程中仍需通过 AllGather 临时聚合当前计算模块的参数，并为 Activation、通信缓冲和算子工作空间分配显存。</p>
+<p>实际峰值还受到模块划分、prefetch 策略、Gradient Checkpointing 和内存碎片影响。完整的 Activation 估算涉及网络层数、<span class="arithmatex">\(L\)</span>、<span class="arithmatex">\(d\)</span> 与 micro-batch，详见站内 Transformer 与训练显存优化相关页。</p>
+<p>ZeRO-3 解决的是模型状态冗余问题，代价则是更多通信与运行时管理。</p>
+<h3 id="54-token">5.4 第三步：由 token 目标估算训练天数</h3>
+<p>对于稠密 Transformer，可以用经典的 <span class="arithmatex">\(6ND\)</span> 近似估计训练计算量，其中 <span class="arithmatex">\(N\)</span> 为参数量、<span class="arithmatex">\(D\)</span> 为训练 token 数。</p>
+<p>性质：数值近似。 该式主要统计模型参数相关的矩阵运算，忽略或简化 Attention 等额外 FLOPs，不能视作所有架构下的精确公式。PaLM 论文对 MFU 和计算量核算给出了更完整的讨论。证据等级：已发表论文（2023，预印本 2022）。</p>
+<p>Journal of Machine Learning Research</p>
+<div class="arithmatex">\[
+\begin{aligned}
+C_{\text{train}}
+&amp;\approx6ND\\
+&amp;=6\times7\times10^9\times10^{12}\\
+&amp;=4.2\times10^{22}\ \text{FLOPs}
+\end{aligned}
+\]</div>
+<p>64 张 GPU 的合计理论峰值为：</p>
+<div class="arithmatex">\[
+P_{\text{peak}}
+=64\times312\times10^{12}
+=1.9968\times10^{16}\ \text{FLOP/s}
+\]</div>
+<p>假设稳定训练期间的 MFU 为 40%，则根据 MFU 定义和前述计算量近似，估计训练时间为：</p>
+<div class="arithmatex">\[
+\begin{aligned}
+T
+&amp;\approx\frac{C_{\text{train}}}
+{P_{\text{peak}}\times\text{MFU}}\\
+&amp;=\frac{4.2\times10^{22}}
+{1.9968\times10^{16}\times0.40}\\
+&amp;\approx5.26\times10^6\ \text{s}\\
+&amp;\approx60.9\ \text{days}
+\end{aligned}
+\]</div>
+<p>因此，在假设 MFU 持续达到 40% 的条件下，1T token 约需 61 天有效训练时间。</p>
+<p>40% 是算例输入，不是对这套集群的实测预测。</p>
+<p>也可以从 batch 角度反向验证。全局有效 batch 为：</p>
+<div class="arithmatex">\[
+B_{\text{tokens}}
+=64\times2\times16\times2048
+=4{,}194{,}304
+\]</div>
+<p>完成 1T token 需要约 238,419 个优化器更新步。对应平均吞吐约 19.0 万 token/s，每步约 22.1 秒。两种计算口径基本一致，差异来自四舍五入。</p>
+<h3 id="55">5.5 第四步：将理想天数转成工程计划</h3>
+<p>前面的 60.9 天不是完整项目周期。</p>
+<p>如果 MFU 不同，在其他假设不变时：</p>
+<ul>
+<li>
+<p>MFU 为 30%：约 81.1 天。</p>
+</li>
+<li>
+<p>MFU 为 40%：约 60.9 天。</p>
+</li>
+<li>
+<p>MFU 为 50%：约 48.7 天。</p>
+</li>
+<li>
+<p>性质：相同计算量与硬件峰值假设下的算术推算，而非性能基准。</p>
+</li>
+</ul>
+<p>MFU 包含实际计算期间通信等待、算子效率与重计算等因素对模型有效吞吐的影响。ZeRO-3 的 AllGather 延迟、跨节点网络与负载不均衡，都可能降低实际 MFU。</p>
+<p>再假设 40% MFU 仅针对有效运行时段，而 Checkpoint 保存、故障恢复、重放及其他停顿使端到端有效运行比例降至 95%，那么：</p>
+<div class="arithmatex">\[
+T_{\text{wall}}
+\approx\frac{60.9}{0.95}
+\approx64.1\ \text{days}
+\]</div>
+<p>这里的 95% 同样是虚构工程假设。如果 MFU 已从包含停顿的端到端吞吐计算，就不能再次除以 95%，否则会重复计算损耗。</p>
+<p>Checkpoint 频率也存在权衡：保存过密会降低有效运行比例，保存过疏则增加故障后需要重放的 token 数。真正的训练计划还必须考虑数据读取、验证、调试、集群排队和恢复成功率。</p>
+<p>本算例给出三层不同结论：</p>
+<p>112 GB 是给定存储假设下的完整静态状态账；1.75 GB/GPU 是理想 ZeRO-3 分片后的长期状态占用；约 61 天 则是建立在 40% MFU 上的有效训练时间估算。</p>
+<p>前两者回答“能否装下”，后者回答“能否按期完成”。生产预训练必须同时测量峰值显存、稳定 token/s、端到端可用率与 Checkpoint 恢复成本，才能将理论可行性转化为工程可交付性。</p>
+<h2 id="_5">六、常见误解、自测与参考文献</h2>
+<p>预训练工程的核心不是让计算设备始终满载，而是在资源预算内，以可控风险、可恢复状态和可验证质量完成训练。并行策略、显存管理、Checkpoint、吞吐优化与故障恢复必须作为一个系统共同设计。</p>
+<h3 id="61">6.1 常见误解</h3>
+<ul>
+<li>
+<p>误解一：GPU 数量翻倍，训练速度就能翻倍。</p>
+</li>
+<li>
+<p>纠正（已确立机制）： 理想线性加速要求新增设备带来的计算收益不被通信、同步、流水线空泡和数据加载开销抵消。实际训练中：</p>
+</li>
+</ul>
+<p>数据并行（DP）增加梯度同步成本。</p>
+<p>张量并行（TP）引入层内通信，对互连带宽和延迟敏感。</p>
+<p>流水线并行（PP）存在空泡，并受 Micro-batch 数量影响。</p>
+<p>ZeRO/FSDP 减少状态冗余，但可能增加参数收集和通信开销。</p>
+<ul>
+<li>
+<p>工程经验： 增加设备前应先测 Strong Scaling Efficiency，并分别记录计算、通信、空泡和等待时间。还必须固定模型、训练精度与全局工作量，避免把更大 Batch 带来的吞吐提升误认为单纯的设备加速。</p>
+</li>
+<li>
+<p>误解二：MFU 越高，模型效果越好。</p>
+</li>
+<li>
+<p>纠正（已确立机制）： Model FLOPs Utilization（MFU）衡量估算的模型有效浮点运算量相对于硬件理论峰值的比例，不直接衡量模型质量。</p>
+</li>
+</ul>
+<p>较高 MFU 可能来自更高效的矩阵运算、更大的计算批次或更好的通信重叠，但不能推出模型具有更低的验证损失。</p>
+<p>还要区分 MFU、Hardware FLOPs Utilization（HFU）与实际 Tokens/s。梯度重计算可能提高硬件忙碌程度，却不一定改善有效训练吞吐。</p>
+<ul>
+<li>
+<p>工程经验： 比较系统时应同时报告 MFU、Tokens/s、验证 Loss、单位有效 Token 成本及故障损失，并统一 FLOPs 统计口径。</p>
+</li>
+<li>
+<p>误解三：Checkpoint 只是定期保存模型权重。</p>
+</li>
+<li>
+<p>纠正（已确立机制）： 完整恢复训练通常还需要优化器状态、学习率调度器状态、训练步数、混合精度相关状态及随机数状态等。</p>
+</li>
+</ul>
+<p>分布式训练还必须考虑参数分片映射、数据采样位置与不同 Rank 的快照一致性。仅恢复权重可能让训练继续运行，但无法保证优化过程与中断前连续。</p>
+<ul>
+<li>
+<p>工程经验： Checkpoint 应支持完整性校验、原子发布、保留上一有效版本及实际恢复演练。异步保存尤其需要防止混用不同训练步的状态。</p>
+</li>
+<li>
+<p>误解四：Loss Spike 一定是脏数据导致的。</p>
+</li>
+<li>
+<p>纠正（已确立机制与工程经验）： 异常 Loss 可能来自数据问题，也可能来自学习率过大、梯度异常、数值溢出、精度转换、优化器状态损坏或分布式同步错误。</p>
+</li>
+</ul>
+<p>排障时建议按顺序检查：</p>
+<p>确认异常发生的 Step、设备和数据批次。</p>
+<p>检查 Loss、梯度范数、学习率与非有限数值。</p>
+<p>排查数据分布变化、重复样本及异常长度。</p>
+<p>验证混合精度、Collective 通信和状态恢复。</p>
+<p>从健康 Checkpoint 重放可疑区间。</p>
+<p>单次尖峰不一定意味着训练失败；持续恶化或出现 NaN/Inf 才需要进一步定位和处理。具体阈值应由训练设置和历史基线决定。</p>
+<ul>
+<li>
+<p>误解五：ZeRO 消除了显存限制，也就消除了系统瓶颈。</p>
+</li>
+<li>
+<p>纠正（已发表论文，2020）： ZeRO 通过划分优化器状态、梯度和参数来降低冗余显存，但状态并未消失，而是分布到不同设备。随着分片程度增加，通信、状态收集及恢复复杂度可能成为新瓶颈。</p>
+</li>
+</ul>
+<p>ZeRO 解决的是部分内存冗余问题，不保证任意模型都能高效扩展。</p>
+<p>SC20</p>
+<ul>
+<li>
+<p>误解六：训练中断后能继续迭代，就说明恢复成功。</p>
+</li>
+<li>
+<p>纠正（工程经验）： 恢复成功至少包括权重与优化器状态可用、全局 Step 一致、数据进度合理、学习率连续，以及恢复后的 Loss 与梯度行为正常。</p>
+</li>
+</ul>
+<p>位级可复现还依赖确定性算子、随机数、数据顺序和执行环境；不能把统计意义上的正常恢复等同于逐位一致。</p>
+<h3 id="62">6.2 自测题（附答案要点）</h3>
+<ul>
+<li>
+<p>题 1：增加 GPU 后 Tokens/s 只增长 30%，如何定位？</p>
+</li>
+<li>
+<p>答案要点：先确认吞吐统计范围与全局 Batch 是否相同；再测通信等待、设备利用率、流水线空泡及数据加载。结合拓扑和并行维度调整 TP/PP/DP，不能直接认定是网络故障。</p>
+</li>
+<li>
+<p>题 2：为什么 MFU 从 40% 提升到 50%，仍不能说明训练方案更优？</p>
+</li>
+<li>
+<p>答案要点：MFU 不包含质量保证；计算口径、训练精度、额外重计算及总资源成本可能不同。应比较完成相同训练目标所需的时间、成本与验证指标。题中数字仅为假设，不代表公开实验结果。</p>
+</li>
+<li>
+<p>题 3：使用 AdamW 的训练只保存模型参数，会丢失什么？</p>
+</li>
+<li>
+<p>答案要点：主要丢失一阶、二阶动量等优化器状态；若未另行保存，还会丢失调度器、随机数和数据进度等状态。恢复权重不等于恢复相同优化轨迹。</p>
+</li>
+<li>
+<p>题 4：一次 Loss Spike 后，为什么不应立即删除当前数据批次？</p>
+</li>
+<li>
+<p>答案要点：先保存证据并验证数值稳定性、梯度、学习率及同步状态；再检查数据。直接删样本既可能掩盖系统错误，也可能破坏数据分布和复现实验的条件。</p>
+</li>
+<li>
+<p>题 5：为什么 Checkpoint 间隔不能只由存储容量决定？</p>
+</li>
+<li>
+<p>答案要点：保存频率需要权衡写入时间、存储带宽、故障频率和预期重算损失。间隔过短增加 I/O 开销，过长增加故障回滚代价；异步保存还应检查快照一致性与资源竞争。</p>
+</li>
+</ul>
+<h3 id="63">6.3 速记</h3>
+<p>并行解决计算规模问题，但引入通信与调度成本。</p>
+<p>ZeRO 解决状态冗余，不消除状态本身。</p>
+<p>MFU 看计算效率，Tokens/s 看吞吐，Loss 看学习结果。</p>
+<p>Checkpoint 是可恢复的训练状态，不只是模型文件。</p>
+<p>Loss Spike 要做证据归因，不能默认是数据问题。</p>
+<p>最终目标是以合理成本完成可靠、可恢复且质量达标的预训练。</p>
+<p>以上是系统层面的工程判断；模型结构、训练目标与对齐算法的详细机制见站内对应页。</p>
+<h3 id="64">6.4 参考文献</h3>
+<ol>
+<li>
+<p>Rajbhandari, S., Rasley, J., Ruwase, O., &amp; He, Y. (2020). ZeRO: Memory Optimizations Toward Training Trillion Parameter Models. SC '20. DOI: 10.1109/SC41405.2020.00024。证据等级：已发表论文。 重点阅读优化器状态、梯度与参数分片的内存及通信权衡。</p>
+<p>DBLP</p>
+</li>
+<li>
+<p>Shoeybi, M., et al. (2019). Megatron-LM: Training Multi-Billion Parameter Language Models Using Model Parallelism. arXiv:1909.08053。证据等级：预印本。 重点阅读层内张量并行、通信模式及扩展效率。</p>
+<p>arXiv</p>
+</li>
+<li>
+<p>Narayanan, D., et al. (2021). Efficient Large-Scale Language Model Training on GPU Clusters Using Megatron-LM. SC '21. 论文页面。证据等级：已发表论文。 重点阅读数据、张量和流水线并行组合，以及 Interleaved Pipeline 调度。</p>
+<p>SC21</p>
+</li>
+<li>
+<p>Chowdhery, A., et al. (2022). PaLM: Scaling Language Modeling with Pathways. arXiv:2204.02311；后发表于 JMLR（2023）。证据等级：2022 年预印本，2023 年期刊发表。 重点阅读训练系统部分：论文报告通过 Pathways 在 6144 个 TPU v4 芯片上训练 540B 参数模型。该规模属于特定硬件、模型和系统配置下的结果，不应直接推广为通用训练效率。</p>
+<p>Google Research</p>
+<p>Is this conversation helpful so far?</p>
+</li>
+</ol>
+<hr />
+<p>来源：<a href="https://chatgpt.com/c/6b207891-e5b8-83ea-bf5f-68941c3f96de">第1节</a>、<a href="https://chatgpt.com/c/6b20790d-b768-83ea-b388-26180e390e60">第2节</a>、<a href="https://chatgpt.com/c/6b207998-f54c-83e9-83cd-70fbda600de5">第3节</a>、<a href="https://chatgpt.com/c/6b207a24-44b0-83e9-9de3-3279c759c90a">第4节</a>、<a href="https://chatgpt.com/c/6b207abf-5084-83ea-a59e-fe61a596fb76">第5节</a>、<a href="https://chatgpt.com/c/6b207b4a-fbe4-83ea-b9ae-be411ddb52a7">第6节</a>。实际模型：GPT-6 High（6.2 Locked）。分节独立 session 拼接，公式由 LaTeX 代码块转为 MathJax。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+              </article>
+            </div>
+
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12Z"/></svg>
+  回到页面顶部
+</button>
+
+      </main>
+
+
+        <footer class="md-footer">
+
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+
+
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+
+</div>
+
+        <div class="md-social">
+
+
+
+
+
+
+
+
+    <a href="https://github.com/antgwy" target="_blank" rel="noopener" title="github.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg>
+    </a>
+
+</div>
+
+    </div>
+  </div>
+</footer>
+
+  <!--agw:foot--><nav class="agw agw-foot" aria-label="全站导航（页脚）"><a href="/">主页</a><a href="/blog/">博客</a><a href="/note/">笔记</a><a href="/wiki/">知识库</a></nav><!--/agw:foot-->
+
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+
+
+    <script id="__config" type="application/json">{"base": "../..", "features": ["navigation.tabs", "navigation.sections", "navigation.top", "search.highlight", "search.share", "content.code.copy"], "search": "../../assets/javascripts/workers/search.b8dbb3d2.min.js", "translations": {"clipboard.copied": "\u5df2\u590d\u5236", "clipboard.copy": "\u590d\u5236", "search.result.more.one": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.more.other": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 # \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.none": "\u6ca1\u6709\u627e\u5230\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.one": "\u627e\u5230 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.other": "# \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.placeholder": "\u952e\u5165\u4ee5\u5f00\u59cb\u641c\u7d22", "search.result.term.missing": "\u7f3a\u5c11", "select.version": "\u9009\u62e9\u5f53\u524d\u7248\u672c"}}</script>
+
+
+      <script src="../../assets/javascripts/bundle.fe8b6f2b.min.js"></script>
+
+        <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+
+  </body>
+</html>
