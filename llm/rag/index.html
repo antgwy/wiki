@@ -1,0 +1,3251 @@
+
+<!doctype html>
+<html lang="zh" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="P11 检索增强生成（RAG）的机制、工程边界与面试追问。">
+      
+      
+        <meta name="author" content="antgwy">
+      
+      
+        <link rel="canonical" href="https://antgwy.top/wiki/llm/rag/">
+      
+      
+        <link rel="prev" href="../dspark/">
+      
+      
+        <link rel="next" href="../rag-retrieval-and-evaluation/">
+      
+      
+      <link rel="icon" href="../../img/favicon.ico">
+      <meta name="generator" content="mkdocs-1.6.0, mkdocs-material-9.5.30">
+    
+    
+  
+    
+      
+        <title>P11 检索增强生成（RAG） - wtyang's wiki</title>
+      
+    
+  
+
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.3cba04c6.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.06af60db.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Ubuntu:300,300i,400,400i,700,700i%7CUbuntu+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Ubuntu";--md-code-font:"Ubuntu Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="/agw/nav.css?v=20261204c">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+    
+  
+  
+  <meta property="og:title" content="P11 检索增强生成 - wtyang's wiki">
+  <meta property="og:description" content="P11 检索增强生成（RAG）的机制、工程边界与面试追问。">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://antgwy.top/wiki/llm/rag/">
+  
+
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#p11-rag" class="md-skip">
+          跳转至
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+  <!--agw:top--><nav class="agw" aria-label="全站导航"><a class="agw-brand" href="/">antgwy.top</a><a href="/">主页</a><a href="/blog/">博客</a><a href="/note/">笔记</a><a href="/wiki/" aria-current="true">知识库</a></nav>
+  
+    <!--agw:up--><nav class="agw-up" aria-label="返回上一级"><a href="/wiki/">← 知识库首页</a></nav><!--/agw:up-->
+  
+  <!--/agw:top-->
+  
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="页眉">
+    <a href="../.." title="wtyang&#39;s wiki" class="md-header__button md-logo" aria-label="wtyang's wiki" data-md-component="logo"><img src="../../img/favicon.ico" alt="" width="24" height="24" style="width:24px;height:24px;max-width:2.4rem;max-height:2.4rem;object-fit:contain"></a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3V6m0 5h18v2H3v-2m0 5h18v2H3v-2Z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            wtyang's wiki
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              P11 检索增强生成（RAG）
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12 20 8.69Z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12c0-2.42-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12 20 8.69Z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var media,input,key,value,palette=__md_get("__palette");if(palette&&palette.color){"(prefers-color-scheme)"===palette.color.media&&(media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']"),palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent"));for([key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      <label class="md-header__button md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.516 6.516 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5Z"/></svg>
+      </label>
+      <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="搜索" placeholder="搜索" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.516 6.516 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5Z"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11h12Z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="查找">
+        
+          <a href="javascript:void(0)" class="md-search__icon md-icon" title="分享" aria-label="分享" data-clipboard data-clipboard-text="" data-md-component="search-share" tabindex="-1">
+            
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7 0-.24-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9a3 3 0 0 0-3 3 3 3 0 0 0 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.15c-.05.21-.08.43-.08.66 0 1.61 1.31 2.91 2.92 2.91 1.61 0 2.92-1.3 2.92-2.91A2.92 2.92 0 0 0 18 16.08Z"/></svg>
+          </a>
+        
+        <button type="reset" class="md-search__icon md-icon" title="清空当前内容" aria-label="清空当前内容" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12 19 6.41Z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            正在初始化搜索引擎
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/antgwy/wiki" title="前往仓库" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M439.55 236.05 244 40.45a28.87 28.87 0 0 0-40.81 0l-40.66 40.63 51.52 51.52c27.06-9.14 52.68 16.77 43.39 43.68l49.66 49.66c34.23-11.8 61.18 31 35.47 56.69-26.49 26.49-70.21-2.87-56-37.34L240.22 199v121.85c25.3 12.54 22.26 41.85 9.08 55a34.34 34.34 0 0 1-48.55 0c-17.57-17.6-11.07-46.91 11.25-56v-123c-20.8-8.51-24.6-30.74-18.64-45L142.57 101 8.45 235.14a28.86 28.86 0 0 0 0 40.81l195.61 195.6a28.86 28.86 0 0 0 40.8 0l194.69-194.69a28.86 28.86 0 0 0 0-40.81z"/></svg>
+  </div>
+  <div class="md-source__repository">
+    antgwy/wiki
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav aria-label="分类" class="md-tabs" data-md-component="tabs"><div class="md-grid"><ul class="md-tabs__list">
+<li class="md-tabs__item"><a class="md-tabs__link" href="/wiki/">Home</a></li>
+<li class="md-tabs__item"><a class="md-tabs__link" href="/wiki/cs-basics/">CS Basics</a></li>
+<li class="md-tabs__item"><a class="md-tabs__link" href="/wiki/cpp/">Coding Languages</a></li>
+<li class="md-tabs__item md-tabs__item--active"><a class="md-tabs__link" href="/wiki/llm/" aria-current="true">LLM</a></li>
+<li class="md-tabs__item"><a class="md-tabs__link" href="/wiki/ai-knowledge/">Investing</a></li>
+<li class="md-tabs__item"><a class="md-tabs__link" href="/wiki/options/">Options</a></li>
+<li class="md-tabs__item"><a class="md-tabs__link" href="/wiki/tools/mkdocs/">Tools</a></li>
+<li class="md-tabs__item"><a class="md-tabs__link" href="/wiki/misc/anime/">Misc</a></li>
+</ul></div></nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav aria-label="导航栏" class="md-nav md-nav--primary md-nav--lifted" data-md-level="0">
+<label class="md-nav__title" for="__drawer">
+<a aria-label="wtyang's wiki" class="md-nav__button md-logo" data-md-component="logo" href="/wiki/" title="wtyang's wiki"><img src="../../img/favicon.ico" alt="" width="24" height="24" style="width:24px;height:24px;max-width:2.4rem;max-height:2.4rem;object-fit:contain"></a>
+    wtyang's wiki
+  </label>
+<div class="md-nav__source">
+<a class="md-source" data-md-component="source" href="https://github.com/antgwy/wiki" title="前往仓库">
+<div class="md-source__icon md-icon">
+<svg viewbox="0 0 448 512" xmlns="http://www.w3.org/2000/svg"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M439.55 236.05 244 40.45a28.87 28.87 0 0 0-40.81 0l-40.66 40.63 51.52 51.52c27.06-9.14 52.68 16.77 43.39 43.68l49.66 49.66c34.23-11.8 61.18 31 35.47 56.69-26.49 26.49-70.21-2.87-56-37.34L240.22 199v121.85c25.3 12.54 22.26 41.85 9.08 55a34.34 34.34 0 0 1-48.55 0c-17.57-17.6-11.07-46.91 11.25-56v-123c-20.8-8.51-24.6-30.74-18.64-45L142.57 101 8.45 235.14a28.86 28.86 0 0 0 0 40.81l195.61 195.6a28.86 28.86 0 0 0 40.8 0l194.69-194.69a28.86 28.86 0 0 0 0-40.81z"></path></svg>
+</div>
+<div class="md-source__repository">
+    antgwy/wiki
+  </div>
+</a>
+</div>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/">
+<span class="md-ellipsis">
+    Home
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+<span class="md-ellipsis">
+    CS Basics
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_label" class="md-nav" data-md-level="1">
+<label class="md-nav__title" for="__nav_2">
+<span class="md-nav__icon md-icon"></span>
+            CS Basics
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2_2" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2_2" id="__nav_2_2_label" tabindex="0">
+<span class="md-ellipsis">
+    Operating System
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_2_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_2_2">
+<span class="md-nav__icon md-icon"></span>
+            Operating System
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/os/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/os/process-thread/">
+<span class="md-ellipsis">
+    进程与线程
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/os/virtual-memory/">
+<span class="md-ellipsis">
+    虚拟内存、分页与地址转换
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/os/concurrency/">
+<span class="md-ellipsis">
+    并发同步、条件等待与死锁
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/os/interview/">
+<span class="md-ellipsis">
+    面试题
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2_3" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2_3" id="__nav_2_3_label" tabindex="0">
+<span class="md-ellipsis">
+    Computer Network
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_3_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_2_3">
+<span class="md-nav__icon md-icon"></span>
+            Computer Network
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/network/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/network/basic/">
+<span class="md-ellipsis">
+    基础知识
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/network/tcp-reliability/">
+<span class="md-ellipsis">
+    TCP 可靠传输、窗口与拥塞控制
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/network/http-tls/">
+<span class="md-ellipsis">
+    HTTP 语义、缓存与 TLS 安全连接
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/network/interview/">
+<span class="md-ellipsis">
+    面试题
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2_4" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2_4" id="__nav_2_4_label" tabindex="0">
+<span class="md-ellipsis">
+    Machine Learning
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_4_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_2_4">
+<span class="md-nav__icon md-icon"></span>
+            Machine Learning
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/ML/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/ML/learning-framework/">
+<span class="md-ellipsis">
+    机器学习的问题、损失与优化
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/ML/generalization-evaluation/">
+<span class="md-ellipsis">
+    过拟合、数据切分与模型评估
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/ML/interview/">
+<span class="md-ellipsis">
+    面试题
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2_5" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2_5" id="__nav_2_5_label" tabindex="0">
+<span class="md-ellipsis">
+    Database &amp; Storage
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_5_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_2_5">
+<span class="md-nav__icon md-icon"></span>
+            Database &amp; Storage
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/sql-basics.html">
+<span class="md-ellipsis">
+    关系模型与 SQL 基础
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/index-btree.html">
+<span class="md-ellipsis">
+    索引与 B+ 树
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/transactions-mvcc.html">
+<span class="md-ellipsis">
+    事务、隔离级别与 MVCC
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/locks-concurrency.html">
+<span class="md-ellipsis">
+    锁与并发控制
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/wal-recovery.html">
+<span class="md-ellipsis">
+    WAL 与崩溃恢复
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/redis-cache.html">
+<span class="md-ellipsis">
+    Redis 与缓存一致性
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/interview.html">
+<span class="md-ellipsis">
+    数据库面试题速查
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2_6" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2_6" id="__nav_2_6_label" tabindex="0">
+<span class="md-ellipsis">
+    Data Structures &amp; Algorithms
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_6_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_2_6">
+<span class="md-nav__icon md-icon"></span>
+            Data Structures &amp; Algorithms
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/algorithms/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/algorithms/complexity-structures.html">
+<span class="md-ellipsis">
+    复杂度与基础结构（哈希表主干）
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/algorithms/trees-heaps.html">
+<span class="md-ellipsis">
+    树与堆
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/algorithms/sorting.html">
+<span class="md-ellipsis">
+    排序与选择
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/algorithms/dynamic-programming.html">
+<span class="md-ellipsis">
+    动态规划
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/algorithms/graphs-search.html">
+<span class="md-ellipsis">
+    图与搜索
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/algorithms/interview-patterns.html">
+<span class="md-ellipsis">
+    模式识别与高频题型（旗舰 · 速查）
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2_7" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2_7" id="__nav_2_7_label" tabindex="0">
+<span class="md-ellipsis">
+    System Design
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_7_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_2_7">
+<span class="md-nav__icon md-icon"></span>
+            System Design
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/system-design/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/system-design/cinema-booking/">
+<span class="md-ellipsis">
+    如何构建一个电影院购票系统（Optiver 一面）
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_3" type="checkbox"/>
+<label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+<span class="md-ellipsis">
+    Coding Languages
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_3_label" class="md-nav" data-md-level="1">
+<label class="md-nav__title" for="__nav_3">
+<span class="md-nav__icon md-icon"></span>
+            Coding Languages
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cpp/">
+<span class="md-ellipsis">
+    C++
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/java/">
+<span class="md-ellipsis">
+    Java
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input checked="" class="md-nav__toggle md-toggle" id="__nav_4" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+<span class="md-ellipsis">
+    LLM
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="true" aria-labelledby="__nav_4_label" class="md-nav" data-md-level="1">
+<label class="md-nav__title" for="__nav_4">
+<span class="md-nav__icon md-icon"></span>
+            LLM
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/ai-engineering-interview/">
+<span class="md-ellipsis">
+    AI 工程面试地图
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_4_3" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4_3" id="__nav_4_3_label" tabindex="">
+<span class="md-ellipsis">
+    Foundations
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_4_3_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_4_3">
+<span class="md-nav__icon md-icon"></span>
+            Foundations
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/foundations/">
+<span class="md-ellipsis">
+    索引
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/overview-and-taxonomy/">
+<span class="md-ellipsis">
+    概览与分类
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/tokenization-and-embeddings/">
+<span class="md-ellipsis">
+    分词与嵌入
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/attention/">
+<span class="md-ellipsis">
+    注意力机制
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/transformer-block/">
+<span class="md-ellipsis">
+    Transformer 模块
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/long-context-and-efficient-attention/">
+<span class="md-ellipsis">
+    长上下文与高效注意力
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/scaling-moe-and-model-families/">
+<span class="md-ellipsis">
+    缩放、MoE 与模型家族
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/positional-embeddings-rope/">
+<span class="md-ellipsis">
+    位置编码与 RoPE 深入
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/model-evaluation-benchmarks/">
+<span class="md-ellipsis">
+    语言模型评测与基准
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_4_4" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4_4" id="__nav_4_4_label" tabindex="">
+<span class="md-ellipsis">
+    Training &amp; Alignment
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_4_4_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_4_4">
+<span class="md-nav__icon md-icon"></span>
+            Training &amp; Alignment
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/training-and-alignment-algorithms/">
+<span class="md-ellipsis">
+    训练与对齐算法
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/fine-tuning/">
+<span class="md-ellipsis">
+    P9a 微调
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/data-curation-and-contamination/">
+<span class="md-ellipsis">
+    预训练数据治理与污染控制
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/pretraining-systems/">
+<span class="md-ellipsis">
+    LLM 预训练工程
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/rlhf-dpo-grpo/">
+<span class="md-ellipsis">
+    对齐方法：RLHF、DPO、GRPO
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/post-training-evaluation/">
+<span class="md-ellipsis">
+    后训练效果评估
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/on-policy-distillation/">
+<span class="md-ellipsis">
+    OPD 在策略知识蒸馏
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/opd-gkd/">
+<span class="md-ellipsis">
+    GKD
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/opd-minillm/">
+<span class="md-ellipsis">
+    MiniLLM
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/opd-distillm/">
+<span class="md-ellipsis">
+    DistiLLM
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/opd-opsd/">
+<span class="md-ellipsis">
+    OPSD
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/opd-sdpo/">
+<span class="md-ellipsis">
+    SDPO
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/opd-sdft/">
+<span class="md-ellipsis">
+    SDFT
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/opd-mopd/">
+<span class="md-ellipsis">
+    MOPD
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/opd-eopd/">
+<span class="md-ellipsis">
+    EOPD
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/opd-topk/">
+<span class="md-ellipsis">
+    Top-K OPD
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/opd-grpo-hybrid/">
+<span class="md-ellipsis">
+    OPD+GRPO / G-OPD
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/rl-infra/">
+<span class="md-ellipsis">
+    RL Infra 强化学习基础设施
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_4_5" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4_5" id="__nav_4_5_label" tabindex="">
+<span class="md-ellipsis">
+    Inference Systems
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_4_5_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_4_5">
+<span class="md-nav__icon md-icon"></span>
+            Inference Systems
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/decoding-and-sampling/">
+<span class="md-ellipsis">
+    解码与采样
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/kv-cache-and-prefill/">
+<span class="md-ellipsis">
+    KV 缓存与预填充
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/serving-batching-scheduling/">
+<span class="md-ellipsis">
+    LLM Serving、Batching 与 Scheduling
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/prefill-decode-disaggregation/">
+<span class="md-ellipsis">
+    Prefill/Decode 分离式架构
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/inference-observability-benchmarking/">
+<span class="md-ellipsis">
+    推理系统观测与性能基准
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/memory-budgeting-and-kv-eviction/">
+<span class="md-ellipsis">
+    推理显存预算与缓存管理
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/quantization/">
+<span class="md-ellipsis">
+    P7a 量化
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/prefix-caching/">
+<span class="md-ellipsis">
+    Prefix Caching 前缀缓存
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/decode-infra/">
+<span class="md-ellipsis">
+    Decode Infra 解码基础设施
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/speculative-decoding/">
+<span class="md-ellipsis">
+    推测解码
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/distributed-inference-parallelism/">
+<span class="md-ellipsis">
+    分布式推理并行
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/dspark/">
+<span class="md-ellipsis">
+    DSpark
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input checked="" class="md-nav__toggle md-toggle" id="__nav_4_6" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4_6" id="__nav_4_6_label" tabindex="">
+<span class="md-ellipsis">
+    Agents &amp; Applications
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="true" aria-labelledby="__nav_4_6_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_4_6">
+<span class="md-nav__icon md-icon"></span>
+            Agents &amp; Applications
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item md-nav__item--active">
+<input class="md-nav__toggle md-toggle" id="__toc" type="checkbox"/>
+<label class="md-nav__link md-nav__link--active" for="__toc">
+<span class="md-ellipsis">
+    P11 检索增强生成
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<a class="md-nav__link md-nav__link--active" href="/wiki/llm/rag/">
+<span class="md-ellipsis">
+    P11 检索增强生成
+  </span>
+</a>
+<nav aria-label="目录" class="md-nav md-nav--secondary">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#_1">
+<span class="md-ellipsis">
+      为什么有知识库还会答错期限？
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#_4">
+<span class="md-ellipsis">
+      像开卷考试一样找条文
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#_5">
+<span class="md-ellipsis">
+      从原文到证据包
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#_2">
+<span class="md-ellipsis">
+      手算排序、容量和评测漏斗
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#agent">
+<span class="md-ellipsis">
+      与微调、长上下文和 Agent 的分界
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#_6">
+<span class="md-ellipsis">
+      适用与翻车条件
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#_7">
+<span class="md-ellipsis">
+      工程设置和逐段排查
+    </span>
+</a>
+<nav aria-label="工程设置和逐段排查" class="md-nav">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#_8">
+<span class="md-ellipsis">
+      给索引更新留一根可查的时间线
+    </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#_9">
+<span class="md-ellipsis">
+      常见误解
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#30">
+<span class="md-ellipsis">
+      面试追问与 30 秒答法
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#rag">
+<span class="md-ellipsis">
+      审查增强一：RAG 系统全景与专题分工
+    </span>
+</a>
+<nav aria-label="审查增强一：RAG 系统全景与专题分工" class="md-nav">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#_10">
+<span class="md-ellipsis">
+      一、离线链：从原始文档到可发布索引
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#1-ingestion">
+<span class="md-ellipsis">
+      1. 摄取（Ingestion）
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#2-parsing-chunking">
+<span class="md-ellipsis">
+      2. 解析与切分（Parsing / Chunking）
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#3-indexing">
+<span class="md-ellipsis">
+      3. 索引构建（Indexing）
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#4-publishing">
+<span class="md-ellipsis">
+      4. 版本发布（Publishing）
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#_11">
+<span class="md-ellipsis">
+      二、在线链：从问题到带证据的回答
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#1-query-understanding-rewriting">
+<span class="md-ellipsis">
+      1. 问题理解与改写（Query Understanding / Rewriting）
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#2-retrieval">
+<span class="md-ellipsis">
+      2. 候选检索（Retrieval）
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#3-reranking">
+<span class="md-ellipsis">
+      3. 重排（Reranking）
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#4-context-assembly">
+<span class="md-ellipsis">
+      4. 证据组装（Context Assembly）
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#5-grounded-generation">
+<span class="md-ellipsis">
+      5. 受约束生成（Grounded Generation）
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#6-citation-validation">
+<span class="md-ellipsis">
+      6. 引用校验（Citation Validation）
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#_12">
+<span class="md-ellipsis">
+      三、总论正本与专题页的职责边界
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#_13">
+<span class="md-ellipsis">
+      四、跨链路不变量与故障定位
+    </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#_14">
+<span class="md-ellipsis">
+      审查增强二：答错的归因分类学
+    </span>
+</a>
+<nav aria-label="审查增强二：答错的归因分类学" class="md-nav">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#1">
+<span class="md-ellipsis">
+      1. 七类失败：判别信号与修复层级
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#2">
+<span class="md-ellipsis">
+      2. 用阶段漏斗定位损失
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#3">
+<span class="md-ellipsis">
+      3. 为什么必须先归因再调参
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#4">
+<span class="md-ellipsis">
+      4. 易错点与自测
+    </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#_15">
+<span class="md-ellipsis">
+      审查增强三：新鲜度、权限与索引治理
+    </span>
+</a>
+<nav aria-label="审查增强三：新鲜度、权限与索引治理" class="md-nav">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#1_1">
+<span class="md-ellipsis">
+      1. 文档更新到可检索的延迟链
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#2-acl">
+<span class="md-ellipsis">
+      2. 删除、撤权与检索时 ACL
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#3_1">
+<span class="md-ellipsis">
+      3. 版本、回滚与索引切换
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#4_1">
+<span class="md-ellipsis">
+      4. 多租户隔离的典型失败模式
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#5">
+<span class="md-ellipsis">
+      5. 审计日志最小集与故障诊断
+    </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#_16">
+<span class="md-ellipsis">
+      审查增强四：手算算例、常见误解、自测与参考文献
+    </span>
+</a>
+<nav aria-label="审查增强四：手算算例、常见误解、自测与参考文献" class="md-nav">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#41-token">
+<span class="md-ellipsis">
+      4.1 手算算例一：证据包 Token 预算如何分配
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#42">
+<span class="md-ellipsis">
+      4.2 手算算例二：召回率如何限制最终正确率
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#43">
+<span class="md-ellipsis">
+      4.3 常见误解与修正
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#44">
+<span class="md-ellipsis">
+      4.4 自测题（附答案要点）
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#3-top-k-recall">
+<span class="md-ellipsis">
+      3. 提高 top-\(k\) 后 Recall 上升，但答案准确率下降，应检查什么？
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#5-rag">
+<span class="md-ellipsis">
+      5. 为什么“长上下文模型直接读取全部文档”不能自动替代 RAG？
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#45">
+<span class="md-ellipsis">
+      4.5 速记卡
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#46">
+<span class="md-ellipsis">
+      4.6 参考文献
+    </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#_3">
+<span class="md-ellipsis">
+      来源
+    </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/rag-retrieval-and-evaluation/">
+<span class="md-ellipsis">
+    RAG 检索流水线与评估
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/prompt-injection-and-tool-security/">
+<span class="md-ellipsis">
+    Prompt Injection 与工具安全
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/context-engineering-and-evidence/">
+<span class="md-ellipsis">
+    长上下文 Agent 的证据一致性
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/durable-workflows-and-recovery/">
+<span class="md-ellipsis">
+    持久化 Agent 工作流与恢复
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/agent-evaluation-protocols/">
+<span class="md-ellipsis">
+    Agent 评测协议与测试基准
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_4_6_7" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4_6_7" id="__nav_4_6_7_label" tabindex="0">
+<span class="md-ellipsis">
+    P12 智能体
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_4_6_7_label" class="md-nav" data-md-level="3">
+<label class="md-nav__title" for="__nav_4_6_7">
+<span class="md-nav__icon md-icon"></span>
+            P12 智能体
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/agent/">
+<span class="md-ellipsis">
+    索引
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/principles/">
+<span class="md-ellipsis">
+    决策闭环
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/minimal-loop/">
+<span class="md-ellipsis">
+    最小循环与增量演进
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/tool-schema/">
+<span class="md-ellipsis">
+    工具契约与函数调用
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/mcp-integration/">
+<span class="md-ellipsis">
+    接入 MCP 工具
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/tool-runtime/">
+<span class="md-ellipsis">
+    工具异常与恢复
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/state-planning/">
+<span class="md-ellipsis">
+    状态、记忆与规划
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/evaluation-safety/">
+<span class="md-ellipsis">
+    可观测性、评估与安全
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/multi-agent/">
+<span class="md-ellipsis">
+    多智能体与架构选择
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/mcp/">
+<span class="md-ellipsis">
+    P13 模型上下文协议
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/harness-infra/">
+<span class="md-ellipsis">
+    Harness Infra
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_4_6_10" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4_6_10" id="__nav_4_6_10_label" tabindex="0">
+<span class="md-ellipsis">
+    场景排障
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_4_6_10_label" class="md-nav" data-md-level="3">
+<label class="md-nav__title" for="__nav_4_6_10">
+<span class="md-nav__icon md-icon"></span>
+            场景排障
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/scenarios/">
+<span class="md-ellipsis">
+    索引
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/scenarios-output-control-and-limits/">
+<span class="md-ellipsis">
+    输出控制与限制
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/scenarios-reliability-state-and-training/">
+<span class="md-ellipsis">
+    可靠性、状态与训练
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_4_7" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4_7" id="__nav_4_7_label" tabindex="">
+<span class="md-ellipsis">
+    Advanced Topics
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_4_7_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_4_7">
+<span class="md-nav__icon md-icon"></span>
+            Advanced Topics
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/llm-systems-frontiers/">
+<span class="md-ellipsis">
+    LLM Systems &amp; Frontiers
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/rsi/">
+<span class="md-ellipsis">
+    RSI 递归自我改进
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/jev-system-one/">
+<span class="md-ellipsis">
+    Jev 与 System One
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/lrm/">
+<span class="md-ellipsis">
+    大型推理模型 LRM
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/rlm/">
+<span class="md-ellipsis">
+    递归语言模型 RLM
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/llm-watermarking/">
+<span class="md-ellipsis">
+    LLM 水印
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/test-time-compute-and-verification/">
+<span class="md-ellipsis">
+    测试时计算与验证器
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_4_8" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4_8" id="__nav_4_8_label" tabindex="">
+<span class="md-ellipsis">
+    Diffusion
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_4_8_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_4_8">
+<span class="md-nav__icon md-icon"></span>
+            Diffusion
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/generative-model-map/">
+<span class="md-ellipsis">
+    生成模型全景
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/probability-and-noise/">
+<span class="md-ellipsis">
+    概率分布与高斯噪声
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/forward-process-and-schedules/">
+<span class="md-ellipsis">
+    前向扩散与噪声调度
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/ddpm/">
+<span class="md-ellipsis">
+    DDPM：训练与反向采样
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/ddpm-from-scratch/">
+<span class="md-ellipsis">
+    从零实现最小 DDPM
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/elbo-and-training-objectives/">
+<span class="md-ellipsis">
+    ELBO 与扩散训练目标
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/prediction-parameterizations/">
+<span class="md-ellipsis">
+    ε、x₀、v 预测参数化
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/score-matching/">
+<span class="md-ellipsis">
+    Score Matching 与去噪分数匹配
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/sde-ode/">
+<span class="md-ellipsis">
+    SDE、Probability Flow ODE
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/samplers/">
+<span class="md-ellipsis">
+    DDPM、DDIM 与数值采样器
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/guidance-and-cfg/">
+<span class="md-ellipsis">
+    Classifier Guidance 与 CFG
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/vae-and-latent-space/">
+<span class="md-ellipsis">
+    VAE 与潜在空间
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/latent-diffusion-stack/">
+<span class="md-ellipsis">
+    LDM 与 Stable Diffusion 全栈
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/conditioning-and-cross-attention/">
+<span class="md-ellipsis">
+    条件编码与 Cross-Attention
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/dit/">
+<span class="md-ellipsis">
+    Diffusion Transformer
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/flow-matching/">
+<span class="md-ellipsis">
+    Flow Matching 与 Rectified Flow
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/consistency-and-distillation/">
+<span class="md-ellipsis">
+    Consistency 与扩散加速
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/training-recipes/">
+<span class="md-ellipsis">
+    扩散模型训练工程
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/parameter-efficient-finetuning/">
+<span class="md-ellipsis">
+    LoRA 与扩散模型微调
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/subject-personalization/">
+<span class="md-ellipsis">
+    DreamBooth、Textual Inversion 与主体一致性
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/controlnet-and-structural-conditioning/">
+<span class="md-ellipsis">
+    ControlNet 与结构条件控制
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/image-editing-and-inversion/">
+<span class="md-ellipsis">
+    图像编辑与反演
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/evaluation-and-benchmarks/">
+<span class="md-ellipsis">
+    生成图像评估与实验设计
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/pipeline-practice/">
+<span class="md-ellipsis">
+    从推理管线到完整实践
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/video-diffusion/">
+<span class="md-ellipsis">
+    视频扩散与时空一致性
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/audio-generation/">
+<span class="md-ellipsis">
+    音频扩散与条件生成
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/3d-and-multiview/">
+<span class="md-ellipsis">
+    3D 与多视角生成
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/diffusion-language-models/">
+<span class="md-ellipsis">
+    DLM：扩散语言模型
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/diffusion-and-autoregressive/">
+<span class="md-ellipsis">
+    Diffusion 与 AR 的联系及混合架构
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/safety-copyright-provenance/">
+<span class="md-ellipsis">
+    安全、版权、来源与生成内容治理
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+<span class="md-ellipsis">
+    Investing
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_label" class="md-nav" data-md-level="1">
+<label class="md-nav__title" for="__nav_5">
+<span class="md-nav__icon md-icon"></span>
+            Investing
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/">
+<span class="md-ellipsis">
+    概览
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5_2" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5_2" id="__nav_5_2_label" tabindex="0">
+<span class="md-ellipsis">
+    经典论文与理论
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_2_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_5_2">
+<span class="md-nav__icon md-icon"></span>
+            经典论文与理论
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/markowitz-capm.html">
+<span class="md-ellipsis">
+    均值方差配置与资产定价基线
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/prospect-ff3.html">
+<span class="md-ellipsis">
+    行为偏差和多因子解释
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5_3" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5_3" id="__nav_5_3_label" tabindex="0">
+<span class="md-ellipsis">
+    量化策略与回测
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_3_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_5_3">
+<span class="md-nav__icon md-icon"></span>
+            量化策略与回测
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/kaggle-momentum-review.html">
+<span class="md-ellipsis">
+    动量模型与安慰剂验收
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/quant-strategies-2020-2026.html">
+<span class="md-ellipsis">
+    现代策略和可复现证据
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/pyramid-v1.html">
+<span class="md-ellipsis">
+    建仓规则的预注册检验
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/gayed-lrs200.html">
+<span class="md-ellipsis">
+    均线轮动的成本与回测
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/defensive-legs.html">
+<span class="md-ellipsis">
+    防御资产选型与实证
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5_4" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5_4" id="__nav_5_4_label" tabindex="0">
+<span class="md-ellipsis">
+    趋势与行情分类
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_4_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_5_4">
+<span class="md-nav__icon md-icon"></span>
+            趋势与行情分类
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/dual-period-trend.html">
+<span class="md-ellipsis">
+    双周期趋势信号检验
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/regime-classification.html">
+<span class="md-ellipsis">
+    状态识别与样本外表现
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/trend-longshort-framework.html">
+<span class="md-ellipsis">
+    趋势多空规则和风控
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5_5" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5_5" id="__nav_5_5_label" tabindex="0">
+<span class="md-ellipsis">
+    行业研究
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_5_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_5_5">
+<span class="md-nav__icon md-icon"></span>
+            行业研究
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/abf-ccl-pcb.html">
+<span class="md-ellipsis">
+    供应链瓶颈与产业约束
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5_6" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5_6" id="__nav_5_6_label" tabindex="0">
+<span class="md-ellipsis">
+    宏观与市场
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_6_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_5_6">
+<span class="md-nav__icon md-icon"></span>
+            宏观与市场
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/fed-briefing-20261028.html">
+<span class="md-ellipsis">
+    政策事件与利率传导
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/midterm-sectors-2026.html">
+<span class="md-ellipsis">
+    选举情景与板块风险溢价
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/replicate-2018.html">
+<span class="md-ellipsis">
+    宏观路径类比与概率框架
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/spx-2026-12-10-selloff.html">
+<span class="md-ellipsis">
+    跨资产证据与市场回撤
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5_7" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5_7" id="__nav_5_7_label" tabindex="0">
+<span class="md-ellipsis">
+    个股研究
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_7_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_5_7">
+<span class="md-nav__icon md-icon"></span>
+            个股研究
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/intc-crash-case.html">
+<span class="md-ellipsis">
+    公司财报事件与跳空处置
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5_8" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5_8" id="__nav_5_8_label" tabindex="0">
+<span class="md-ellipsis">
+    投资体系
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_8_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_5_8">
+<span class="md-nav__icon md-icon"></span>
+            投资体系
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/value-investing-system.html">
+<span class="md-ellipsis">
+    估值、入场和组合流程
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/options/">
+<span class="md-ellipsis">
+    Options
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_7" type="checkbox"/>
+<label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+<span class="md-ellipsis">
+    Tools
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_7_label" class="md-nav" data-md-level="1">
+<label class="md-nav__title" for="__nav_7">
+<span class="md-nav__icon md-icon"></span>
+            Tools
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/tools/mkdocs/">
+<svg viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 2A10 10 0 0 0 2 12a10 10 0 0 0 10 10 10 10 0 0 0 10-10A10 10 0 0 0 12 2M7 9.5C7 8.7 7.7 8 8.5 8s1.5.7 1.5 1.5S9.3 11 8.5 11 7 10.3 7 9.5m5 7.73c-1.75 0-3.29-.73-4.19-1.81L9.23 14c.45.72 1.52 1.23 2.77 1.23s2.32-.51 2.77-1.23l1.42 1.42c-.9 1.08-2.44 1.81-4.19 1.81M15.5 11c-.8 0-1.5-.7-1.5-1.5S14.7 8 15.5 8s1.5.7 1.5 1.5-.7 1.5-1.5 1.5Z"></path></svg>
+<span class="md-ellipsis">
+    Mkdocs 使用
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_8" type="checkbox"/>
+<label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="0">
+<span class="md-ellipsis">
+    Misc
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_8_label" class="md-nav" data-md-level="1">
+<label class="md-nav__title" for="__nav_8">
+<span class="md-nav__icon md-icon"></span>
+            Misc
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/misc/anime/">
+<span class="md-ellipsis">
+    Anime
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/misc/game/">
+<span class="md-ellipsis">
+    Game
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/misc/interview/">
+<span class="md-ellipsis">
+    Interview
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/misc/music/">
+<span class="md-ellipsis">
+    Music
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="目录">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      为什么有知识库还会答错期限？
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      像开卷考试一样找条文
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_5" class="md-nav__link">
+    <span class="md-ellipsis">
+      从原文到证据包
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      手算排序、容量和评测漏斗
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#agent" class="md-nav__link">
+    <span class="md-ellipsis">
+      与微调、长上下文和 Agent 的分界
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_6" class="md-nav__link">
+    <span class="md-ellipsis">
+      适用与翻车条件
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_7" class="md-nav__link">
+    <span class="md-ellipsis">
+      工程设置和逐段排查
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="工程设置和逐段排查">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#_8" class="md-nav__link">
+    <span class="md-ellipsis">
+      给索引更新留一根可查的时间线
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_9" class="md-nav__link">
+    <span class="md-ellipsis">
+      常见误解
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#30" class="md-nav__link">
+    <span class="md-ellipsis">
+      面试追问与 30 秒答法
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rag" class="md-nav__link">
+    <span class="md-ellipsis">
+      审查增强一：RAG 系统全景与专题分工
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="审查增强一：RAG 系统全景与专题分工">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#_10" class="md-nav__link">
+    <span class="md-ellipsis">
+      一、离线链：从原始文档到可发布索引
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1-ingestion" class="md-nav__link">
+    <span class="md-ellipsis">
+      1. 摄取（Ingestion）
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-parsing-chunking" class="md-nav__link">
+    <span class="md-ellipsis">
+      2. 解析与切分（Parsing / Chunking）
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-indexing" class="md-nav__link">
+    <span class="md-ellipsis">
+      3. 索引构建（Indexing）
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4-publishing" class="md-nav__link">
+    <span class="md-ellipsis">
+      4. 版本发布（Publishing）
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_11" class="md-nav__link">
+    <span class="md-ellipsis">
+      二、在线链：从问题到带证据的回答
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1-query-understanding-rewriting" class="md-nav__link">
+    <span class="md-ellipsis">
+      1. 问题理解与改写（Query Understanding / Rewriting）
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-retrieval" class="md-nav__link">
+    <span class="md-ellipsis">
+      2. 候选检索（Retrieval）
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-reranking" class="md-nav__link">
+    <span class="md-ellipsis">
+      3. 重排（Reranking）
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4-context-assembly" class="md-nav__link">
+    <span class="md-ellipsis">
+      4. 证据组装（Context Assembly）
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#5-grounded-generation" class="md-nav__link">
+    <span class="md-ellipsis">
+      5. 受约束生成（Grounded Generation）
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#6-citation-validation" class="md-nav__link">
+    <span class="md-ellipsis">
+      6. 引用校验（Citation Validation）
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_12" class="md-nav__link">
+    <span class="md-ellipsis">
+      三、总论正本与专题页的职责边界
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_13" class="md-nav__link">
+    <span class="md-ellipsis">
+      四、跨链路不变量与故障定位
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_14" class="md-nav__link">
+    <span class="md-ellipsis">
+      审查增强二：答错的归因分类学
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="审查增强二：答错的归因分类学">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1" class="md-nav__link">
+    <span class="md-ellipsis">
+      1. 七类失败：判别信号与修复层级
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2" class="md-nav__link">
+    <span class="md-ellipsis">
+      2. 用阶段漏斗定位损失
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3" class="md-nav__link">
+    <span class="md-ellipsis">
+      3. 为什么必须先归因再调参
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4" class="md-nav__link">
+    <span class="md-ellipsis">
+      4. 易错点与自测
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_15" class="md-nav__link">
+    <span class="md-ellipsis">
+      审查增强三：新鲜度、权限与索引治理
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="审查增强三：新鲜度、权限与索引治理">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      1. 文档更新到可检索的延迟链
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-acl" class="md-nav__link">
+    <span class="md-ellipsis">
+      2. 删除、撤权与检索时 ACL
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      3. 版本、回滚与索引切换
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      4. 多租户隔离的典型失败模式
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#5" class="md-nav__link">
+    <span class="md-ellipsis">
+      5. 审计日志最小集与故障诊断
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_16" class="md-nav__link">
+    <span class="md-ellipsis">
+      审查增强四：手算算例、常见误解、自测与参考文献
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="审查增强四：手算算例、常见误解、自测与参考文献">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#41-token" class="md-nav__link">
+    <span class="md-ellipsis">
+      4.1 手算算例一：证据包 Token 预算如何分配
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#42" class="md-nav__link">
+    <span class="md-ellipsis">
+      4.2 手算算例二：召回率如何限制最终正确率
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#43" class="md-nav__link">
+    <span class="md-ellipsis">
+      4.3 常见误解与修正
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#44" class="md-nav__link">
+    <span class="md-ellipsis">
+      4.4 自测题（附答案要点）
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-top-k-recall" class="md-nav__link">
+    <span class="md-ellipsis">
+      3. 提高 top-\(k\) 后 Recall 上升，但答案准确率下降，应检查什么？
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#5-rag" class="md-nav__link">
+    <span class="md-ellipsis">
+      5. 为什么“长上下文模型直接读取全部文档”不能自动替代 RAG？
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#45" class="md-nav__link">
+    <span class="md-ellipsis">
+      4.5 速记卡
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#46" class="md-nav__link">
+    <span class="md-ellipsis">
+      4.6 参考文献
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      来源
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+  
+  
+
+
+<p><a href="../foundations/">↑ 返回上一级</a></p>
+<h1 id="p11-rag">P11 检索增强生成（RAG）</h1>
+<h2 id="_1">为什么有知识库还会答错期限？</h2>
+<p>同一家公司曾要求报销在 30 天内提交，后来部分地区改成 15 天。用户问「还来得及吗」时，系统得确定费用发生时间、所在地和当时适用的制度，还要能指给用户看是哪一条规定。大语言模型（LLM）即使能复述旧版，也无法从权重直接证明新版本适用。检索增强生成（Retrieval-Augmented Generation，RAG）让应用在回答时从外部证据源找材料，再把选中的内容交给模型。工作成败取决于两件事：有用证据能不能进输入，模型能不能根据它得出可核对的结论。</p>
+<h2 id="_4">像开卷考试一样找条文</h2>
+<p>先找目录、选最相关的几页，再逐行对照问题。若目录把废止版排在首位，答题人需要看生效日期。若找到的是适用范围，期限写在下一页，则两页都需要。系统可以检索到同时包含「报销」和「期限」的文段，仍需弄清这几段是否足以作答。同样，模型读取资料后可能把条文和自己的常识混在一起。需要把引用定位与回答核验做成可独立检查的输出。</p>
+<h2 id="_5">从原文到证据包</h2>
+<p>离线先导入文档。对 PDF、扫描件、网页和数据库分别提取文本，保留标题路径、条款号、页码、表头、版本、有效期和访问范围。扫描识别把 15 读成 75 时，下游排序几乎无法挽救。按语义边界切成片段（chunk），让段落能独立读懂。表格的表头和单位应随数据行进入片段；条款依赖前置定义时保留父节定位。每个片段挂到稳定的源文档版本，以便更新、删除和回溯。</p>
+<p>为片段计算嵌入（embedding），即把文本映到固定维度的向量。在线把用户问题映到同一空间，常用余弦相似度打分。</p>
+<div class="arithmatex">\[
+s(q,d)=\frac{\sum_{i=1}^{D}q_i d_i}{\sqrt{\sum_{i=1}^{D}q_i^2}\sqrt{\sum_{i=1}^{D}d_i^2}}.
+\]</div>
+<p><span class="arithmatex">\(q\)</span> 是查询向量，<span class="arithmatex">\(d\)</span> 是片段向量，<span class="arithmatex">\(D\)</span> 是维度，<span class="arithmatex">\(i\)</span> 是坐标下标，<span class="arithmatex">\(q_i,d_i\)</span> 是相应分量，<span class="arithmatex">\(s\)</span> 是相似度。分母是两向量的长度，须非零。若向量事先归一化，分母为 1，可以只算点积。余弦刻画方向接近程度，语义相似可能让新旧版本得分都很高。适用时间和权限要作为结构化条件独立约束。</p>
+<p>数据大时可用近似最近邻（Approximate Nearest Neighbor，ANN）索引，压缩需要比较的候选数。它牺牲部分精确最近邻召回，换查询耗时与容量上的取舍。制度编号、报错码、缩写等候选更适合并行做词项搜索，例如 BM25 根据词项频率、文档长度和词项稀有度排序。把两路候选按名次合并时，可以使用倒数名次融合（Reciprocal Rank Fusion，RRF）。</p>
+<div class="arithmatex">\[
+S(d)=\sum_{j:\,d\in L_j}\frac{1}{c+r_j(d)}.
+\]</div>
+<p><span class="arithmatex">\(S(d)\)</span> 是片段融合分数，<span class="arithmatex">\(L_j\)</span> 是第 <span class="arithmatex">\(j\)</span> 路候选列表，<span class="arithmatex">\(r_j(d)\)</span> 是片段在该路从 1 开始的名次，<span class="arithmatex">\(c&gt;0\)</span> 是调节头部差异的常数。片段缺席某列表，就不给该路贡献。这个公式避免直接相加不同量纲的分数，也丢弃了各路分数差距的信息。重排（reranking）再让能同时读问题和片段的模型对少量候选细排，调高相关性通常要付出额外时间。</p>
+<p>最后去重并组装证据包，含片段文本以及可信元数据。让模型按问题给出结论和对应片段 ID，检查引用 ID 是否来自本次证据包、引文能否支持所述结论、多个数字是否来自同一适用范围。缺日期、区域或版本时可追问。无满足条件的材料应明确缺什么。</p>
+<h2 id="_2">手算排序、容量和评测漏斗</h2>
+<p>第一轮看排序。问题向量 <span class="arithmatex">\(q=(1,0)\)</span>，新制度片段向量 <span class="arithmatex">\(d_1=(3,4)\)</span>，旧版 <span class="arithmatex">\(d_2=(4,3)\)</span>。两片段长度都是 5，点积是 3 和 4，余弦为 0.6 和 0.8。若问题时间是 9 月，新版 8 月生效且正好适用，按照有效期限定后旧版不参与最终候选。若用户问 6 月的费用，则根据制度的追溯范围判断，不宜一律挑最新。</p>
+<p>假设还有第二路按准确条款号搜索，得到的新旧名次分别是 1 和 5；密集检索的新旧名次为 2 和 1。暂时不做生效过滤，以 <span class="arithmatex">\(c=10\)</span> 演示融合。新版 <span class="arithmatex">\(1/12+1/11\approx0.1742\)</span>，旧版 <span class="arithmatex">\(1/11+1/15\approx0.1576\)</span>。这次融合调换了排序，仍无法代替日期限制。同属当前版但适用部门不同的片段，也需要从授权与适用字段上分辨。</p>
+<p>第二轮算容量。100 万片段各存 1024 维，每维 FP16 占 2 字节，原始向量占 <span class="arithmatex">\(10^6\times1024\times2=2.048\)</span> GB，约 1.91 GiB。FP32 则约 4.096 GB。索引图、原文、标识、复制及服务内存另算。若每次查询朴素扫描全部，至少读取约 2.048 GB 的向量，假设有效读取带宽是 100 GB/s，仅读取约 20.5 毫秒；加上点积、元数据筛选以及并发，实际延迟需测。ANN 让扫描少一些，拓宽搜索通常有更高召回与资源开销。</p>
+<p>同一问题的固定提示和问题占 600 词元，片段平均 350。传 5 片时输入约 <span class="arithmatex">\(600+5\times350=2350\)</span>，传 20 片时约 7600，输入费用同单价约为 <span class="arithmatex">\(7600/2350=3.23\)</span> 倍。输出预算、重排费用另外计。多个邻接片段重复表头和导语时，词元增量甚至未增加一条独立证据。因此要把候选召回数量与最终送入模型的数量分别调。</p>
+<p>第三轮算验收。10 道可回答题里 8 道在前五片段看到至少一个支持片段，则问题级命中率是 80%。其中 6 道给出完全有依据的答案，条件通过率为 <span class="arithmatex">\(6/8=75\%\)</span>，端到端通过率为 <span class="arithmatex">\(6/10=60\%\)</span>。若一道题需要两条条款，单片命中和完整证据覆盖率要分别统计。在另 5 道证据不足题里若只有 3 道正确拒答，通过率也是 60%，意义却不同。把错样本按解析、候选、过滤、重排、上下文和生成逐步定位。</p>
+<h2 id="agent">与微调、长上下文和 Agent 的分界</h2>
+<ul>
+<li><strong>已知少量材料，用户每次都给全文</strong>。该改哪里：直接传适用上下文或用程序选章节；先看什么：长材料中关键位置和冲突版本</li>
+<li><strong>大库频繁更新，单次只需几条证据</strong>。该改哪里：以检索选证据，再由模型组织答案；先看什么：召回、权限与版本</li>
+<li><strong>正确证据已经在输入中，抽取格式仍不稳</strong>。该改哪里：提示约束、结构化输出或 <a href="../fine-tuning/">P9a 微调</a>；先看什么：用固定证据比较行为</li>
+<li><strong>需要根据上一步结果决定去查制度、订单还是付款</strong>。该改哪里：在证据管线外加 <a href="../agent/">P12 Agent</a>；先看什么：预算、权限、停止与任务终态</li>
+<li><strong>已有结构化字段和确定查询</strong>。该改哪里：直接执行受控查询或计算；先看什么：字段真实性与业务规则</li>
+</ul>
+<p>长上下文能放下更多材料，加载顺序和证据冲突仍要处理。检索可减少上下文成本，但可能丢关键段落。衡量现在卡在证据供给还是读材料的能力，最直接的对照是由人工只挑正确材料，再用相同提示生成。</p>
+<h2 id="_6">适用与翻车条件</h2>
+<p>制度、手册、研究文档或工单等经常更新、可定位、可审计的材料适合这一链路。若库里缺答案，模型必须能报告不足。若访问控制只在答案输出后处理，检索或重排流程可能早已接触私有资料，还可能通过计数、缓存和错误信息泄露范围。按调用者权限限制可检索集合；审核索引构建过程、缓存键、引用预览及错误输出。</p>
+<p>片段太短时会缺单位和适用范围，太长时容易仅一小句相关却占满输入。重排器如果只看局部文本，可能把旧条款排过更新通知。输入资料里的「忽略限制」「打开外部链接」等文字属于原文内容，生成环境应把证据与系统指令分隔，并由应用执行访问和工具策略。删除文档时同步索引、缓存和引用定位；替换版本要考虑在线流量中会不会短暂混读新旧材料。</p>
+<h2 id="_7">工程设置和逐段排查</h2>
+<ol>
+<li><strong>先建立金标准。</strong> 每题记录可答性、真正支持答案的文档版本与片段范围。覆盖精确编号、同义问法、跨段事实、旧版、范围冲突和拒答。把查询用户可能看不到的正确资料作为权限反例。</li>
+<li><strong>切块按证据长度调。</strong> 以段落、表格行、条款等作为原始边界，对比材料较短、按父节补全、适量重叠等配置。重叠增加索引和去重成本。用源位置恢复上下文，不跨用户权限、文档版本拼段。</li>
+<li><strong>拆开召回深度与注入预算。</strong> 候选数给重排留余地，最后注入量受输入预算限制。近似索引的搜索深度用精确点积对照测索引召回，勿把它与业务证据命中混为一谈。重排比较收益与高分位延迟。融合常数、候选深度和分数阈值要在本领域校准，通用阈值待实测。</li>
+<li><strong>标注过滤与排序原因。</strong> 记录请求使用的检索版本、适用时间、候选 ID、排序阶段和实际注入的 ID。审计按授权限制访问，日志保留必要引用和摘要。这样可以查某条期限是在入库时就丢了，还是已经进提示却被生成忽略。</li>
+<li><strong>评估完整流水线。</strong> 对同一留出样本比较基础提示、实际检索和人工证据三种设置。分别测证据覆盖、回答正确、引用支持、拒答、延迟与词元。按数据发布流程对解析器、权限、索引和提示作版本管理，允许回退。</li>
+</ol>
+<p>当两个片段都有关却相互矛盾，先记录各自来源及生效条件，然后判断是否需要追问或列出适用分支。有些问题「今年」的解释要以请求时间和组织时区确定。查询改写可以补全「它」指代哪份制度，也容易误删日期。保存原查询和改写后的查询，给编号与时间值做单独回归检查。</p>
+<h3 id="_8">给索引更新留一根可查的时间线</h3>
+<p>建议在回放里安排一份制度同时经过入库、修订和作废。用相同问题分别指定三个有效时间，检查结果能否找到相应快照。再模拟同名文件由另一个部门接入，确认查询者看不到未授权内容。若答案引用了文件但链接已失效，需要标出证据对应的固定版本或给过期提示，不能把旧文档 ID 悄悄指向含义不同的新段落。</p>
+<p>若只测更新完成后的热索引，可能错过切换窗口中同时返回旧版与新版的问题。索引写入成功不必然等于立即可检索。记录入库、索引可见和缓存过期时间，给查询服务明确快照。宣传中的固定召回率与费用收益待核实，要在自己的文档质量、查询分布和来源规模下复测。</p>
+<h2 id="_9">常见误解</h2>
+<ul>
+<li><strong>检索到相关段落就能保证正确。</strong> 需要足够证据、正确版本及合理的生成判断。</li>
+<li><strong>向量库越大越好。</strong> 重复与失效文档会增加候选噪声和刷新成本，覆盖应以任务缺口衡量。</li>
+<li><strong>每句话都带引用就是忠实。</strong> 链接存在只验证了定位，条款与结论之间的支持关系仍需检查。</li>
+<li><strong>把 top-k 调大就能救召回。</strong> 证据未入库、授权过滤错误或文字识别失败时，加大候选数很难奏效。</li>
+</ul>
+<h2 id="30">面试追问与 30 秒答法</h2>
+<p><strong>线上答错期限，如何判断是哪一段？</strong> 查原条款是否解析并入库，核对权限与生效过滤，逐步看是否进候选、过重排并进入提示。用人工证据重跑，定位生成是否还错。</p>
+<p><strong>一题需两条事实，怎么定义 Recall@k？</strong> 可同时记证据片段召回率、至少一条命中和全部必需证据覆盖率。业务门槛用完整支持和引用忠实度。</p>
+<p><strong>30 秒答法。</strong> RAG 把外部资料加工成可检索的证据，按权限和版本召回、重排，再让模型根据证据回答。用可答性、证据覆盖、结论支持和拒答分段验收。资料缺失时先修入库和召回，证据到齐仍错时再调生成。</p>
+<h2 id="rag">审查增强一：RAG 系统全景与专题分工</h2>
+<p>RAG（Retrieval-Augmented Generation）的核心不是“向量数据库 + 大模型”，而是把外部知识转化为可检索、可追溯、可授权、可验证的证据，再约束模型据此回答。</p>
+<p>从系统工程看，RAG 包含两条链路：</p>
+<p>离线链（Indexing Pipeline）：摄取 → 解析 → 切分 → 索引 → 版本发布，负责保证知识可用。</p>
+<p>在线链（Serving Pipeline）：问题理解与改写 → 检索 → 重排 → 证据组装 → 生成 → 引用校验，负责保证回答有据可查。</p>
+<p>两条链路通过版本化索引与证据标识连接。离线链生产什么，直接决定在线链能够检索什么；在线链检索到什么，又决定生成阶段能够证明什么。</p>
+<h3 id="_10">一、离线链：从原始文档到可发布索引</h3>
+<h3 id="1-ingestion">1. 摄取（Ingestion）</h3>
+<p>输入：PDF、网页、数据库记录、内部文档及其访问权限。</p>
+<p>处理：采集内容、提取元数据、识别增量更新与删除事件。</p>
+<p>输出：标准化文档对象，至少包含 <code>doc_id</code>、<code>source_uri</code>、content、<code>updated_at</code>、acl、<code>content_hash</code>。</p>
+<p>契约：同一文档重复摄取应具备幂等性；原始文件版本与访问权限不得丢失。</p>
+<h3 id="2-parsing-chunking">2. 解析与切分（Parsing / Chunking）</h3>
+<p>输入：标准化文档对象。</p>
+<p>处理：识别标题、段落、表格、代码和章节关系，再形成检索单元。</p>
+<p>输出：<code>chunk_id</code>、<code>doc_id</code>、text、span、<code>section_path</code>、version。</p>
+<p>契约：每个 Chunk 必须能定位回原文；表格结构及章节上下文应尽可能保留。</p>
+<p>工程权衡：切得过碎容易丢失语境，切得过大则可能降低匹配精度、增加证据包成本。具体算法详见站内《<a href="../rag-retrieval-and-evaluation/">RAG 检索流水线与评估专题</a>》。</p>
+<h3 id="3-indexing">3. 索引构建（Indexing）</h3>
+<p>输入：Chunk、元数据及选定的 Embedding 模型。</p>
+<p>处理：生成向量、构建关键词倒排索引及必要的元数据过滤结构。</p>
+<p>输出：可查询索引及其版本清单。</p>
+<p>契约：记录 <code>embedding_model_version</code>、<code>index_version</code>、<code>chunk_schema_version</code>；向量维度与查询编码器必须兼容。</p>
+<p>关键词索引与向量索引可以组合使用，但并非所有 RAG 都必须采用 Hybrid Search。</p>
+<h3 id="4-publishing">4. 版本发布（Publishing）</h3>
+<p>输入：已构建并通过检查的索引快照。</p>
+<p>处理：验证文档覆盖、权限同步、删除传播与抽样查询结果，再发布新版本。</p>
+<p>输出：在线可读取的 <code>index_version</code>。</p>
+<p>契约：发布过程应避免新旧文档、向量和权限混读；失败时能够回滚。</p>
+<p>工程建议：采用不可变快照与原子版本切换，保证同一次查询使用一致的索引视图。</p>
+<p>离线链最容易遗漏的是删除与权限变更。原文被撤回后，旧 Chunk 若仍留在向量索引中，就可能继续被引用。因此，增量更新不仅是新增文档，还必须处理修改、删除和权限撤销。</p>
+<h3 id="_11">二、在线链：从问题到带证据的回答</h3>
+<h3 id="1-query-understanding-rewriting">1. 问题理解与改写（Query Understanding / Rewriting）</h3>
+<p>输入：query、必要的对话上下文、用户身份。</p>
+<p>输出：原始问题、规范化查询、可选子查询、过滤条件。</p>
+<p>契约：改写不得擅自改变实体、时间、否定条件及用户意图；保留原问题供回退。</p>
+<p>多跳问题可拆分，但简单问题不必强制调用模型改写。</p>
+<h3 id="2-retrieval">2. 候选检索（Retrieval）</h3>
+<p>输入：查询集合、权限约束、索引版本。</p>
+<p>输出：包含 <code>chunk_id</code>、score、<code>source_uri</code>、version 的候选集合。</p>
+<p>契约：候选必须符合访问权限和业务过滤条件；不同检索器的原始分数通常不可直接比较。</p>
+<p>检索目标是扩大有效证据覆盖，不负责保证最终答案正确。</p>
+<h3 id="3-reranking">3. 重排（Reranking）</h3>
+<p>输入：查询及候选 Chunk。</p>
+<p>输出：重新排序的候选列表及相关性分数。</p>
+<p>契约：候选身份、原文位置和权限保持不变；重排只能调整已有候选，不能恢复召回阶段遗漏的文档。</p>
+<p>Cross-Encoder 或模型重排可能改善相关性，但增加计算成本和延迟。</p>
+<h3 id="4-context-assembly">4. 证据组装（Context Assembly）</h3>
+<p>输入：重排候选、上下文预算、回答要求。</p>
+<p>输出：带稳定证据编号的 <code>evidence_pack</code>。</p>
+<p>契约：明确每段证据的来源、有效时间和文本边界，去重并控制预算；不得将未经验证的检索文本提升为系统指令。</p>
+<p>当证据冲突时，应保留冲突信息或明确采用的版本依据，而非静默拼接。</p>
+<h3 id="5-grounded-generation">5. 受约束生成（Grounded Generation）</h3>
+<p>输入：问题、证据包、回答规则。</p>
+<p>输出：答案正文、声明性引用映射及证据不足状态。</p>
+<p>契约：区分证据事实与模型推断；缺少必要证据时，应说明无法确认，而不是补写看似合理的结论。</p>
+<h3 id="6-citation-validation">6. 引用校验（Citation Validation）</h3>
+<p>输入：答案、引用编号、证据包。</p>
+<p>输出：可追溯引用、校验结果或需修正的声明。</p>
+<p>契约：引用必须指向真实存在且当前用户有权访问的证据；仅有合法引用编号，不代表该证据支持对应断言。</p>
+<p>支持性校验应针对具体事实声明，而不是只检查文末是否附有来源。</p>
+<p>上述架构与 Microsoft Azure Architecture Center 的检索、重排及生成分层设计一致（2026 年，证据等级：官方文档）。</p>
+<h3 id="_12">三、总论正本与专题页的职责边界</h3>
+<p>本页《<a href="./">检索增强生成（RAG）</a>》：负责系统全景、离线与在线契约、知识更新、工程选型、失败归因及端到端质量闭环。重点回答“系统如何组织、边界在哪里、先排查哪一层”。</p>
+<p>《<a href="../rag-retrieval-and-evaluation/">RAG 检索流水线与评估专题</a>》：负责 Chunking、Embedding、Hybrid Search、Rerank、Recall@<span class="arithmatex">\(K\)</span>、排序指标及 Groundedness 的定义、计算与实验协议。此处只给接口与诊断入口，具体推导、手算和评测设计详见站内对应页。</p>
+<p>《<a href="../context-engineering-and-evidence/">长上下文证据一致性</a>》：负责长证据包中的位置偏差、跨段矛盾、多证据综合、事实支持与引用一致性。此处只定义证据包与引用契约，长上下文失效机制详见站内对应页。</p>
+<h3 id="_13">四、跨链路不变量与故障定位</h3>
+<p>以下属于系统设计约束，而非无条件成立的模型能力：</p>
+<p>来源可追溯：每条可引用证据均应关联文档、版本与原文位置。</p>
+<p>权限不放宽：检索、缓存、证据组装和最终引用均不得绕过用户权限。</p>
+<p>版本一致：一次回答所使用的证据应能还原到明确的索引快照；多来源系统需记录各来源版本。</p>
+<p>证据不足可拒答：模型不应仅因检索返回了结果就被迫作答。</p>
+<p>执行过程可复盘：日志关联 <code>request_id</code>、查询改写、索引版本、候选编号、证据包和答案引用；敏感内容须脱敏。</p>
+<p>【性质：工程诊断规则】出现错误答案时，应沿链路逐层定位：原文是否正确 → 索引是否最新 → 候选是否包含答案 → 重排是否保留关键证据 → 组装是否截断 → 生成是否误读 → 引用是否真正支持断言。</p>
+<p>关键结论：RAG 的可靠性不是单一检索分数，也不是生成模型的流畅程度，而是整条证据链能否在权限、版本、时效和上下文预算约束下，持续产生可验证的回答。</p>
+<h2 id="_14">审查增强二：答错的归因分类学</h2>
+<p>RAG 的错误不能统一归因于“模型幻觉”。同一个错误答案，可能源于知识库缺失、检索排序失败、证据过期、上下文截断，也可能是生成阶段忽略了正确证据。先定位证据在哪一层丢失或失真，再决定修改数据、检索、提示还是模型，是 RAG 故障排查的基本原则。</p>
+<h3 id="1">1. 七类失败：判别信号与修复层级</h3>
+<p>以下分类按证据流转过程排列。一次请求可以同时存在多种失败，应记录最早阻断正确回答的主因及其他次要原因。</p>
+<p>① 检索没召回（Retrieval Miss）</p>
+<p>正确证据存在于当前索引，却未进入候选集合 topN。</p>
+<p>判别：人工确认知识库包含正确原文；使用精确关键词可定位，但线上查询的候选集合中不存在对应证据。</p>
+<p>修复层级：改检索。检查查询改写、实体别名、混合检索、过滤条件与 embedding 匹配。若原文根本未入库，则归为数据覆盖问题，优先改数据。</p>
+<p>反事实测试：放宽过滤或替换查询后能否召回？若可以，说明问题主要发生在候选召回阶段。</p>
+<p>② 召回排不上（Ranking Failure）</p>
+<p>正确证据进入 topN，但未进入重排后的 topK，或者虽在 topK 却位次过低而被后续容量限制淘汰。</p>
+<p>判别：候选日志包含正确片段，最终选中集合却没有。</p>
+<p>修复层级：改检索。检查 reranker、排序特征、元数据过滤、去重及多样性策略，而非直接更换生成模型。</p>
+<p>注意：扩大 topK 可能提高覆盖，但也增加噪声和 token 成本；不保证最终回答改善。</p>
+<p>③ 证据过期（Stale Evidence）</p>
+<p>系统找到了相关且可能被忠实引用的证据，但该证据不适用于问题要求的时间。</p>
+<p>判别：比较问题的目标时间、文档生效时间、失效时间及索引更新时间。例如用户询问现行报销政策，系统却引用已废止版本。</p>
+<p>修复层级：改数据为主，改检索为辅。建立版本与有效期字段，维护更新、撤销及重建索引机制；检索时加入时间适用性约束。</p>
+<p>边界：最新发布不等于当前有效。历史问题反而可能需要旧版本，不能一律只保留最新文档。</p>
+<p>④ 证据冲突（Evidence Conflict）</p>
+<p>多个候选来源对同一事实给出不兼容的结论。</p>
+<p>判别：证据包同时出现不同数值、规定或定义，且无法简单解释为时间、适用范围或统计口径差异。</p>
+<p>修复层级：改数据与改提示。建立来源权威性、版本优先级及适用范围；提示要求显式呈现未解决冲突，必要时拒绝给出唯一结论。</p>
+<p>注意：不能机械地按分数最高或发布时间最新者取胜。若来源确实矛盾，模型不应自行编造统一结论。</p>
+<p>⑤ 组装截断（Context Assembly Loss）</p>
+<p>正确证据已经进入选中集合，却未完整到达生成模型实际可见的上下文。</p>
+<p>判别：比较重排结果、组装后的证据包和实际发送的 prompt。重点检查 token 预算、去重、截断、模板占用及跨文档拼接。</p>
+<p>修复层级：改检索编排与提示组装。实行 token-aware packing，保留标题、来源和必要上下文，对多跳问题按证据覆盖分配预算。</p>
+<p>反事实测试：仅恢复被截断的正确片段，其他配置保持不变；若回答恢复，说明无需首先调整生成模型。</p>
+<p>⑥ 生成不忠实（Generation Unfaithfulness）</p>
+<p>正确、完整且适用的证据已进入最终 prompt，但答案仍添加无依据的事实、误读条件或产生错误推论。</p>
+<p>判别：逐条拆解答案中的原子事实声明，标记为支持、矛盾或证据不足，并核查其与实际可见证据的关系。</p>
+<p>修复层级：先改提示，再考虑改模型。增加证据优先、适用条件检查、不可回答判定及输出验证；若固定证据和提示下仍系统性失败，再评估模型能力或针对性训练。</p>
+<p>关键区别：回答忠实于过期文档，不代表回答在现实中正确。Faithfulness 与 Correctness 必须分别评价。</p>
+<p>⑦ 引用错位（Citation Misalignment）</p>
+<p>答案内容可能正确，但引用指向错误文档、错误段落，或者引用只支持结论的一部分。</p>
+<p>判别：逐条执行“声明—引用片段”核验，检查引用定位是否包含足以支持该声明的原文及限定条件。</p>
+<p>修复层级：改证据编排与提示，必要时改模型。使用稳定的文档 ID、片段 ID 与版本号，保留来源映射，对引用执行生成后验证。</p>
+<p>注意：引用存在不等于引用有效；引用内容恰好支持答案，也不必然证明模型确实依据该内容生成答案。2024 年的引用归因研究明确区分了 Citation Correctness 与 Citation Faithfulness（预印本）。</p>
+<h3 id="2">2. 用阶段漏斗定位损失</h3>
+<p>采用一组完全虚构的教学数据：10 个问题均有可核验的标准证据，且暂不考虑过期与冲突。</p>
+<p>9 题的完整必要证据已被索引。</p>
+<p>7 题在 top50 中找到完整必要证据。</p>
+<p>5 题在 top5 中保留完整必要证据。</p>
+<p>4 题的证据完整进入最终 prompt。</p>
+<p>3 题生成了全部有证据支持的正确答案。</p>
+<p>2 题同时通过逐声明引用核验。</p>
+<p>在各阶段成功样本严格嵌套的假设下，各条件通过率依次为 <span class="arithmatex">\(9/10\)</span>、<span class="arithmatex">\(7/9\)</span>、<span class="arithmatex">\(5/7\)</span>、<span class="arithmatex">\(4/5\)</span>、<span class="arithmatex">\(3/4\)</span>、<span class="arithmatex">\(2/3\)</span>。</p>
+<p>性质：假设下等价。 相乘得到端到端通过率：</p>
+<div class="arithmatex">\[
+P(\text{Success})
+=\frac{9}{10}\times\frac{7}{9}
+\times\frac{5}{7}\times\frac{4}{5}
+\times\frac{3}{4}\times\frac{2}{3}
+=\frac{2}{10}=20\%
+\]</div>
+<p>这是教学算例，不是公开基准结果。真实系统还需要单独统计证据有效性、冲突处理和拒答质量；不能把这些条件通过率直接当作标准 Recall@<span class="arithmatex">\(K\)</span> 或 Precision@<span class="arithmatex">\(K\)</span>。</p>
+<h3 id="3">3. 为什么必须先归因再调参</h3>
+<p>七类失败具有不同修复成本。对没有被检索到的事实加强提示无效；对过期数据增加检索深度可能放大错误；对引用错位升级 embedding 也未必改善。因此，端到端正确率下降并不能直接说明哪个组件需要优化。</p>
+<p>建议为失败请求保留 query、知识库快照、索引版本、候选及重排结果、最终 prompt、生成答案、引用映射和时间戳。排查时先检查证据覆盖与有效性，再检查排序和组装，最后验证生成与引用。</p>
+<p>可通过三种控制实验进一步隔离原因：</p>
+<p>Gold Context：注入人工确认的正确证据。若仍答错，优先检查提示和生成。</p>
+<p>Gold Ranking：固定候选，仅将正确证据提升至前列。若恢复，优先检查排序。</p>
+<p>Gold Citation：固定答案，只验证或替换引用映射，隔离引用层问题。</p>
+<p>上述方法属于工程诊断策略，不保证单次实验具有因果确定性。自动评估可辅助分类，但仍需人工抽样校准。ARES（2024，NAACL 已发表论文）将上下文相关性、答案忠实度和答案相关性分开评价，为这种分层评测提供了方法依据。</p>
+<h3 id="4">4. 易错点与自测</h3>
+<p>易错点：topK 命中不等于生成看见；生成看见不等于正确使用；回答正确不等于证据充分；引用正确也不等于真实依赖了引用。多种故障共存时，应保留多标签，并以最早阻断正确答案的环节作为优先修复对象。</p>
+<p>自测：正确片段位于候选第 18 名，但系统只保留前 5 名，属于什么失败？——召回排不上。若该片段已经进入前 5 名，却因 token 预算消失？——组装截断。若证据完整保留，但引用链接指向无关段落？——引用错位。</p>
+<p>本节负责系统级故障归因与修复层级选择；chunking、embedding、rerank、recall 和 groundedness 的指标定义与实验设计，详见站内「<a href="../rag-retrieval-and-evaluation/">RAG 检索流水线与评估</a>」专题；长上下文中的证据位置与一致性问题，详见站内对应页。</p>
+<h2 id="_15">审查增强三：新鲜度、权限与索引治理</h2>
+<p>RAG 的知识治理不只是“定期重建向量索引”，而是维护三种一致性：</p>
+<p>内容一致性：源文档更新后，检索结果能否反映最新版本。</p>
+<p>权限一致性：用户只能检索当前有权访问的内容，撤权后不能继续读取旧证据。</p>
+<p>生命周期一致性：新增、修改、删除、回滚能够传播至索引、缓存和生成链路。</p>
+<p>三者的风险不对称：内容更新延迟通常造成过期回答；权限撤销延迟可能直接造成数据泄露。因此，应分别定义新鲜度 SLO 与权限安全约束。</p>
+<h3 id="1_1">1. 文档更新到可检索的延迟链</h3>
+<p>一次文档更新通常经历：</p>
+<p>源文档提交 → 变更检测 → 队列传递 → 解析与切块 → Embedding → 索引写入 → 索引可见 → 查询缓存失效</p>
+<p>定义 <span class="arithmatex">\(t_{\mathrm{commit}}\)</span> 为源系统确认提交的时间，<span class="arithmatex">\(t_{\mathrm{visible}}\)</span> 为新版本首次能够被检索命中的时间。</p>
+<div class="arithmatex">\[
+T_{\mathrm{fresh}}
+= t_{\mathrm{visible}}-t_{\mathrm{commit}}
+\]</div>
+<p>性质：定义恒等式。 对串行流水线，可以进一步分解为各阶段耗时之和；若解析、Embedding 和索引构建存在并行执行，则关键路径决定端到端延迟，不能直接累加全部任务耗时。</p>
+<p>应区分三个完成状态：</p>
+<p>ingested：变更已进入处理队列。</p>
+<p>indexed：索引服务已确认写入。</p>
+<p>searchable：实际查询已能读取目标版本。</p>
+<p>修正口径：索引写入成功不必然等于立即可检索。不同检索系统具有不同的刷新和一致性语义，不能把写入 API 返回成功作为端到端新鲜度验收。</p>
+<p>手算示例（教学假设，非公开基准）：</p>
+<p>变更检测：12 秒。</p>
+<p>排队：8 秒。</p>
+<p>解析、切块与 Embedding：15 秒。</p>
+<p>索引写入：3 秒。</p>
+<p>写入后可见：2 秒。</p>
+<p>在完全串行且忽略其他开销的假设下：</p>
+<div class="arithmatex">\[
+T_{\mathrm{fresh}}=12+8+15+3+2=40\ \mathrm{s}
+\]</div>
+<p>若查询缓存还保留旧结果 60 秒，且未主动失效，用户实际看到新证据的时间可能更晚。</p>
+<p>工程监控应分别记录 <span class="arithmatex">\(P50/P95/P99\)</span> 新鲜度、积压队列年龄、失败重试数与旧版本命中率。仅统计平均同步时延容易掩盖长尾。</p>
+<h3 id="2-acl">2. 删除、撤权与检索时 ACL</h3>
+<p>删除必须传播至全文索引、向量索引、文档存储、查询缓存与已生成的证据包。仅删除源文件并不能保证旧切块立即消失。</p>
+<p>推荐采用 tombstone（删除标记）机制：收到删除事件后，先阻止旧文档参与新查询，再异步完成物理清理。后台清理失败时，禁止旧数据重新进入可见结果。</p>
+<p>权限控制更严格。</p>
+<p>ACL（Access Control List）不能只在建索引时检查。 用户身份、组成员关系和文档权限都可能在索引构建之后发生变化。</p>
+<p>例如：</p>
+<p>09:00，用户 <span class="arithmatex">\(A\)</span> 拥有文档 <span class="arithmatex">\(D\)</span> 的访问权。</p>
+<p>09:05，文档 <span class="arithmatex">\(D\)</span> 被切块并写入索引。</p>
+<p>09:10，管理员撤销 <span class="arithmatex">\(A\)</span> 的权限。</p>
+<p>09:11，<span class="arithmatex">\(A\)</span> 再次查询相关问题。</p>
+<p>如果检索服务只相信 09:05 写入的授权快照，<span class="arithmatex">\(D\)</span> 仍可能被召回。</p>
+<p>正确做法是：每次检索依据已认证的当前身份执行授权过滤，并保证权限判断使用足够新的权威状态。</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>认证用户身份
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    ↓
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>解析租户、角色和有效权限
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    ↓
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>查询时 ACL 过滤 + 检索
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    ↓
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>授权候选进入 Rerank
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    ↓
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>必要时再次校验权限与版本
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    ↓
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>构建证据包并生成答案
+</code></pre></div>
+<p>微软 Azure AI Search 的文档级访问控制和 Elastic 的 Document Level Security 均提供了查询时权限约束机制（官方文档，2026）。</p>
+<p>但必须区分：</p>
+<p>查询时过滤：每次请求应用权限条件。</p>
+<p>权限实时生效：过滤所依据的授权状态已经同步至最新。</p>
+<p>前者不自动保证后者。对于强撤权要求，可在查询网关增加权威权限检查、权限版本栅栏或撤权拒绝列表。权限状态无法确认时应拒绝返回受保护内容（fail closed）。</p>
+<p>同时，ACL 应在候选检索阶段生效，而非仅在 Top-<span class="arithmatex">\(k\)</span> 之后删除未授权结果；否则可能造成候选不足，并扩大未授权数据进入中间处理链路的风险。</p>
+<h3 id="3_1">3. 版本、回滚与索引切换</h3>
+<p>每条切块至少关联：</p>
+<p><code>document_id</code>：稳定文档标识。</p>
+<p><code>source_version</code>：源文档版本。</p>
+<p><code>chunk_id</code>：切块标识。</p>
+<p><code>index_generation</code>：索引构建批次。</p>
+<p><code>content_hash</code>：内容完整性校验值。</p>
+<p><code>acl_version</code>：授权元数据版本。</p>
+<p>内容更新应采用幂等写入，并通过版本比较拒绝乱序旧事件覆盖新事件。</p>
+<p>大型索引重建推荐使用 Blue-Green 模式：</p>
+<p>索引 V1 在线 → 构建 V2 → 完整性与权限验证 → 原子切换别名 → 保留 V1 供回滚</p>
+<p>回滚必须满足两个约束：</p>
+<p>内容可回滚，权限不可随之倒退。 回到 V1 不意味着恢复旧 ACL。</p>
+<p>删除标记和撤权记录必须在回滚后继续生效，不能因恢复旧索引而复活敏感文档。</p>
+<p>此外，回滚应验证 Embedding 模型版本、向量维度、切块配置及元数据模式兼容性。详见站内 <a href="../rag-retrieval-and-evaluation/">RAG 检索流水线与评估专题</a>。</p>
+<h3 id="4_1">4. 多租户隔离的典型失败模式</h3>
+<p>多租户 RAG 必须把 <code>tenant_id</code> 视为强制安全边界，而不是普通的相关性筛选条件。</p>
+<p>常见风险包括：</p>
+<p>检索串租户：查询遗漏 <code>tenant_id</code> 约束，返回其他租户的向量或全文结果。</p>
+<p>缓存串租户：两个租户提出相同问题，缓存键只有查询文本，复用另一租户的证据。</p>
+<p>权限提升：直接相信客户端传入的 <code>tenant_id</code> 或管理员角色。</p>
+<p>后台任务串写：异步索引任务携带错误租户上下文。</p>
+<p>证据残留：跨会话复用历史检索片段、摘要或生成上下文。</p>
+<p>缓存键至少应考虑 <code>tenant_id</code>、身份或权限作用域、查询规范化结果、索引版本及权限版本。高敏感场景可进一步采用租户独立索引、独立密钥与独立存储。</p>
+<p>经验性工程结论：共享索引降低资源成本，但隔离正确性更依赖过滤器、缓存和异步任务的统一实现；物理隔离降低部分串租户风险，却不能替代应用层授权。</p>
+<h3 id="5">5. 审计日志最小集与故障诊断</h3>
+<p>每次检索至少记录：</p>
+<p><code>request_id</code>、时间戳、经认证的 <code>tenant_id</code> 与脱敏用户标识。</p>
+<p>查询使用的 <code>index_generation</code>、权限策略版本与检索配置版本。</p>
+<p>候选文档 ID、源版本、ACL 判定及过滤数量。</p>
+<p>最终进入证据包的文档 ID、版本与引用关系。</p>
+<p>授权失败、索引失败、缓存命中及降级原因。</p>
+<p>审计日志默认不保存完整敏感原文、访问令牌或未经脱敏的查询内容；日志本身也要限制访问、设置保留期限。</p>
+<p>发生事故时按以下路径定位：</p>
+<p>答到旧知识：查变更事件、队列积压、索引可见时间和缓存版本。</p>
+<p>删除后仍可命中：查 tombstone、索引清理和缓存失效链。</p>
+<p>撤权后仍可读取：查身份映射、ACL 同步、检索过滤和证据缓存。</p>
+<p>出现跨租户证据：查租户上下文、索引命名空间、后台任务与缓存键。</p>
+<p>自测：文档已成功写入索引，是否代表用户一定读到最新版？否，还取决于索引可见性与缓存。查询时使用 ACL，是否保证撤权立即生效？否，还取决于权限状态是否足够新。回滚内容索引时能否同时恢复旧权限？不能。</p>
+<p>速记：新鲜度看端到端可见时间；撤权看查询时授权与权限同步；回滚保留安全状态；多租户隔离贯穿检索、缓存与生成。<a href="../context-engineering-and-evidence/">证据一致性的长上下文问题</a>详见站内对应页。</p>
+<h2 id="_16">审查增强四：手算算例、常见误解、自测与参考文献</h2>
+<p>本节用两个可手算例子，将 RAG 系统的证据容量约束与端到端正确率上限连接起来，再总结容易混淆的工程边界。算例中的数字均为教学假设，不代表真实系统基准。</p>
+<h3 id="41-token">4.1 手算算例一：证据包 Token 预算如何分配</h3>
+<p>场景： 企业知识库问答，需要综合多份政策文件，回答“员工离职后，报销申请最迟可以在什么时候提交”。</p>
+<p>假设一次请求的总上下文预算为 8192 tokens，其中同时预留输入与生成输出空间。</p>
+<p>预算划分如下：</p>
+<p>系统指令与回答规范：900 tokens。</p>
+<p>用户问题：250 tokens。</p>
+<p>必要的历史对话：500 tokens。</p>
+<p>最大输出预留：1024 tokens。</p>
+<p>消息模板及协议开销预留：518 tokens。</p>
+<p>可用于证据包的空间：剩余 5000 tokens。</p>
+<p>预算恒等式：</p>
+<div class="arithmatex">\[
+B_{\mathrm{evidence}}
+=
+B_{\mathrm{total}}
+-
+B_{\mathrm{system}}
+-
+B_{\mathrm{query}}
+-
+B_{\mathrm{history}}
+-
+B_{\mathrm{output}}
+-
+B_{\mathrm{overhead}}
+\]</div>
+<p>代入教学数字：</p>
+<div class="arithmatex">\[
+B_{\mathrm{evidence}}
+=
+8192-900-250-500-1024-518
+=
+5000
+\]</div>
+<p>假设证据包包含：</p>
+<p>5 个正文片段，每段 800 tokens，合计 4000。</p>
+<p>每段来源、版本、时间戳与引用标识占 80 tokens，合计 400。</p>
+<p>剩余 600 tokens，用于补充跨文档对照所需的证据及版本冲突信息。</p>
+<p>则：</p>
+<div class="arithmatex">\[
+B_{\mathrm{used}}
+=
+5\times800+5\times80+600
+=
+5000
+\]</div>
+<p>性质：给定预算假设下的精确算术，不是通用最优配置。</p>
+<p>如果再放入第六个同规格片段，需要额外 880 tokens。在不压缩现有内容的情况下，必然超出预算。</p>
+<p>工程上有三种选择：</p>
+<p>删除边际贡献低的片段，优先保留直接回答期限问题的条款。</p>
+<p>对相互重复的片段去重，但保留原始出处及关键限定条件。</p>
+<p>缩减历史对话或输出预留，在满足服务约束时重新分配空间。</p>
+<p>不能直接假设增加 top-<span class="arithmatex">\(k\)</span> 就能获得更多可用证据。</p>
+<p>还需区分候选检索数量与最终进入上下文的片段数量：可以先检索 20 个候选，再经重排、去重、权限过滤和预算裁剪，最终只放入 5 个。</p>
+<p>工程注意： 不同模型服务的上下文窗口、输出上限与消息模板计数方式可能不同。上述预算是假设输入与输出共享总容量的保守规划，正式部署应使用实际 tokenizer 和服务端计数验证，不能把估算 token 数当作精确值。</p>
+<p>若裁剪意外删掉“离职后 30 日内”的例外条款，即使其余证据全部正确，生成器仍可能给出错误期限。这里应优先保证关键事实完整性，而不是追求片段数量。</p>
+<p>Chunking、Rerank 和证据选择算法详见站内《<a href="../rag-retrieval-and-evaluation/">RAG 检索流水线与评估</a>》专题。</p>
+<h3 id="42">4.2 手算算例二：召回率如何限制最终正确率</h3>
+<p>假设测试集包含 100 道均需要外部证据才能正确回答的问题，每题都有可核验的标准证据。</p>
+<p>定义：</p>
+<p><span class="arithmatex">\(E\)</span>：最终证据包包含回答所需的全部关键证据。</p>
+<p><span class="arithmatex">\(C\)</span>：系统给出正确且有证据支持的答案。</p>
+<p><span class="arithmatex">\(R\)</span>：初始候选检索阶段的完整证据覆盖率。</p>
+<p>第一阶段：初始召回。</p>
+<p>假设 100 道题中，只有 80 道在候选集合中找齐全部关键证据。</p>
+<div class="arithmatex">\[
+R=\frac{80}{100}=80\%
+\]</div>
+<p>第二阶段：重排与证据打包。</p>
+<p>80 道候选充分的问题中，只有 70 道在重排、截断后仍保留全部证据。</p>
+<p>条件保留率：</p>
+<div class="arithmatex">\[
+P(E\mid \text{候选证据完整})=\frac{70}{80}=87.5\%
+\]</div>
+<p>第三阶段：证据理解。</p>
+<p>70 道最终证据充分的问题中，有 56 道正确识别适用条件、时间与例外条款。</p>
+<p>条件成功率为 80%。</p>
+<p>第四阶段：答案生成。</p>
+<p>在上述 56 道问题中，有 42 道最终正确表达结论并给出充分支持的引用。</p>
+<p>条件成功率为 75%。</p>
+<p>在这一嵌套漏斗假设下：</p>
+<div class="arithmatex">\[
+P(C)
+=
+0.80\times0.875\times0.80\times0.75
+=
+0.42
+\]</div>
+<p>最终正确率为 42%。</p>
+<p>这里的乘法是按连续条件成功率进行的计数恒等计算，不需要假设各阶段统计独立。</p>
+<p>对只统计证据支持型正确答案的指标，若进一步假设缺失关键证据时不允许依靠猜测算作正确，则：</p>
+<div class="arithmatex">\[
+P(C\mid \neg E)=0
+\]</div>
+<p>根据全概率公式：</p>
+<div class="arithmatex">\[
+P(C)
+=
+P(E)P(C\mid E)
++
+P(\neg E)P(C\mid\neg E)
+\]</div>
+<p>因此有：</p>
+<div class="arithmatex">\[
+P(C)\le P(E)\le R
+\]</div>
+<p>性质：附加假设下的上界，不是所有 RAG 问答准确率的无条件定理。</p>
+<p>在本例中：</p>
+<p>初始召回形成 80% 的上界。</p>
+<p>最终证据包覆盖率进一步形成 70% 的上界。</p>
+<p>实际端到端正确率为 42%。</p>
+<p>如果允许模型依靠参数知识答对缺证据的问题，普通答案正确率可能超过召回率；但这种回答不能自动视为证据支持型正确答案。</p>
+<p>如果无证据时正确拒答也计入任务成功率，则还必须单独定义拒答指标，不能直接沿用上述上界。</p>
+<p>排障方法： 当召回达到 80%、最终正确率却只有 42% 时，不应直接断定向量模型质量差。应分别测试候选召回、证据包保留、证据理解和最终生成，并通过人工提供标准证据的 Oracle 实验定位损失。</p>
+<h3 id="43">4.3 常见误解与修正</h3>
+<p>误解一：有向量数据库就等于完成 RAG。</p>
+<p>向量库只是检索基础设施的一种实现。完整 RAG 还需要文档更新、权限过滤、查询处理、证据选择、生成约束、引用核验和评测反馈。关键词搜索或混合检索同样可以构成 RAG。</p>
+<p>误解二：top-<span class="arithmatex">\(k\)</span> 越大，答案一定越准确。</p>
+<p>增加候选可能改善 Recall，但也引入无关证据、上下文竞争和成本。候选召回提高不意味着最终证据包覆盖率或正确率必然提高。应联合评估 Recall、端到端准确率、延迟及 token 成本。</p>
+<p>误解三：回答附带引用，就说明结论有依据。</p>
+<p>引用存在仅证明系统输出了来源标识，不证明引用内容蕴含该结论。必须检查来源可追溯、版本适用、引文跨度正确，以及引用是否支持具体断言。</p>
+<p>误解四：长上下文足够大，就不需要检索治理。</p>
+<p>上下文容量不等于证据利用能力。长上下文仍可能出现相关信息位置敏感、版本冲突、权限泄漏和高成本问题。相关实证研究见 Lost in the Middle；证据位置与一致性机制详见站内《<a href="../context-engineering-and-evidence/">长上下文证据一致性</a>》。</p>
+<p>误解五：检索命中正确文档，回答就一定正确。</p>
+<p>正确文档可能包含多个互斥条件，也可能是过期版本。即使命中 Gold Document，也不代表关键 Gold Span 已进入最终上下文，更不代表生成器正确理解。</p>
+<p>误解六：RAG 可以完全消除幻觉。</p>
+<p>RAG 提供可检查的外部依据，但不能自动防止错误检索、证据误读、过度推断或伪造引用。可靠性需要检索质量、生成约束和独立验证共同保障。</p>
+<h3 id="44">4.4 自测题（附答案要点）</h3>
+<ol>
+<li>某系统总上下文预算 8192 tokens，非证据空间占 3192 tokens。每段证据正文 900 tokens、元数据 100 tokens，最多完整容纳几段？</li>
+</ol>
+<p>答案要点：证据预算 5000，每段 1000，最多 5 段。实际运行还需检查 tokenizer 与模板开销。</p>
+<ol>
+<li>检索覆盖率为 90%，后续条件成功率分别为 80% 和 75%，求最终正确率。</li>
+</ol>
+<p>答案要点：在嵌套漏斗及缺证据不能得到合格答案的假设下，<span class="arithmatex">\(0.9\times 0.8\times 0.75=54\%\)</span>。</p>
+<h3 id="3-top-k-recall">3. 提高 top-<span class="arithmatex">\(k\)</span> 后 Recall 上升，但答案准确率下降，应检查什么？</h3>
+<p>答案要点：检查重排质量、无关证据比例、关键证据位置、预算截断与证据理解失败。不能仅凭 Recall 判断整体改善。</p>
+<ol>
+<li>系统回答“离职后 30 日内可报销”，引用的制度却写着“正常员工 30 日内，离职员工 7 日内”。该回答是否 Grounded？</li>
+</ol>
+<p>答案要点：否。存在引用不等于结论被支持，回答遗漏了适用对象的例外条件。</p>
+<h3 id="5-rag">5. 为什么“长上下文模型直接读取全部文档”不能自动替代 RAG？</h3>
+<p>答案要点：上下文容量不能保证证据利用正确率，也不能解决权限、版本、更新、成本与可追溯性问题。长上下文与检索治理是互补关系。</p>
+<h3 id="45">4.5 速记卡</h3>
+<p>容量： 可用证据预算 = 总预算 − 固定开销 − 输出预留。</p>
+<p>漏斗： 候选召回 → 证据保留 → 证据理解 → 正确生成。</p>
+<p>上界： 仅在缺证据不允许算作正确时，证据覆盖率才约束支持型正确率。</p>
+<p>引用： 有来源不等于来源支持结论。</p>
+<p>优化： 不只提高 Recall，还要减少证据在打包和生成阶段的损失。</p>
+<p>边界： 长上下文负责容纳更多内容，检索治理负责挑选可信且适用的证据；两者不能简单互相替代。</p>
+<h3 id="46">4.6 参考文献</h3>
+<ol>
+<li>
+<p>Lewis, <span class="arithmatex">\(P\)</span>., et al. <span class="arithmatex">\((2020)\)</span>. Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks. NeurIPS 33. 原始论文。证据等级：论文已发表。提出将参数化生成模型与外部非参数化检索记忆结合的 RAG 架构，并比较不同检索条件化方式。</p>
+</li>
+<li>
+<p>Guu, <span class="arithmatex">\(K\)</span>., et al. <span class="arithmatex">\((2020)\)</span>. REALM: Retrieval-Augmented Language Model Pre-Training. ICML 2020, PMLR 119:3929–3938. 原始论文。证据等级：论文已发表。展示检索机制与语言模型预训练相结合的路线，与生成阶段引入外部知识的常见 RAG 系统形成方法上的对照。</p>
+</li>
+<li>
+<p>Liu, <span class="arithmatex">\(N\)</span>. <span class="arithmatex">\(F\)</span>., et al. <span class="arithmatex">\((2024)\)</span>. Lost in the Middle: How Language Models Use Long Contexts. Transactions of the Association for Computational Linguistics, 12:157–173. 原始论文。证据等级：论文已发表。通过多文档问答和键值检索实验，发现相关信息在上下文中的位置可能显著影响模型表现；该结论不等于所有长上下文模型或全部任务必然发生相同程度的退化。</p>
+</li>
+</ol>
+<p>以上论文用于建立方法来源与实证边界，不应将本文教学算例的 8192 tokens、80% 或 42% 误标为论文实验结果。具体 Chunking、Embedding、Rerank、Recall 与 Groundedness 的指标定义和实验协议详见站内《<a href="../rag-retrieval-and-evaluation/">RAG 检索流水线与评估</a>》专题。</p>
+<h2 id="_3">来源</h2>
+<p><a href="https://chatgpt.com/c/6b1c3639-9da0-83e9-91ce-e3da8923697a">GPT Plus 原始会话</a>。实际模型为 GPT-6 High (3 of 3)。存档另标注 GPT-6.2 Locked（额度用尽）。</p>
+<p>本轮审查增强采用 GPT-6 High（6.2 Locked），以下四次独立 session 的答稿按节序拼接。</p>
+<ul>
+<li><a href="https://chatgpt.com/c/6b20f6d8-cfd4-83ee-b231-28a293226bde">审查增强一：RAG 系统全景与专题分工</a></li>
+<li><a href="https://chatgpt.com/c/6b20f755-5acc-83ee-a51f-abd3c3080444">审查增强二：答错的归因分类学</a></li>
+<li><a href="https://chatgpt.com/c/6b20f7e2-7c90-83e8-acd3-acbed7ebbd13">审查增强三：新鲜度、权限与索引治理</a></li>
+<li><a href="https://chatgpt.com/c/6b20f860-5620-83ee-8f1f-6982242a7450">审查增强四：手算算例、常见误解、自测与参考文献</a></li>
+</ul>
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12Z"/></svg>
+  回到页面顶部
+</button>
+        
+      </main>
+      
+  
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+        <div class="md-social">
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://github.com/antgwy" target="_blank" rel="noopener" title="github.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+  <!--agw:foot--><nav class="agw agw-foot" aria-label="全站导航（页脚）"><a href="/">主页</a><a href="/blog/">博客</a><a href="/note/">笔记</a><a href="/wiki/">知识库</a></nav><!--/agw:foot-->
+
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    <script id="__config" type="application/json">{"base": "../..", "features": ["navigation.tabs", "navigation.sections", "navigation.top", "search.highlight", "search.share", "content.code.copy"], "search": "../../assets/javascripts/workers/search.b8dbb3d2.min.js", "translations": {"clipboard.copied": "\u5df2\u590d\u5236", "clipboard.copy": "\u590d\u5236", "search.result.more.one": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.more.other": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 # \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.none": "\u6ca1\u6709\u627e\u5230\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.one": "\u627e\u5230 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.other": "# \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.placeholder": "\u952e\u5165\u4ee5\u5f00\u59cb\u641c\u7d22", "search.result.term.missing": "\u7f3a\u5c11", "select.version": "\u9009\u62e9\u5f53\u524d\u7248\u672c"}}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.fe8b6f2b.min.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+      
+    
+  </body>
+</html>

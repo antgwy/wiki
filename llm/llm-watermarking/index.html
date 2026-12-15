@@ -1,0 +1,3223 @@
+
+<!doctype html>
+<html lang="zh" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="理解生成时的统计嵌入、检测假设和误报边界。">
+      
+      
+        <meta name="author" content="antgwy">
+      
+      
+        <link rel="canonical" href="https://antgwy.top/wiki/llm/llm-watermarking/">
+      
+      
+        <link rel="prev" href="../rlm/">
+      
+      
+        <link rel="next" href="../test-time-compute-and-verification/">
+      
+      
+      <link rel="icon" href="../../img/favicon.ico">
+      <meta name="generator" content="mkdocs-1.6.0, mkdocs-material-9.5.30">
+    
+    
+  
+    
+      
+        <title>LLM 水印 - wtyang's wiki</title>
+      
+    
+  
+
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.3cba04c6.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.06af60db.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Ubuntu:300,300i,400,400i,700,700i%7CUbuntu+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Ubuntu";--md-code-font:"Ubuntu Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="/agw/nav.css?v=20261204c">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+    
+  
+  
+  <meta property="og:title" content="LLM 水印 - wtyang's wiki">
+  <meta property="og:description" content="理解生成时的统计嵌入、检测假设和误报边界。">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://antgwy.top/wiki/llm/llm-watermarking/">
+  
+
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#llm" class="md-skip">
+          跳转至
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+  <!--agw:top--><nav class="agw" aria-label="全站导航"><a class="agw-brand" href="/">antgwy.top</a><a href="/">主页</a><a href="/blog/">博客</a><a href="/note/">笔记</a><a href="/wiki/" aria-current="true">知识库</a></nav>
+  
+    <!--agw:up--><nav class="agw-up" aria-label="返回上一级"><a href="/wiki/">← 知识库首页</a></nav><!--/agw:up-->
+  
+  <!--/agw:top-->
+  
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="页眉">
+    <a href="../.." title="wtyang&#39;s wiki" class="md-header__button md-logo" aria-label="wtyang's wiki" data-md-component="logo"><img src="../../img/favicon.ico" alt="" width="24" height="24" style="width:24px;height:24px;max-width:2.4rem;max-height:2.4rem;object-fit:contain"></a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3V6m0 5h18v2H3v-2m0 5h18v2H3v-2Z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            wtyang's wiki
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              LLM 水印
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12 20 8.69Z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12c0-2.42-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12 20 8.69Z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var media,input,key,value,palette=__md_get("__palette");if(palette&&palette.color){"(prefers-color-scheme)"===palette.color.media&&(media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']"),palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent"));for([key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      <label class="md-header__button md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.516 6.516 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5Z"/></svg>
+      </label>
+      <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="搜索" placeholder="搜索" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.516 6.516 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5Z"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11h12Z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="查找">
+        
+          <a href="javascript:void(0)" class="md-search__icon md-icon" title="分享" aria-label="分享" data-clipboard data-clipboard-text="" data-md-component="search-share" tabindex="-1">
+            
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7 0-.24-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9a3 3 0 0 0-3 3 3 3 0 0 0 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.15c-.05.21-.08.43-.08.66 0 1.61 1.31 2.91 2.92 2.91 1.61 0 2.92-1.3 2.92-2.91A2.92 2.92 0 0 0 18 16.08Z"/></svg>
+          </a>
+        
+        <button type="reset" class="md-search__icon md-icon" title="清空当前内容" aria-label="清空当前内容" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12 19 6.41Z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            正在初始化搜索引擎
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/antgwy/wiki" title="前往仓库" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M439.55 236.05 244 40.45a28.87 28.87 0 0 0-40.81 0l-40.66 40.63 51.52 51.52c27.06-9.14 52.68 16.77 43.39 43.68l49.66 49.66c34.23-11.8 61.18 31 35.47 56.69-26.49 26.49-70.21-2.87-56-37.34L240.22 199v121.85c25.3 12.54 22.26 41.85 9.08 55a34.34 34.34 0 0 1-48.55 0c-17.57-17.6-11.07-46.91 11.25-56v-123c-20.8-8.51-24.6-30.74-18.64-45L142.57 101 8.45 235.14a28.86 28.86 0 0 0 0 40.81l195.61 195.6a28.86 28.86 0 0 0 40.8 0l194.69-194.69a28.86 28.86 0 0 0 0-40.81z"/></svg>
+  </div>
+  <div class="md-source__repository">
+    antgwy/wiki
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav aria-label="分类" class="md-tabs" data-md-component="tabs"><div class="md-grid"><ul class="md-tabs__list">
+<li class="md-tabs__item"><a class="md-tabs__link" href="/wiki/">Home</a></li>
+<li class="md-tabs__item"><a class="md-tabs__link" href="/wiki/cs-basics/">CS Basics</a></li>
+<li class="md-tabs__item"><a class="md-tabs__link" href="/wiki/cpp/">Coding Languages</a></li>
+<li class="md-tabs__item md-tabs__item--active"><a class="md-tabs__link" href="/wiki/llm/" aria-current="true">LLM</a></li>
+<li class="md-tabs__item"><a class="md-tabs__link" href="/wiki/ai-knowledge/">Investing</a></li>
+<li class="md-tabs__item"><a class="md-tabs__link" href="/wiki/options/">Options</a></li>
+<li class="md-tabs__item"><a class="md-tabs__link" href="/wiki/tools/mkdocs/">Tools</a></li>
+<li class="md-tabs__item"><a class="md-tabs__link" href="/wiki/misc/anime/">Misc</a></li>
+</ul></div></nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav aria-label="导航栏" class="md-nav md-nav--primary md-nav--lifted" data-md-level="0">
+<label class="md-nav__title" for="__drawer">
+<a aria-label="wtyang's wiki" class="md-nav__button md-logo" data-md-component="logo" href="/wiki/" title="wtyang's wiki"><img src="../../img/favicon.ico" alt="" width="24" height="24" style="width:24px;height:24px;max-width:2.4rem;max-height:2.4rem;object-fit:contain"></a>
+    wtyang's wiki
+  </label>
+<div class="md-nav__source">
+<a class="md-source" data-md-component="source" href="https://github.com/antgwy/wiki" title="前往仓库">
+<div class="md-source__icon md-icon">
+<svg viewbox="0 0 448 512" xmlns="http://www.w3.org/2000/svg"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M439.55 236.05 244 40.45a28.87 28.87 0 0 0-40.81 0l-40.66 40.63 51.52 51.52c27.06-9.14 52.68 16.77 43.39 43.68l49.66 49.66c34.23-11.8 61.18 31 35.47 56.69-26.49 26.49-70.21-2.87-56-37.34L240.22 199v121.85c25.3 12.54 22.26 41.85 9.08 55a34.34 34.34 0 0 1-48.55 0c-17.57-17.6-11.07-46.91 11.25-56v-123c-20.8-8.51-24.6-30.74-18.64-45L142.57 101 8.45 235.14a28.86 28.86 0 0 0 0 40.81l195.61 195.6a28.86 28.86 0 0 0 40.8 0l194.69-194.69a28.86 28.86 0 0 0 0-40.81z"></path></svg>
+</div>
+<div class="md-source__repository">
+    antgwy/wiki
+  </div>
+</a>
+</div>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/">
+<span class="md-ellipsis">
+    Home
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+<span class="md-ellipsis">
+    CS Basics
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_label" class="md-nav" data-md-level="1">
+<label class="md-nav__title" for="__nav_2">
+<span class="md-nav__icon md-icon"></span>
+            CS Basics
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2_2" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2_2" id="__nav_2_2_label" tabindex="0">
+<span class="md-ellipsis">
+    Operating System
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_2_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_2_2">
+<span class="md-nav__icon md-icon"></span>
+            Operating System
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/os/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/os/process-thread/">
+<span class="md-ellipsis">
+    进程与线程
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/os/virtual-memory/">
+<span class="md-ellipsis">
+    虚拟内存、分页与地址转换
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/os/concurrency/">
+<span class="md-ellipsis">
+    并发同步、条件等待与死锁
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/os/interview/">
+<span class="md-ellipsis">
+    面试题
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2_3" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2_3" id="__nav_2_3_label" tabindex="0">
+<span class="md-ellipsis">
+    Computer Network
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_3_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_2_3">
+<span class="md-nav__icon md-icon"></span>
+            Computer Network
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/network/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/network/basic/">
+<span class="md-ellipsis">
+    基础知识
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/network/tcp-reliability/">
+<span class="md-ellipsis">
+    TCP 可靠传输、窗口与拥塞控制
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/network/http-tls/">
+<span class="md-ellipsis">
+    HTTP 语义、缓存与 TLS 安全连接
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/network/interview/">
+<span class="md-ellipsis">
+    面试题
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2_4" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2_4" id="__nav_2_4_label" tabindex="0">
+<span class="md-ellipsis">
+    Machine Learning
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_4_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_2_4">
+<span class="md-nav__icon md-icon"></span>
+            Machine Learning
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/ML/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/ML/learning-framework/">
+<span class="md-ellipsis">
+    机器学习的问题、损失与优化
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/ML/generalization-evaluation/">
+<span class="md-ellipsis">
+    过拟合、数据切分与模型评估
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/ML/interview/">
+<span class="md-ellipsis">
+    面试题
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2_5" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2_5" id="__nav_2_5_label" tabindex="0">
+<span class="md-ellipsis">
+    Database &amp; Storage
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_5_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_2_5">
+<span class="md-nav__icon md-icon"></span>
+            Database &amp; Storage
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/sql-basics.html">
+<span class="md-ellipsis">
+    关系模型与 SQL 基础
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/index-btree.html">
+<span class="md-ellipsis">
+    索引与 B+ 树
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/transactions-mvcc.html">
+<span class="md-ellipsis">
+    事务、隔离级别与 MVCC
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/locks-concurrency.html">
+<span class="md-ellipsis">
+    锁与并发控制
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/wal-recovery.html">
+<span class="md-ellipsis">
+    WAL 与崩溃恢复
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/redis-cache.html">
+<span class="md-ellipsis">
+    Redis 与缓存一致性
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/interview.html">
+<span class="md-ellipsis">
+    数据库面试题速查
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2_6" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2_6" id="__nav_2_6_label" tabindex="0">
+<span class="md-ellipsis">
+    Data Structures &amp; Algorithms
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_6_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_2_6">
+<span class="md-nav__icon md-icon"></span>
+            Data Structures &amp; Algorithms
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/algorithms/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/algorithms/complexity-structures.html">
+<span class="md-ellipsis">
+    复杂度与基础结构（哈希表主干）
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/algorithms/trees-heaps.html">
+<span class="md-ellipsis">
+    树与堆
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/algorithms/sorting.html">
+<span class="md-ellipsis">
+    排序与选择
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/algorithms/dynamic-programming.html">
+<span class="md-ellipsis">
+    动态规划
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/algorithms/graphs-search.html">
+<span class="md-ellipsis">
+    图与搜索
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/algorithms/interview-patterns.html">
+<span class="md-ellipsis">
+    模式识别与高频题型（旗舰 · 速查）
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2_7" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2_7" id="__nav_2_7_label" tabindex="0">
+<span class="md-ellipsis">
+    System Design
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_7_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_2_7">
+<span class="md-nav__icon md-icon"></span>
+            System Design
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/system-design/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/system-design/cinema-booking/">
+<span class="md-ellipsis">
+    如何构建一个电影院购票系统（Optiver 一面）
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_3" type="checkbox"/>
+<label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+<span class="md-ellipsis">
+    Coding Languages
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_3_label" class="md-nav" data-md-level="1">
+<label class="md-nav__title" for="__nav_3">
+<span class="md-nav__icon md-icon"></span>
+            Coding Languages
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cpp/">
+<span class="md-ellipsis">
+    C++
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/java/">
+<span class="md-ellipsis">
+    Java
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input checked="" class="md-nav__toggle md-toggle" id="__nav_4" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+<span class="md-ellipsis">
+    LLM
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="true" aria-labelledby="__nav_4_label" class="md-nav" data-md-level="1">
+<label class="md-nav__title" for="__nav_4">
+<span class="md-nav__icon md-icon"></span>
+            LLM
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/ai-engineering-interview/">
+<span class="md-ellipsis">
+    AI 工程面试地图
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_4_3" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4_3" id="__nav_4_3_label" tabindex="">
+<span class="md-ellipsis">
+    Foundations
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_4_3_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_4_3">
+<span class="md-nav__icon md-icon"></span>
+            Foundations
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/foundations/">
+<span class="md-ellipsis">
+    索引
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/overview-and-taxonomy/">
+<span class="md-ellipsis">
+    概览与分类
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/tokenization-and-embeddings/">
+<span class="md-ellipsis">
+    分词与嵌入
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/attention/">
+<span class="md-ellipsis">
+    注意力机制
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/transformer-block/">
+<span class="md-ellipsis">
+    Transformer 模块
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/long-context-and-efficient-attention/">
+<span class="md-ellipsis">
+    长上下文与高效注意力
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/scaling-moe-and-model-families/">
+<span class="md-ellipsis">
+    缩放、MoE 与模型家族
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/positional-embeddings-rope/">
+<span class="md-ellipsis">
+    位置编码与 RoPE 深入
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/model-evaluation-benchmarks/">
+<span class="md-ellipsis">
+    语言模型评测与基准
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_4_4" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4_4" id="__nav_4_4_label" tabindex="">
+<span class="md-ellipsis">
+    Training &amp; Alignment
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_4_4_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_4_4">
+<span class="md-nav__icon md-icon"></span>
+            Training &amp; Alignment
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/training-and-alignment-algorithms/">
+<span class="md-ellipsis">
+    训练与对齐算法
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/fine-tuning/">
+<span class="md-ellipsis">
+    P9a 微调
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/data-curation-and-contamination/">
+<span class="md-ellipsis">
+    预训练数据治理与污染控制
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/pretraining-systems/">
+<span class="md-ellipsis">
+    LLM 预训练工程
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/rlhf-dpo-grpo/">
+<span class="md-ellipsis">
+    对齐方法：RLHF、DPO、GRPO
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/post-training-evaluation/">
+<span class="md-ellipsis">
+    后训练效果评估
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/on-policy-distillation/">
+<span class="md-ellipsis">
+    OPD 在策略知识蒸馏
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/opd-gkd/">
+<span class="md-ellipsis">
+    GKD
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/opd-minillm/">
+<span class="md-ellipsis">
+    MiniLLM
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/opd-distillm/">
+<span class="md-ellipsis">
+    DistiLLM
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/opd-opsd/">
+<span class="md-ellipsis">
+    OPSD
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/opd-sdpo/">
+<span class="md-ellipsis">
+    SDPO
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/opd-sdft/">
+<span class="md-ellipsis">
+    SDFT
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/opd-mopd/">
+<span class="md-ellipsis">
+    MOPD
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/opd-eopd/">
+<span class="md-ellipsis">
+    EOPD
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/opd-topk/">
+<span class="md-ellipsis">
+    Top-K OPD
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/opd-grpo-hybrid/">
+<span class="md-ellipsis">
+    OPD+GRPO / G-OPD
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/rl-infra/">
+<span class="md-ellipsis">
+    RL Infra 强化学习基础设施
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_4_5" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4_5" id="__nav_4_5_label" tabindex="">
+<span class="md-ellipsis">
+    Inference Systems
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_4_5_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_4_5">
+<span class="md-nav__icon md-icon"></span>
+            Inference Systems
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/decoding-and-sampling/">
+<span class="md-ellipsis">
+    解码与采样
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/kv-cache-and-prefill/">
+<span class="md-ellipsis">
+    KV 缓存与预填充
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/serving-batching-scheduling/">
+<span class="md-ellipsis">
+    LLM Serving、Batching 与 Scheduling
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/prefill-decode-disaggregation/">
+<span class="md-ellipsis">
+    Prefill/Decode 分离式架构
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/inference-observability-benchmarking/">
+<span class="md-ellipsis">
+    推理系统观测与性能基准
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/memory-budgeting-and-kv-eviction/">
+<span class="md-ellipsis">
+    推理显存预算与缓存管理
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/quantization/">
+<span class="md-ellipsis">
+    P7a 量化
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/prefix-caching/">
+<span class="md-ellipsis">
+    Prefix Caching 前缀缓存
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/decode-infra/">
+<span class="md-ellipsis">
+    Decode Infra 解码基础设施
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/speculative-decoding/">
+<span class="md-ellipsis">
+    推测解码
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/distributed-inference-parallelism/">
+<span class="md-ellipsis">
+    分布式推理并行
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/dspark/">
+<span class="md-ellipsis">
+    DSpark
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_4_6" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4_6" id="__nav_4_6_label" tabindex="">
+<span class="md-ellipsis">
+    Agents &amp; Applications
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_4_6_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_4_6">
+<span class="md-nav__icon md-icon"></span>
+            Agents &amp; Applications
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/rag/">
+<span class="md-ellipsis">
+    P11 检索增强生成
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/rag-retrieval-and-evaluation/">
+<span class="md-ellipsis">
+    RAG 检索流水线与评估
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/prompt-injection-and-tool-security/">
+<span class="md-ellipsis">
+    Prompt Injection 与工具安全
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/context-engineering-and-evidence/">
+<span class="md-ellipsis">
+    长上下文 Agent 的证据一致性
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/durable-workflows-and-recovery/">
+<span class="md-ellipsis">
+    持久化 Agent 工作流与恢复
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/agent-evaluation-protocols/">
+<span class="md-ellipsis">
+    Agent 评测协议与测试基准
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_4_6_7" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4_6_7" id="__nav_4_6_7_label" tabindex="0">
+<span class="md-ellipsis">
+    P12 智能体
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_4_6_7_label" class="md-nav" data-md-level="3">
+<label class="md-nav__title" for="__nav_4_6_7">
+<span class="md-nav__icon md-icon"></span>
+            P12 智能体
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/agent/">
+<span class="md-ellipsis">
+    索引
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/principles/">
+<span class="md-ellipsis">
+    决策闭环
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/minimal-loop/">
+<span class="md-ellipsis">
+    最小循环与增量演进
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/tool-schema/">
+<span class="md-ellipsis">
+    工具契约与函数调用
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/mcp-integration/">
+<span class="md-ellipsis">
+    接入 MCP 工具
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/tool-runtime/">
+<span class="md-ellipsis">
+    工具异常与恢复
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/state-planning/">
+<span class="md-ellipsis">
+    状态、记忆与规划
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/evaluation-safety/">
+<span class="md-ellipsis">
+    可观测性、评估与安全
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/multi-agent/">
+<span class="md-ellipsis">
+    多智能体与架构选择
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/mcp/">
+<span class="md-ellipsis">
+    P13 模型上下文协议
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/harness-infra/">
+<span class="md-ellipsis">
+    Harness Infra
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_4_6_10" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4_6_10" id="__nav_4_6_10_label" tabindex="0">
+<span class="md-ellipsis">
+    场景排障
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_4_6_10_label" class="md-nav" data-md-level="3">
+<label class="md-nav__title" for="__nav_4_6_10">
+<span class="md-nav__icon md-icon"></span>
+            场景排障
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/scenarios/">
+<span class="md-ellipsis">
+    索引
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/scenarios-output-control-and-limits/">
+<span class="md-ellipsis">
+    输出控制与限制
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/scenarios-reliability-state-and-training/">
+<span class="md-ellipsis">
+    可靠性、状态与训练
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input checked="" class="md-nav__toggle md-toggle" id="__nav_4_7" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4_7" id="__nav_4_7_label" tabindex="">
+<span class="md-ellipsis">
+    Advanced Topics
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="true" aria-labelledby="__nav_4_7_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_4_7">
+<span class="md-nav__icon md-icon"></span>
+            Advanced Topics
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/llm-systems-frontiers/">
+<span class="md-ellipsis">
+    LLM Systems &amp; Frontiers
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/rsi/">
+<span class="md-ellipsis">
+    RSI 递归自我改进
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/jev-system-one/">
+<span class="md-ellipsis">
+    Jev 与 System One
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/lrm/">
+<span class="md-ellipsis">
+    大型推理模型 LRM
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/rlm/">
+<span class="md-ellipsis">
+    递归语言模型 RLM
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active">
+<input class="md-nav__toggle md-toggle" id="__toc" type="checkbox"/>
+<label class="md-nav__link md-nav__link--active" for="__toc">
+<span class="md-ellipsis">
+    LLM 水印
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<a class="md-nav__link md-nav__link--active" href="/wiki/llm/llm-watermarking/">
+<span class="md-ellipsis">
+    LLM 水印
+  </span>
+</a>
+<nav aria-label="目录" class="md-nav md-nav--secondary">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#_1">
+<span class="md-ellipsis">
+      一、学习目标、问题与直觉
+    </span>
+</a>
+<nav aria-label="一、学习目标、问题与直觉" class="md-nav">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#11-llm">
+<span class="md-ellipsis">
+      1.1 为什么需要 LLM 水印
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#12">
+<span class="md-ellipsis">
+      1.2 三类技术的分工
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#13">
+<span class="md-ellipsis">
+      1.3 水印为什么具有生成端与检测端的对称结构
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#14">
+<span class="md-ellipsis">
+      1.4 为什么不能只靠文本风格判断
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#15">
+<span class="md-ellipsis">
+      1.5 水印能够证明什么，不能证明什么
+    </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#_2">
+<span class="md-ellipsis">
+      二、机制（一）：绿表嵌入与检测统计
+    </span>
+</a>
+<nav aria-label="二、机制（一）：绿表嵌入与检测统计" class="md-nav">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#21">
+<span class="md-ellipsis">
+      2.1 密钥与上下文决定动态绿表
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#22-soft-watermark-logit">
+<span class="md-ellipsis">
+      2.2 Soft Watermark：通过 logit 偏置改变概率
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#23-z-score">
+<span class="md-ellipsis">
+      2.3 检测：重建绿表并计算 Z-score
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#24">
+<span class="md-ellipsis">
+      2.4 独立性假设何时失效？
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#25-hard-watermark-soft-watermark">
+<span class="md-ellipsis">
+      2.5 Hard Watermark 与 Soft Watermark 的取舍
+    </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#synthid-text">
+<span class="md-ellipsis">
+      三、机制（二）：SynthID-Text 与分布保持路线
+    </span>
+</a>
+<nav aria-label="三、机制（二）：SynthID-Text 与分布保持路线" class="md-nav">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#31">
+<span class="md-ellipsis">
+      3.1 核心思想：改变抽样过程，而非模型参数
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#32-tournament-sampling">
+<span class="md-ellipsis">
+      3.2 Tournament Sampling：候选、评分与淘汰
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#33">
+<span class="md-ellipsis">
+      3.3 分布保持：为什么能偏向高分而不改变平均分布
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#34-g">
+<span class="md-ellipsis">
+      3.4 检测端：平均 g 值统计
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#35">
+<span class="md-ellipsis">
+      3.5 生产部署的证据与适用边界
+    </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#_3">
+<span class="md-ellipsis">
+      四、误报的数学与部署现实
+    </span>
+</a>
+<nav aria-label="四、误报的数学与部署现实" class="md-nav">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#41">
+<span class="md-ellipsis">
+      4.1 贝叶斯后验：低基准率如何放大误报
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#42-fpr-fpr">
+<span class="md-ellipsis">
+      4.2 实验室 FPR 不等于真实部署 FPR
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#43">
+<span class="md-ellipsis">
+      4.3 大规模筛查与多重检验
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#44">
+<span class="md-ellipsis">
+      4.4 阈值校准、复核与申诉
+    </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#_4">
+<span class="md-ellipsis">
+      五、鲁棒性、攻击与失效边界
+    </span>
+</a>
+<nav aria-label="五、鲁棒性、攻击与失效边界" class="md-nav">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#51">
+<span class="md-ellipsis">
+      5.1 编辑、改写、翻译与混写如何稀释信号
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#52">
+<span class="md-ellipsis">
+      5.2 短文本存在统计功效下限
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#53">
+<span class="md-ellipsis">
+      5.3 采样参数与水印强度相互制约
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#54">
+<span class="md-ellipsis">
+      5.4 密钥泄露、伪造与主动去水印
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#55">
+<span class="md-ellipsis">
+      5.5 阴性结果与生产环境中的正确解读
+    </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#_5">
+<span class="md-ellipsis">
+      六、手算算例、常见误解、自测与参考文献
+    </span>
+</a>
+<nav aria-label="六、手算算例、常见误解、自测与参考文献" class="md-nav">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#61-token">
+<span class="md-ellipsis">
+      6.1 手算算例一：四个 Token 的绿质量变化
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#62-100-token">
+<span class="md-ellipsis">
+      6.2 手算算例二：100 Token 的检测门槛
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#63">
+<span class="md-ellipsis">
+      6.3 为什么极低误报率不等于极高后验概率
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#64">
+<span class="md-ellipsis">
+      6.4 常见误解与纠正
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#65">
+<span class="md-ellipsis">
+      6.5 自测题与答案要点
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#66">
+<span class="md-ellipsis">
+      6.6 速记卡
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#67">
+<span class="md-ellipsis">
+      6.7 参考文献与证据等级
+    </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#_6">
+<span class="md-ellipsis">
+      来源
+    </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/test-time-compute-and-verification/">
+<span class="md-ellipsis">
+    测试时计算与验证器
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_4_8" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4_8" id="__nav_4_8_label" tabindex="">
+<span class="md-ellipsis">
+    Diffusion
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_4_8_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_4_8">
+<span class="md-nav__icon md-icon"></span>
+            Diffusion
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/generative-model-map/">
+<span class="md-ellipsis">
+    生成模型全景
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/probability-and-noise/">
+<span class="md-ellipsis">
+    概率分布与高斯噪声
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/forward-process-and-schedules/">
+<span class="md-ellipsis">
+    前向扩散与噪声调度
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/ddpm/">
+<span class="md-ellipsis">
+    DDPM：训练与反向采样
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/ddpm-from-scratch/">
+<span class="md-ellipsis">
+    从零实现最小 DDPM
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/elbo-and-training-objectives/">
+<span class="md-ellipsis">
+    ELBO 与扩散训练目标
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/prediction-parameterizations/">
+<span class="md-ellipsis">
+    ε、x₀、v 预测参数化
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/score-matching/">
+<span class="md-ellipsis">
+    Score Matching 与去噪分数匹配
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/sde-ode/">
+<span class="md-ellipsis">
+    SDE、Probability Flow ODE
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/samplers/">
+<span class="md-ellipsis">
+    DDPM、DDIM 与数值采样器
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/guidance-and-cfg/">
+<span class="md-ellipsis">
+    Classifier Guidance 与 CFG
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/vae-and-latent-space/">
+<span class="md-ellipsis">
+    VAE 与潜在空间
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/latent-diffusion-stack/">
+<span class="md-ellipsis">
+    LDM 与 Stable Diffusion 全栈
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/conditioning-and-cross-attention/">
+<span class="md-ellipsis">
+    条件编码与 Cross-Attention
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/dit/">
+<span class="md-ellipsis">
+    Diffusion Transformer
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/flow-matching/">
+<span class="md-ellipsis">
+    Flow Matching 与 Rectified Flow
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/consistency-and-distillation/">
+<span class="md-ellipsis">
+    Consistency 与扩散加速
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/training-recipes/">
+<span class="md-ellipsis">
+    扩散模型训练工程
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/parameter-efficient-finetuning/">
+<span class="md-ellipsis">
+    LoRA 与扩散模型微调
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/subject-personalization/">
+<span class="md-ellipsis">
+    DreamBooth、Textual Inversion 与主体一致性
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/controlnet-and-structural-conditioning/">
+<span class="md-ellipsis">
+    ControlNet 与结构条件控制
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/image-editing-and-inversion/">
+<span class="md-ellipsis">
+    图像编辑与反演
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/evaluation-and-benchmarks/">
+<span class="md-ellipsis">
+    生成图像评估与实验设计
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/pipeline-practice/">
+<span class="md-ellipsis">
+    从推理管线到完整实践
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/video-diffusion/">
+<span class="md-ellipsis">
+    视频扩散与时空一致性
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/audio-generation/">
+<span class="md-ellipsis">
+    音频扩散与条件生成
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/3d-and-multiview/">
+<span class="md-ellipsis">
+    3D 与多视角生成
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/diffusion-language-models/">
+<span class="md-ellipsis">
+    DLM：扩散语言模型
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/diffusion-and-autoregressive/">
+<span class="md-ellipsis">
+    Diffusion 与 AR 的联系及混合架构
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/safety-copyright-provenance/">
+<span class="md-ellipsis">
+    安全、版权、来源与生成内容治理
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+<span class="md-ellipsis">
+    Investing
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_label" class="md-nav" data-md-level="1">
+<label class="md-nav__title" for="__nav_5">
+<span class="md-nav__icon md-icon"></span>
+            Investing
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/">
+<span class="md-ellipsis">
+    概览
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5_2" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5_2" id="__nav_5_2_label" tabindex="0">
+<span class="md-ellipsis">
+    经典论文与理论
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_2_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_5_2">
+<span class="md-nav__icon md-icon"></span>
+            经典论文与理论
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/markowitz-capm.html">
+<span class="md-ellipsis">
+    均值方差配置与资产定价基线
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/prospect-ff3.html">
+<span class="md-ellipsis">
+    行为偏差和多因子解释
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5_3" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5_3" id="__nav_5_3_label" tabindex="0">
+<span class="md-ellipsis">
+    量化策略与回测
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_3_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_5_3">
+<span class="md-nav__icon md-icon"></span>
+            量化策略与回测
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/kaggle-momentum-review.html">
+<span class="md-ellipsis">
+    动量模型与安慰剂验收
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/quant-strategies-2020-2026.html">
+<span class="md-ellipsis">
+    现代策略和可复现证据
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/pyramid-v1.html">
+<span class="md-ellipsis">
+    建仓规则的预注册检验
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/gayed-lrs200.html">
+<span class="md-ellipsis">
+    均线轮动的成本与回测
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/defensive-legs.html">
+<span class="md-ellipsis">
+    防御资产选型与实证
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5_4" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5_4" id="__nav_5_4_label" tabindex="0">
+<span class="md-ellipsis">
+    趋势与行情分类
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_4_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_5_4">
+<span class="md-nav__icon md-icon"></span>
+            趋势与行情分类
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/dual-period-trend.html">
+<span class="md-ellipsis">
+    双周期趋势信号检验
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/regime-classification.html">
+<span class="md-ellipsis">
+    状态识别与样本外表现
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/trend-longshort-framework.html">
+<span class="md-ellipsis">
+    趋势多空规则和风控
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5_5" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5_5" id="__nav_5_5_label" tabindex="0">
+<span class="md-ellipsis">
+    行业研究
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_5_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_5_5">
+<span class="md-nav__icon md-icon"></span>
+            行业研究
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/abf-ccl-pcb.html">
+<span class="md-ellipsis">
+    供应链瓶颈与产业约束
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5_6" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5_6" id="__nav_5_6_label" tabindex="0">
+<span class="md-ellipsis">
+    宏观与市场
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_6_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_5_6">
+<span class="md-nav__icon md-icon"></span>
+            宏观与市场
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/fed-briefing-20261028.html">
+<span class="md-ellipsis">
+    政策事件与利率传导
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/midterm-sectors-2026.html">
+<span class="md-ellipsis">
+    选举情景与板块风险溢价
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/replicate-2018.html">
+<span class="md-ellipsis">
+    宏观路径类比与概率框架
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/spx-2026-12-10-selloff.html">
+<span class="md-ellipsis">
+    跨资产证据与市场回撤
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5_7" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5_7" id="__nav_5_7_label" tabindex="0">
+<span class="md-ellipsis">
+    个股研究
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_7_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_5_7">
+<span class="md-nav__icon md-icon"></span>
+            个股研究
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/intc-crash-case.html">
+<span class="md-ellipsis">
+    公司财报事件与跳空处置
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5_8" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5_8" id="__nav_5_8_label" tabindex="0">
+<span class="md-ellipsis">
+    投资体系
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_8_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_5_8">
+<span class="md-nav__icon md-icon"></span>
+            投资体系
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/value-investing-system.html">
+<span class="md-ellipsis">
+    估值、入场和组合流程
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/options/">
+<span class="md-ellipsis">
+    Options
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_7" type="checkbox"/>
+<label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+<span class="md-ellipsis">
+    Tools
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_7_label" class="md-nav" data-md-level="1">
+<label class="md-nav__title" for="__nav_7">
+<span class="md-nav__icon md-icon"></span>
+            Tools
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/tools/mkdocs/">
+<svg viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 2A10 10 0 0 0 2 12a10 10 0 0 0 10 10 10 10 0 0 0 10-10A10 10 0 0 0 12 2M7 9.5C7 8.7 7.7 8 8.5 8s1.5.7 1.5 1.5S9.3 11 8.5 11 7 10.3 7 9.5m5 7.73c-1.75 0-3.29-.73-4.19-1.81L9.23 14c.45.72 1.52 1.23 2.77 1.23s2.32-.51 2.77-1.23l1.42 1.42c-.9 1.08-2.44 1.81-4.19 1.81M15.5 11c-.8 0-1.5-.7-1.5-1.5S14.7 8 15.5 8s1.5.7 1.5 1.5-.7 1.5-1.5 1.5Z"></path></svg>
+<span class="md-ellipsis">
+    Mkdocs 使用
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_8" type="checkbox"/>
+<label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="0">
+<span class="md-ellipsis">
+    Misc
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_8_label" class="md-nav" data-md-level="1">
+<label class="md-nav__title" for="__nav_8">
+<span class="md-nav__icon md-icon"></span>
+            Misc
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/misc/anime/">
+<span class="md-ellipsis">
+    Anime
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/misc/game/">
+<span class="md-ellipsis">
+    Game
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/misc/interview/">
+<span class="md-ellipsis">
+    Interview
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/misc/music/">
+<span class="md-ellipsis">
+    Music
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="目录">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      一、学习目标、问题与直觉
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="一、学习目标、问题与直觉">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#11-llm" class="md-nav__link">
+    <span class="md-ellipsis">
+      1.1 为什么需要 LLM 水印
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#12" class="md-nav__link">
+    <span class="md-ellipsis">
+      1.2 三类技术的分工
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#13" class="md-nav__link">
+    <span class="md-ellipsis">
+      1.3 水印为什么具有生成端与检测端的对称结构
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#14" class="md-nav__link">
+    <span class="md-ellipsis">
+      1.4 为什么不能只靠文本风格判断
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#15" class="md-nav__link">
+    <span class="md-ellipsis">
+      1.5 水印能够证明什么，不能证明什么
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      二、机制（一）：绿表嵌入与检测统计
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="二、机制（一）：绿表嵌入与检测统计">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#21" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.1 密钥与上下文决定动态绿表
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#22-soft-watermark-logit" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.2 Soft Watermark：通过 logit 偏置改变概率
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#23-z-score" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.3 检测：重建绿表并计算 Z-score
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#24" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.4 独立性假设何时失效？
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#25-hard-watermark-soft-watermark" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.5 Hard Watermark 与 Soft Watermark 的取舍
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#synthid-text" class="md-nav__link">
+    <span class="md-ellipsis">
+      三、机制（二）：SynthID-Text 与分布保持路线
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="三、机制（二）：SynthID-Text 与分布保持路线">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#31" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.1 核心思想：改变抽样过程，而非模型参数
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#32-tournament-sampling" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.2 Tournament Sampling：候选、评分与淘汰
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#33" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.3 分布保持：为什么能偏向高分而不改变平均分布
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#34-g" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.4 检测端：平均 g 值统计
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#35" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.5 生产部署的证据与适用边界
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      四、误报的数学与部署现实
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="四、误报的数学与部署现实">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#41" class="md-nav__link">
+    <span class="md-ellipsis">
+      4.1 贝叶斯后验：低基准率如何放大误报
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#42-fpr-fpr" class="md-nav__link">
+    <span class="md-ellipsis">
+      4.2 实验室 FPR 不等于真实部署 FPR
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#43" class="md-nav__link">
+    <span class="md-ellipsis">
+      4.3 大规模筛查与多重检验
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#44" class="md-nav__link">
+    <span class="md-ellipsis">
+      4.4 阈值校准、复核与申诉
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      五、鲁棒性、攻击与失效边界
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="五、鲁棒性、攻击与失效边界">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#51" class="md-nav__link">
+    <span class="md-ellipsis">
+      5.1 编辑、改写、翻译与混写如何稀释信号
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#52" class="md-nav__link">
+    <span class="md-ellipsis">
+      5.2 短文本存在统计功效下限
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#53" class="md-nav__link">
+    <span class="md-ellipsis">
+      5.3 采样参数与水印强度相互制约
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#54" class="md-nav__link">
+    <span class="md-ellipsis">
+      5.4 密钥泄露、伪造与主动去水印
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#55" class="md-nav__link">
+    <span class="md-ellipsis">
+      5.5 阴性结果与生产环境中的正确解读
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_5" class="md-nav__link">
+    <span class="md-ellipsis">
+      六、手算算例、常见误解、自测与参考文献
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="六、手算算例、常见误解、自测与参考文献">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#61-token" class="md-nav__link">
+    <span class="md-ellipsis">
+      6.1 手算算例一：四个 Token 的绿质量变化
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#62-100-token" class="md-nav__link">
+    <span class="md-ellipsis">
+      6.2 手算算例二：100 Token 的检测门槛
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#63" class="md-nav__link">
+    <span class="md-ellipsis">
+      6.3 为什么极低误报率不等于极高后验概率
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#64" class="md-nav__link">
+    <span class="md-ellipsis">
+      6.4 常见误解与纠正
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#65" class="md-nav__link">
+    <span class="md-ellipsis">
+      6.5 自测题与答案要点
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#66" class="md-nav__link">
+    <span class="md-ellipsis">
+      6.6 速记卡
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#67" class="md-nav__link">
+    <span class="md-ellipsis">
+      6.7 参考文献与证据等级
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_6" class="md-nav__link">
+    <span class="md-ellipsis">
+      来源
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+  
+  
+
+
+<p><a href="../llm-systems-frontiers/">↑ 返回 LLM Systems &amp; Frontiers</a> · <a href="../../cs-basics/">CS Basics 首页</a></p>
+<h1 id="llm">LLM 水印</h1>
+<blockquote>
+<p>F6 · 理解生成时的统计嵌入、检测假设和误报边界 · 难度 L3，先掌握 Softmax 和假设检验</p>
+</blockquote>
+<h2 id="_1">一、学习目标、问题与直觉</h2>
+<h3 id="11-llm">1.1 为什么需要 LLM 水印</h3>
+<p>随着大语言模型（Large Language Model，LLM）生成的文本进入搜索结果、社交媒体、教育平台和内容生产流程，一个基础问题变得越来越重要：给定一段文本，能否判断它是否由某个启用了水印机制的生成系统产生？</p>
+<p>这个问题看似与 AI 文本检测相同，实际上有关键区别。</p>
+<p>通用 AI 检测试图从文本的语言特征反推来源，例如句式规律、词汇分布、困惑度（Perplexity）或分类器输出。它通常不要求生成模型配合。LLM 水印（LLM Watermarking）则采用另一条路线：在生成时主动嵌入可由指定检测规则识别的统计信号，在检测时寻找该信号。</p>
+<p>两者的核心区别不是检测器是否复杂，而是生成端是否参与建立可验证的信号。</p>
+<p>水印要解决的并非所有文本溯源问题，而是一个更受约束的问题：</p>
+<p>当生成系统主动采用某种水印算法时，能否在不明显损害文本质量的前提下，使其输出与普通文本形成可统计区分的差异？</p>
+<p>这一目标也解释了水印的根本局限：没有参与埋入信号的生成系统，其输出通常不具备相应水印；即使原本存在水印，后续编辑也可能破坏检测证据。</p>
+<h3 id="12">1.2 三类技术的分工</h3>
+<p>实际应用中，应区分通用 AI 检测、生成式水印和元数据签名。</p>
+<p>第一类：通用 AI 文本检测（Post-hoc Detection）。</p>
+<p>检测器直接分析已有文本，不要求控制生成过程。优势是可以尝试检测未知来源的内容，缺点是容易受到文本领域、语言、长度、编辑程度和生成模型变化的影响。</p>
+<p>它发现的是某种统计相似性，而不是生成端预先留下的身份信号。高分类置信度不自动等于可审计的来源证明。</p>
+<p>第二类：生成式水印（Generative Watermarking）。</p>
+<p>生成端根据秘密密钥或约定的伪随机规则调整采样行为，使特定 token 序列更可能出现。检测端通过相同规则重建预期信号，并计算统计量判断水印是否存在。</p>
+<p>典型路线包括：</p>
+<p>绿表水印：Kirchenbauer 等人在 ICML 2023 发表的 A Watermark for Large Language Models，通过伪随机绿色 token 集合与 logit 偏置埋入信号。论文，已发表</p>
+<p>SynthID-Text：Dathathri 等人在 Nature 2024 发表的方案，采用 Tournament sampling 建立采样结果与伪随机信号的相关性。论文，已发表</p>
+<p>SynthID-Text 已用于 Gemini 生产系统的结论来自论文作者及发布方报告，证据等级应标注为厂商宣称／作者报告，独立生产复现未确认，不能把生产部署声明等同于所有场景下的鲁棒性保证。</p>
+<p>第三类：元数据与密码学签名（Provenance Metadata / Cryptographic Signature）。</p>
+<p>这类方案在内容或其关联记录中附带来源信息，并通过数字签名验证记录的完整性及签名方身份。</p>
+<p>其优势是：只要签名链、密钥信任和内容绑定均有效，就能提供密码学层面的真实性保证。</p>
+<p>但签名不能证明内容陈述真实，也不能在元数据被剥离后自动恢复来源；对于被复制到纯文本环境的内容，附带记录还可能丢失。</p>
+<p>因此三者不是替代关系：通用检测提供启发式判断，水印提供生成过程中的统计证据，签名提供对已签署记录的身份与完整性验证。相关治理、授权和版权问题详见站内<a href="../diffusion/safety-copyright-provenance/">安全版权治理</a>页。</p>
+<h3 id="13">1.3 水印为什么具有生成端与检测端的对称结构</h3>
+<p>理解水印最重要的直觉是：生成端负责制造一种受控的统计偏差，检测端负责重建并测量同一种偏差。</p>
+<p>典型工作流程如下。</p>
+<p>生成端：</p>
+<p>根据水印密钥 <span class="arithmatex">\(K\)</span> 与当前文本上下文，计算伪随机状态。</p>
+<p>根据状态确定 token 偏好或采样评分规则。</p>
+<p>在生成下一个 token 时嵌入受控信号。</p>
+<p>重复执行，使信号在多个 token 上累积。</p>
+<p>检测端：</p>
+<p>将待检测文本按照兼容的 tokenizer 重新编码。</p>
+<p>使用相同的密钥、上下文规则和算法版本重建伪随机状态。</p>
+<p>测量实际 token 与预期水印信号之间的关联程度。</p>
+<p>将检测统计量与预先校准的阈值比较，输出检测结论或证据强度。</p>
+<p>这里的对称性不是要求检测端重新运行原始 LLM，而是要求双方对密钥、上下文处理、token 序列及评分语义具有一致理解。</p>
+<p>例如，绿表方案允许检测器重建每个位置的绿色 token 集合，再统计实际输出落入绿表的比例。SynthID-Text 则测量文本与生成时伪随机评分信号之间的相关性。</p>
+<p>不同算法的统计量与零假设不一定相同，不能直接混用。</p>
+<p>这也带来工程上的重要约束：tokenizer 改版、上下文截断规则变化、密钥轮换或评分实现不一致，都可能使合法水印无法检出。检测失败未必意味着生成端没有埋入水印。</p>
+<h3 id="14">1.4 为什么不能只靠文本风格判断</h3>
+<p>人类常根据文字是否工整、是否出现模板化连接词、是否缺少个人经历来判断 AI 痕迹。</p>
+<p>问题在于，这些特征并非 AI 独有。</p>
+<p>规范公文、学术摘要、非母语写作以及经过编辑润色的人类文本，同样可能呈现高度规律的语言分布。反过来，模型也可以通过提示词或后处理改变表达风格。</p>
+<p>更严重的是，即使单次检测误报率很低，大规模部署仍可能产生大量误报。</p>
+<p>考虑一个纯教学假设：某检测器在目标人类文本总体上的真实误报率为 0.1%。如果对一百万篇人类文本各检测一次，则预期误报数为：</p>
+<div class="arithmatex">\[
+\mathbb{E}[\mathrm{FP}]=N\alpha
+=1{,}000{,}000\times0.001
+=1{,}000
+\]</div>
+<p>性质：在每次检测均具有相同误报概率的假设下，这是期望值恒等式，而非真实部署结果。 计算期望不要求各次检测独立。</p>
+<p>如果检测器反复扫描文本片段、尝试不同阈值或选择最高分结果，整体误报风险还可能因多重检验与选择偏差增加。单次检验的显著性不能直接充当整套扫描流程的误报保证。</p>
+<p>此外，误报率也不等于“被标记文本实际上由人撰写的概率”。后者还取决于真实水印文本的基准比例、检出率与误报率，需要使用贝叶斯后验分析。</p>
+<p>因此，部署时必须同时关注校准、基准率、文本长度和使用场景，不能仅展示一个检测分数。</p>
+<h3 id="15">1.5 水印能够证明什么，不能证明什么</h3>
+<p>在规则正确、密钥受控、零假设适用且阈值经过校准的条件下，显著的水印检测结果可以提供文本与特定水印生成机制相容的统计证据。</p>
+<p>但它不直接证明：</p>
+<p>文本完全由 AI 创作，而非人机协作或局部引用。</p>
+<p>文本来自某个特定用户、账号或单次生成会话。</p>
+<p>文本内容真实、合法、原创或不存在版权问题。</p>
+<p>没有检出水印的文本一定由人类撰写。</p>
+<p>检测结果可以不经复核直接作为处罚依据。</p>
+<p>水印检测还存在明显的对抗边界。短文本可用证据不足；低熵生成可能难以嵌入足够强的信号；改写、翻译、删改和混合多来源文本可能削弱甚至消除统计相关性。密钥泄露、伪造信号及针对检测器的攻击则可能破坏检测结论的可信度。</p>
+<p>这些是威胁模型与鲁棒性问题，不应简单概括为“水印有效”或“水印无效”。</p>
+<p>读完本页，应能区分三层结论：</p>
+<p>统计层：观测结果是否显著偏离指定的无水印零假设？</p>
+<p>来源层：这些证据在多大程度上支持文本经过某种水印生成流程？</p>
+<p>治理层：证据是否足以支持具体的审核、标记或追责决定？</p>
+<p>第一层可以通过检测统计量和假设检验研究；第二层还需要考虑先验概率、密钥安全和攻击模型；第三层必须结合其他来源证据与适当的人工复核。</p>
+<p>核心直觉是：水印并非给文字贴上不可擦除的 AI 身份标签，而是在受控生成过程中留下可以统计检验、也可能被削弱或伪造的信号。 它是来源证据的一种，不是万能的作者鉴定器。</p>
+<h2 id="_2">二、机制（一）：绿表嵌入与检测统计</h2>
+<p>绿表水印（Green-list Watermarking）的核心思想是：不向文本插入固定标记，而是在每个生成位置，用密钥和已有上下文重新划分词表，使模型略微偏向某组 token，最后通过统计偏差检测水印。</p>
+<p>这一方案由 Kirchenbauer et al. 提出，发表于 ICML 2023（论文原文，证据等级：已发表论文）。其经典实现包含两个阶段：生成时施加 logit 偏置，检测时重建绿表并检验命中次数。</p>
+<h3 id="21">2.1 密钥与上下文决定动态绿表</h3>
+<p>设词表为 <span class="arithmatex">\(V\)</span>，当前位置为 <span class="arithmatex">\(t\)</span>，秘密密钥为 <span class="arithmatex">\(k\)</span>，绿表比例为 <span class="arithmatex">\(\gamma\in(0,1)\)</span>。</p>
+<p>生成器首先读取当前位置之前的 <span class="arithmatex">\(h\)</span> 个 token，利用带密钥的伪随机函数（PRF）得到随机种子，再将词表划分成绿表 <span class="arithmatex">\(G_t\)</span> 和红表 <span class="arithmatex">\(R_t\)</span>：</p>
+<div class="arithmatex">\[
+\begin{aligned}
+c_t &amp;= (x_{t-h},\ldots,x_{t-1}),\\
+s_t &amp;= \operatorname{PRF}_k(c_t),\\
+G_t &amp;= \operatorname{GreenSplit}(V,s_t,\gamma),\\
+R_t &amp;= V\setminus G_t,\\
+|G_t| &amp;\approx \gamma |V|.
+\end{aligned}
+\]</div>
+<p>这里的 ≈ 来自整数取整；若 <span class="arithmatex">\(\gamma |V|\)</span> 为整数并采用固定大小分组，则可写为等号。</p>
+<p>关键是，绿表随上下文变化，而不是全局固定的一张词表。</p>
+<p>经典方案使用前一个 token 作为随机种子来源，即 <span class="arithmatex">\(h=1\)</span>。扩展方案可以使用更长的上下文，降低重复片段产生相同分组的概率。</p>
+<p>例如，假设词表只有四个 token：甲、乙、丙、丁，且 <span class="arithmatex">\(\gamma =0.5\)</span>。某个位置的绿表可能为 {甲,丙}，下一个位置则可能变成 {乙,丁}。</p>
+<p>即使同一个 token 在不同位置出现，它也不必始终属于绿表。</p>
+<p>检测端必须使用相同的密钥、分词器、上下文窗口和分组算法，才能复现对应绿表。密钥不需要出现在输出文本中；密钥不一致通常会使检测结果趋近于无水印统计基线。</p>
+<p>PRF 还需要避免可预测的种子碰撞与简单的密钥恢复攻击。普通非加密哈希不应直接等同于具备密码学安全性的 PRF。</p>
+<h3 id="22-soft-watermark-logit">2.2 Soft Watermark：通过 logit 偏置改变概率</h3>
+<p>设原始模型在位置 <span class="arithmatex">\(t\)</span> 对 token <span class="arithmatex">\(i\)</span> 的 logit 为 <span class="arithmatex">\(l_{t,i}\)</span>，对应概率为 <span class="arithmatex">\(p_{t,i}\)</span>。</p>
+<p>软水印不禁止红表 token，而是对绿表 token 统一增加偏置 <span class="arithmatex">\(\delta &gt;0\)</span>：</p>
+<div class="arithmatex">\[
+\begin{aligned}
+l'_{t,i}
+&amp;=l_{t,i}+\delta\,\mathbf{1}[i\in G_t],\\
+p'_{t,i}
+&amp;=\frac{\exp(l'_{t,i})}
+{\sum_{j\in V}\exp(l'_{t,j})}.
+\end{aligned}
+\]</div>
+<p>其中指示函数在 token 属于绿表时取 1，否则为 0。</p>
+<p>定义原始模型分配给整个绿表的概率质量为：</p>
+<div class="arithmatex">\[
+q_t=\sum_{i\in G_t}p_{t,i}.
+\]</div>
+<p>偏置后的绿表总概率质量可以精确写为：</p>
+<div class="arithmatex">\[
+q'_t
+=\frac{e^\delta q_t}
+{(1-q_t)+e^\delta q_t}
+=\frac{e^\delta q_t}
+{1+(e^\delta-1)q_t}.
+\]</div>
+<p>性质：恒等式。 该公式适用于有限 logits、统一绿表偏置以及完整 softmax 归一化的情形；若随后执行截断采样，最终采样分布还会发生变化。</p>
+<p>进一步可得：</p>
+<div class="arithmatex">\[
+q'_t-q_t
+=\frac{q_t(1-q_t)(e^\delta-1)}
+{1+(e^\delta-1)q_t}.
+\]</div>
+<p>因此，当 <span class="arithmatex">\(\delta &gt;0\)</span> 且 <span class="arithmatex">\(0&lt;q_t&lt;1\)</span> 时，绿表质量严格增加。</p>
+<p>但增幅并不只由 <span class="arithmatex">\(\delta\)</span> 决定，还取决于原始概率质量 <span class="arithmatex">\(q_t\)</span>。</p>
+<p>当模型高度确定某个 token 时，概率质量可能集中在极少数候选上。若这些候选处于红表，即使施加有限偏置，也未必能够显著改变输出；若唯一高概率 token 位于绿表，原本已经接近 1 的绿表质量也几乎没有提升空间。</p>
+<p>所以：</p>
+<p>高熵位置：存在多个合理候选，绿表偏置更容易改变实际采样结果。</p>
+<p>低熵位置：模型的自然选择受到强约束，水印增益通常较小。</p>
+<p>极端确定位置：水印可能几乎不改变输出，因而贡献很少的检测信号。</p>
+<p>性质：机制推导与经验判断。 不能简单把 <span class="arithmatex">\(q_t\)</span> 恒等于 <span class="arithmatex">\(\gamma\)</span>；前者是模型概率质量，后者是词表数量比例。只有在随机分组及相应独立性假设下，才可讨论 <span class="arithmatex">\(q_t\)</span> 对分组随机性的期望约为 <span class="arithmatex">\(\gamma\)</span>。</p>
+<h3 id="23-z-score">2.3 检测：重建绿表并计算 Z-score</h3>
+<p>给定候选文本，检测器先使用与生成阶段相同的 tokenizer 得到 token 序列，再根据每个位置的前文和密钥重建 <span class="arithmatex">\(G_t\)</span>。</p>
+<p>设有效计分位置数为 <span class="arithmatex">\(T\)</span>，绿表命中次数为 <span class="arithmatex">\(K\)</span>：</p>
+<div class="arithmatex">\[
+\begin{aligned}
+I_t &amp;= \mathbf{1}[x_t\in G_t],\\
+K &amp;= \sum_{t=1}^{T} I_t,\\
+\hat{\gamma} &amp;= \frac{K}{T}.
+\end{aligned}
+\]</div>
+<p>原假设 <span class="arithmatex">\(H_0\)</span> 是：候选文本的生成过程不知道绿表规则，不会系统性偏向绿表。</p>
+<p>在绿表命中近似独立、每个位置的零假设命中概率为 <span class="arithmatex">\(\gamma\)</span> 的条件下：</p>
+<div class="arithmatex">\[
+\begin{aligned}
+H_0:\quad K&amp;\sim\operatorname{Binomial}(T,\gamma),\\
+\mathbb{E}_0[K]&amp;=T\gamma,\\
+\operatorname{Var}_0(K)&amp;=T\gamma(1-\gamma),\\
+Z&amp;=\frac{K-T\gamma}{\sqrt{T\gamma(1-\gamma)}}.
+\end{aligned}
+\]</div>
+<p>性质：假设下的分布结论与统计量定义。 二项分布并非任意固定文本、固定密钥下都自动成立。标准正态尾概率还需要足够的有效样本量和适当的近似条件。</p>
+<p>例如，四个有效 token 中有三个命中绿表，若 <span class="arithmatex">\(\gamma =0.5\)</span>，则 <span class="arithmatex">\(Z=1\)</span>。这只是高于期望一次命中，远不足以形成强证据。</p>
+<p>延续较长文本的例子：<span class="arithmatex">\(\gamma =0.25\)</span>、<span class="arithmatex">\(T=100\)</span>，则零假设均值为 25，标准差约为 4.330。若要求 <span class="arithmatex">\(Z\ge 4\)</span>，至少需要 <span class="arithmatex">\(K=43\)</span>。</p>
+<p>对应单侧精确二项尾概率为：</p>
+<div class="arithmatex">\[
+P_{H_0}(K\ge43)
+=\sum_{j=43}^{100}
+\binom{100}{j}(0.25)^j(0.75)^{100-j}
+\approx 6.42\times10^{-5}.
+\]</div>
+<p>性质：在二项零假设下的精确尾概率及数值近似。 此处不应直接用标准正态的 <span class="arithmatex">\(Z=4\)</span> 尾概率代替精确值，尤其在低误报率区间，两者可能存在明显差异。</p>
+<h3 id="24">2.4 独立性假设何时失效？</h3>
+<p>最典型的风险是重复上下文导致重复计分。</p>
+<p>假设同一上下文多次出现，PRF 每次重建出相同绿表。如果固定短语中的某个 token 恰好命中绿表，重复该短语就可能产生多个高度相关的绿表命中。</p>
+<p>这相当于反复计入同一项随机证据，而不是获得新的独立证据。普通文本中的模板、重复标题、歌词、代码结构和格式化列表尤其值得检查。</p>
+<p>低熵位置则需要区分两个问题：低熵本身不必然破坏独立性，但它通常降低水印嵌入强度；当确定性输出与重复上下文同时出现时，相关性问题可能进一步放大。</p>
+<p>此外，文本经过编辑、删除或重新分词后，上下文可能改变，使后续位置重建出的绿表与生成时不同。</p>
+<p>因此，实际检测应区分三个数量：</p>
+<p><span class="arithmatex">\(T_{raw}\)</span>：候选文本的原始 token 数。</p>
+<p><span class="arithmatex">\(T_{valid}\)</span>：去除不参与检测的位置后，实际用于统计的 token 数。</p>
+<p><span class="arithmatex">\(T_{eff}\)</span>：考虑重复、相关性及信息冗余后，可近似视为独立证据的有效 token 数。</p>
+<p><span class="arithmatex">\(T_{eff}\)</span> 是有效样本量的概念，不是统一规定的简单计数公式。去重后的 <span class="arithmatex">\(T_{valid}\)</span> 可以作为工程上的计分数量，但未必等于统计意义上的 <span class="arithmatex">\(T_{eff}\)</span>。</p>
+<p>Kirchenbauer et al. 提出对重复 n-gram 只计第一次，并适当增加上下文长度。重复项被跳过时，必须同步减少统计分母，不能只减少绿表命中数。</p>
+<p>不过，去重并不自动恢复严格的二项独立性。若要宣称特定阈值对应实际误报率，还需要使用无水印文本进行校准，并考虑不同长度、文体及多次窗口扫描的影响。</p>
+<h3 id="25-hard-watermark-soft-watermark">2.5 Hard Watermark 与 Soft Watermark 的取舍</h3>
+<p>Hard Watermark 通过禁止红表 token，使理论上的绿表命中率接近 100%。它具有强检测信号，但可能在专有名词、固定答案、代码语法和低熵表达上强迫模型选择不合理 token，损害生成质量。</p>
+<p>Soft Watermark 允许红表 token 出现，通过有限 <span class="arithmatex">\(\delta\)</span> 提供统计偏置，通常更有利于保留自然语言质量，但需要积累足够多的有效 token 才容易检出。</p>
+<p>增大 <span class="arithmatex">\(\delta\)</span> 往往增强可检测性，同时增加改变原始采样决策的风险；增加上下文窗口可以减少部分重复分组，却也使前文编辑更容易影响后续绿表重建。两者都不是无代价的鲁棒性增强。</p>
+<p>工程结论： 绿表检测不是检查某个词是否出现，而是检验整段文本是否存在与秘密分组规则一致的异常偏向。<span class="arithmatex">\(Z\)</span> 值较高只能支持拒绝指定的无水印零假设，不能单独证明作者身份、内容来源或侵权事实；检测未通过也不等于确认文本没有使用过生成模型。</p>
+<p>相关攻击、来源归属与治理边界详见站内<a href="../diffusion/safety-copyright-provenance/">安全与版权治理</a>对应页。SynthID-Text 采用不同的 tournament sampling 机制，不能直接套用本节的绿表概率公式。</p>
+<h2 id="synthid-text">三、机制（二）：SynthID-Text 与分布保持路线</h2>
+<h3 id="31">3.1 核心思想：改变抽样过程，而非模型参数</h3>
+<p>SynthID-Text 由 Dathathri 等人提出，发表于 Nature（2024）。其核心是 Tournament Sampling（锦标赛采样）：不修改模型训练参数，而是在生成阶段利用秘密密钥控制候选 token 之间的选择，使输出留下可统计检测的伪随机偏好。</p>
+<p>与 Kirchenbauer 等人的绿表方案相比，两者的区别在于：</p>
+<p>绿表方案：根据上下文和密钥划分绿色 token，对绿色 token 增加固定的 logit 偏置，再执行常规采样。</p>
+<p>SynthID-Text：从原始候选分布出发，以随机评分函数 <span class="arithmatex">\(g\)</span> 组织多轮竞争，改变最终的抽样分布。</p>
+<p>共同点：都利用密钥与生成历史建立统计相关性，检测端不必访问原始模型权重。</p>
+<p>重要边界：所谓“不改 logits”，准确指不修改模型产生的原始 logits 或模型参数；实现时仍可能通过 logits processor 调整有效采样分数。不能据此认定输出概率完全不变。</p>
+<p>这里的“原始分布”通常是温度缩放、top-k、top-p 等常规采样处理之后的分布，而不一定是模型未经处理的 softmax 分布。</p>
+<h3 id="32-tournament-sampling">3.2 Tournament Sampling：候选、评分与淘汰</h3>
+<p>设当前位置的候选分布为 <span class="arithmatex">\(p(x)\)</span>，秘密密钥为 <span class="arithmatex">\(k\)</span>，历史上下文为 <span class="arithmatex">\(c_t\)</span>。一次锦标赛可理解为以下过程：</p>
+<p>候选抽样：从当前分布独立抽取两个候选 token，记为 <span class="arithmatex">\(a\)</span>、<span class="arithmatex">\(b\)</span>。</p>
+<p>计算 <span class="arithmatex">\(g\)</span> 值：根据密钥、上下文、候选 token 和当前层编号，使用伪随机函数产生 <span class="arithmatex">\(g_l(x,c_t,k)\)</span>，经典设置中取值为 0 或 1。</p>
+<p>比较胜负：选择 <span class="arithmatex">\(g\)</span> 值较大的候选；若两者相等，则随机决定胜者。</p>
+<p>逐层重复：每层使用独立的评分函数，对抽样分布施加新的选择偏好，最终产生输出 token。</p>
+<p>概念上，这是多轮二选一淘汰；工程实现可以直接更新概率分布，不必显式构造指数数量的候选。</p>
+<p>对于单层锦标赛，记：</p>
+<div class="arithmatex">\[
+G=\sum_x p(x)g(x)
+\]</div>
+<p>则更新后的分布为：</p>
+<div class="arithmatex">\[
+p'(x)=p(x)\left[1+g(x)-G\right]
+\]</div>
+<p>性质：恒等式。 在两个候选独立服从 <span class="arithmatex">\(p\)</span>、高分胜出且平分随机裁决的条件下，该式精确描述胜者分布。</p>
+<p>因为 <span class="arithmatex">\(G\)</span> 是原分布下的平均 <span class="arithmatex">\(g\)</span> 值，所以：</p>
+<p><span class="arithmatex">\(g(x)=1\)</span> 的候选，其概率乘以 <span class="arithmatex">\(2-G\)</span>；</p>
+<p><span class="arithmatex">\(g(x)=0\)</span> 的候选，其概率乘以 <span class="arithmatex">\(1-G\)</span>；</p>
+<p>更新后概率之和仍严格等于 1，无需额外归一化。</p>
+<p>例如 <span class="arithmatex">\(p=(0.6,0.3,0.1)\)</span>，对应 <span class="arithmatex">\(g=(1,0,1)\)</span>，有 <span class="arithmatex">\(G=0.7\)</span>，更新为 <span class="arithmatex">\(p'=(0.78,0.09,0.13)\)</span>。高分候选的总质量由 0.7 提升至 0.91，但低分候选并未被全部禁止。</p>
+<p>多层锦标赛逐层使用不同的 <span class="arithmatex">\(g_l\)</span>，累积较弱的统计偏好。层数增加通常增强水印信号，但也可能降低固定密钥下的输出多样性。</p>
+<h3 id="33">3.3 分布保持：为什么能偏向高分而不改变平均分布</h3>
+<p>SynthID-Text 的关键性质之一是 non-distortionary（无失真或分布保持）。它不是说某个固定密钥下生成概率不变，而是指：</p>
+<p>性质：在随机密钥及独立伪随机评分等假设下成立的等价关系。</p>
+<div class="arithmatex">\[
+\mathbb{E}_{k}[p_k(x\mid c_t)]=p(x\mid c_t)
+\]</div>
+<p>即对随机密钥取期望后，水印分布恢复原始分布。</p>
+<p>直观理解：某个密钥偏好 token A，另一个密钥可能偏好 token B。只要评分函数对候选没有系统性偏向，跨密钥平均便能抵消这种重加权。</p>
+<p>但检测时持有正确密钥，恰好能够观察到固定密钥与输出之间的相关性。</p>
+<p>对于第一层伯努利评分，在理想随机密钥假设下还有：</p>
+<div class="arithmatex">\[
+\mathbb{E}[g_1(x_t)]
+=\frac12+\frac14\left(1-\sum_x p(x)^2\right)
+\]</div>
+<p>性质：假设下的精确期望。</p>
+<p>该式说明水印强度依赖候选分布的多样性。若某个 token 的概率接近 1，则平方概率和接近 1，水印增益趋近 0；若多个 token 均有较高概率，则具有更多嵌入空间。</p>
+<p>因此，无失真并非无代价：</p>
+<p>固定密钥下，特定 token 的概率仍会改变。</p>
+<p>重复上下文可能重复使用相同的伪随机值，破坏跨位置独立性，需要 masking。</p>
+<p>多轮选择增加采样端计算量，并可能降低固定密钥下的熵。</p>
+<p>极低熵输出难以承载强水印，强行提高检测能力可能损害生成质量。</p>
+<p>官方参考实现采用重复上下文屏蔽，并强调分布保持保证依赖具体随机性与屏蔽条件，而不是对任意部署配置无条件成立。</p>
+<h3 id="34-g">3.4 检测端：平均 g 值统计</h3>
+<p>检测者持有相同密钥、tokenizer 和评分规则，重新计算文本中每个 token 的各层 <span class="arithmatex">\(g\)</span> 值。</p>
+<p>设有效检测位置数为 <span class="arithmatex">\(T\)</span>，锦标赛层数为 <span class="arithmatex">\(m\)</span>，定义：</p>
+<div class="arithmatex">\[
+S(x)=\frac{1}{mT}
+\sum_{t=1}^{T}\sum_{\ell=1}^{m}
+g_\ell(x_t,c_t,k)
+\]</div>
+<p>这是检测端的 Mean Score（平均分）。</p>
+<p>在理想零假设下，<span class="arithmatex">\(g\)</span> 值服从独立的 Bernoulli(0.5)，因此无水印文本的期望分数为 0.5。水印文本经过锦标赛选择，通常得到更高的平均分。</p>
+<p>这里必须区分三件事：</p>
+<p>原始统计量：<span class="arithmatex">\(S(x)\)</span>，表示观察到的平均 <span class="arithmatex">\(g\)</span> 值，不是后验概率。</p>
+<p>频率学检测：在相应零假设和独立性条件下，根据高分出现次数计算二项分布尾概率。</p>
+<p>贝叶斯检测器：可以学习各层评分之间的依赖关系，但需要独立、具有代表性的训练数据及适当校准。</p>
+<p>对于 <span class="arithmatex">\(T\)</span> 个有效位置和 <span class="arithmatex">\(m\)</span> 层，理想零假设下的计数为：</p>
+<div class="arithmatex">\[
+K=mT S(x),\qquad K\sim\operatorname{Binomial}(mT,0.5)
+\]</div>
+<p>性质：理想零假设下的分布结论，不是对任意固定密钥、任意文本来源都自动成立的保证。</p>
+<p>检测时必须排除未加水印的位置，并与生成端的上下文处理一致。实际误报率还应在固定生产密钥、真实无水印文本及不同长度区间上验证，不能只依赖理论阈值。</p>
+<h3 id="35">3.5 生产部署的证据与适用边界</h3>
+<p>证据等级需要分别判断：</p>
+<p>论文已发表：Dathathri 等人于 2024 年在 Nature 发表 SynthID-Text，提供算法、理论分析与实验评价。</p>
+<p>厂商宣称／作者报告未独立复现：论文报告已在 Gemini 和 Gemini Advanced 部署，并通过近 2000 万次真实交互响应相关的反馈实验评估质量影响。这是规模化部署的公开证据，但不能推导出所有模型、语言与攻击条件下均具有同等表现。</p>
+<p>官方文档：Google DeepMind 提供开源参考实现及检测工具，但明确说明参考实现不适合直接用于生产，并未提供密码学安全保证。</p>
+<p>实际部署尤其需要验证短文本、重复上下文、低熵生成和采样参数变化。编辑、改写或翻译可能破坏原 token 序列及其上下文关联，从而显著削弱检测信号；密钥泄露也会改变攻击者的能力边界。</p>
+<p>因此，SynthID-Text 的主要优势是将水印嵌入采样过程，并在适当条件下实现跨密钥分布保持；其局限则是检测能力仍受文本熵、有效长度、密钥管理和后处理影响。它提供的是可验证的统计线索，而非不可移除的来源证明。攻击评估与责任认定详见站内对应的安全版权治理页。</p>
+<h2 id="_3">四、误报的数学与部署现实</h2>
+<p>水印检测最容易被误用的地方，不是统计量计算错误，而是把“检测结果在零假设下有多罕见”误读成“这段文本由 AI 生成的概率有多高”。</p>
+<p>即使检测器在实验室达到很低的误报率（False Positive Rate，FPR），当真实环境中的水印文本占比很低时，阳性结果仍可能主要来自误报。这是统计检测与实际部署之间必须跨越的第一道鸿沟。</p>
+<h3 id="41">4.1 贝叶斯后验：低基准率如何放大误报</h3>
+<p>设：</p>
+<p><span class="arithmatex">\(W\)</span>：文本确实来自目标水印生成流程。</p>
+<p><span class="arithmatex">\(D^+\)</span>：检测器报告阳性。</p>
+<p><span class="arithmatex">\(\pi=P(W)\)</span>：待检测文本中的真实水印占比，即基准率（Base Rate）。</p>
+<p><span class="arithmatex">\(\mathrm{TPR}=P(D^+\mid W)\)</span>：真正率，也称召回率或灵敏度。</p>
+<p><span class="arithmatex">\(\mathrm{FPR}=P(D^+\mid\neg W)\)</span>：误报率。</p>
+<p>根据贝叶斯定理：</p>
+<div class="arithmatex">\[
+P(W\mid D^+)
+=
+\frac{P(D^+\mid W)P(W)}
+{P(D^+\mid W)P(W)+P(D^+\mid\neg W)P(\neg W)}
+\]</div>
+<p>代入检测指标：</p>
+<div class="arithmatex">\[
+\mathrm{PPV}
+=
+\frac{\mathrm{TPR}\cdot\pi}
+{\mathrm{TPR}\cdot\pi+\mathrm{FPR}\cdot(1-\pi)}
+\]</div>
+<p>性质：贝叶斯恒等式。 PPV 是阳性预测值（Positive Predictive Value），即检测为阳性的样本中，真实属于目标水印来源的比例。这里的 <span class="arithmatex">\(W\)</span> 不等同于“所有 AI 生成文本”，更不等同于“存在学术不端”。</p>
+<p>考虑一个教学假设：</p>
+<p>检测器 TPR=90%；</p>
+<p>检测器 FPR=1%；</p>
+<p>真实水印占比 π=0.1%；</p>
+<p>共检查 100,000 篇文本。</p>
+<p>则预期结果为：</p>
+<p>真实水印文本 100 篇，其中 90 篇检出。</p>
+<p>非目标水印文本 99,900 篇，其中 999 篇误报。</p>
+<p>总阳性 1,089 篇，其中真正阳性仅 90 篇。</p>
+<p>因此：</p>
+<div class="arithmatex">\[
+P(W\mid D^+)
+=
+\frac{90}{90+999}
+\approx 8.26\%
+\]</div>
+<p>性质：给定假设下的数值近似，不是任何已发表系统的实测性能。</p>
+<p>尽管检测器具备 90% 的召回率和 99% 的特异度，阳性结果中仍约有 91.74% 属于误报。</p>
+<p>假设将 FPR 降至 0.1%，并暂时保持 TPR=90%，则阳性预测值约升至 47.4%。但这只是隔离误报率影响的反事实计算：真实系统提高阈值通常会降低召回率，不能默认二者独立变化。</p>
+<p>更重要的是，统计检验的 <span class="arithmatex">\(p\)</span>-value 并非 <span class="arithmatex">\(P(W\mid D^+)\)</span>。前者描述零假设成立时观察到当前或更极端统计量的概率；后者还需要基准率、真正率和误报率。</p>
+<p>因此，单次显著性检验不能直接转化为作者身份或生成来源的后验概率。</p>
+<h3 id="42-fpr-fpr">4.2 实验室 FPR 不等于真实部署 FPR</h3>
+<p>经典绿表检测使用 <span class="arithmatex">\(Z\)</span> 统计量或二项尾概率，在指定零假设下控制第一类错误。Kirchenbauer 等人的 ICML 2023 论文 提供了这一统计检测框架。</p>
+<p>证据等级：论文已发表。</p>
+<p>但理论显著性水平、测试集经验误报率和生产环境误报率并不是同一个量。</p>
+<p>真实部署至少存在四类分布差异：</p>
+<p>语言与分词差异。 中文、英文、混合语言及不同书写系统具有不同的 Tokenization、重复模式和上下文结构。单语言验证集的结果不能自动迁移到其他语言。</p>
+<p>长度差异。 短文本的有效样本量较小，检测统计量离散性更明显。长文本虽然可能积累更多证据，但重复上下文、模板和混合来源片段也可能破坏简单独立性假设。</p>
+<p>熵与文本类型差异。 代码、公式、固定模板、法律条款等文本存在较强结构约束。低熵通常首先削弱水印嵌入强度和检出率；它不必然提高误报率，但若改变零假设下的统计分布，也可能造成校准偏差。</p>
+<p>人群与任务分布差异。 母语写作者、非母语写作者、经过翻译或语法润色的文本，以及不同专业领域的文本，都应独立检查误报表现。不能仅凭总体平均 FPR 宣称各群体同样可靠。</p>
+<p>还有一个更隐蔽的问题：随机密钥下的理论保证，不必然等于固定生产密钥下的经验保证。</p>
+<p>Google DeepMind 的 SynthID-Text 开源技术文档 明确区分随机密钥平均意义上的误报控制与固定密钥、特定文本分布下的实际 FPR，并指出共享 <span class="arithmatex">\(n\)</span>-gram 可能造成相关性。</p>
+<p>证据等级：官方开源技术文档；不能将其具体保证直接套用于所有绿表实现。</p>
+<p>工程上应使用实际生产密钥、真实负样本和固定检测代码进行校准，而不是只依赖理论尾概率。</p>
+<h3 id="43">4.3 大规模筛查与多重检验</h3>
+<p>单次误报概率很小，不代表大规模筛查的误报总量很小。</p>
+<p>假设检查 <span class="arithmatex">\(M\)</span> 篇均不带目标水印的文本，每篇独立且具有相同误报率 <span class="arithmatex">\(\alpha\)</span>，则：</p>
+<div class="arithmatex">\[
+E[\mathrm{FP}]=M\alpha
+\]</div>
+<div class="arithmatex">\[
+P(\mathrm{FP}\geq1)=1-(1-\alpha)^M
+\]</div>
+<p>性质：第一式是相同边际误报率假设下的期望恒等式，不要求独立；第二式要求各次误报事件独立。</p>
+<p>例如，<span class="arithmatex">\(M=10\)</span>,000、<span class="arithmatex">\(\alpha =0.001\)</span> 时，预期误报数为 10，至少出现一次误报的概率约为 99.995%。</p>
+<p>对于相关检测，可以使用并集上界：</p>
+<div class="arithmatex">\[
+P(\text{至少一次误报})
+\leq \sum_{i=1}^{M}\alpha_i
+\]</div>
+<p>这也是 Bonferroni 校正的依据。</p>
+<p>实际系统还可能对同一文章扫描多个窗口、尝试多个密钥或检测器，并挑选最显著结果。若没有预先定义选择规则，直接报告最小 <span class="arithmatex">\(p\)</span>-value 会放大误报风险。</p>
+<p>应根据任务选择文档级阈值、Family-Wise Error Rate 或 False Discovery Rate 控制；窗口扫描则需要对最大统计量进行整体校准。多个窗口高度相关时，不能简单套用独立检验公式。</p>
+<h3 id="44">4.4 阈值校准、复核与申诉</h3>
+<p>生产系统不应直接将固定阈值解释为统一可信度。更稳妥的部署流程是：</p>
+<p>明确检测对象。 区分目标水印来源识别、一般 AI 文本识别和人工写作归属，禁止跨任务解释阳性。</p>
+<p>分层校准。 按语言、有效 Token 数、文本类型、编辑程度和关键人群报告 FPR、TPR 及置信区间，并保留独立测试集。</p>
+<p>设置拒判区间。 对短文本、低信息量文本、分布外样本或证据不足的结果输出“无法可靠判断”，而不是强制二分类。</p>
+<p>建立复核程序。 保存检测器版本、密钥标识、阈值、有效样本量和检测记录；允许当事人提交原稿、编辑历史及其他来源证据，并提供独立申诉渠道。</p>
+<p>阈值应由误报造成的实际损失、任务基准率与可接受的漏检成本共同决定，而非只追求单一 Benchmark 分数。</p>
+<p>在教育、招聘、出版和纪律处分等高后果场景，水印阳性只能作为进一步核查的线索，不能单独构成处罚依据。</p>
+<p>最终原则：统计显著不等于来源确定，来源确定也不等于行为违规。 水印检测负责提供有限的技术证据；证据解释、权利保障和责任认定属于独立治理问题，详见站内<a href="../diffusion/safety-copyright-provenance/">安全与版权治理</a>对应页。</p>
+<h2 id="_4">五、鲁棒性、攻击与失效边界</h2>
+<p>文本水印的鲁棒性（Robustness）不是“经过任何修改仍能检出”，而是在指定编辑强度、攻击能力和误报率约束下，仍能保留多少可检测信号。</p>
+<p>需要区分三个安全目标：</p>
+<p>鲁棒性：原本带水印的文本经过处理后，检测器仍能识别。</p>
+<p>不可伪造性（Unforgeability）：攻击者难以让未经授权生成的文本通过特定水印检测。</p>
+<p>来源可信性（Provenance）：检测结果能够与真实生成服务、模型及生成记录对应。</p>
+<p>三者并不等价。高检测分数不自动证明来源，抵抗普通编辑也不意味着能够抵抗主动攻击。</p>
+<h3 id="51">5.1 编辑、改写、翻译与混写如何稀释信号</h3>
+<p>对于依赖 token 选择的绿表水印，检测器观察的是 token 序列中的统计偏移，而非文字表达的语义。因此，保持语义不变并不保证保留水印。</p>
+<p>不同编辑操作的影响存在明显差异：</p>
+<p>局部替换：替换一个 token 可能直接破坏该位置的绿表命中；若绿表由前文上下文决定，还可能改变后续若干位置的密钥派生结果。</p>
+<p>插入与删除：除了改变有效样本数量，还可能破坏上下文对应关系。对于依赖固定长度历史上下文的方案，影响可能传播至后续窗口。</p>
+<p>Paraphrase（语义改写）：即使句意基本不变，大量 token 及其上下文仍可能重新组合，导致原有统计偏移衰减。</p>
+<p>Translation（翻译）：跨语言转换通常会显著改变词表分布、token 边界与局部上下文。除非专门设计跨语言水印，否则不能假设原信号可恢复。</p>
+<p>混写与拼接：人工段落、未加水印的模型输出以及带水印文本混合，会稀释全文统计量；但局部窗口检测仍可能找到保留下来的水印片段。</p>
+<p>可以通过简化模型理解稀释程度。</p>
+<p>假设原始绿表命中概率为 <span class="arithmatex">\(p_w\)</span>，零假设命中概率为 <span class="arithmatex">\(\gamma\)</span>，最终文本中有比例 <span class="arithmatex">\(f\)</span> 的有效位置保留原始水印统计特征，其余位置独立地服从零假设。</p>
+<p>则在这一假设下：</p>
+<div class="arithmatex">\[
+p_{\mathrm{mix}}=\gamma+f(p_w-\gamma)
+\]</div>
+<p>对于固定有效长度 <span class="arithmatex">\(N\)</span>，采用原页的标准化统计量，有：</p>
+<div class="arithmatex">\[
+\mathbb{E}[Z_{\mathrm{mix}}]
+\approx
+f\frac{(p_w-\gamma)\sqrt{N}}
+{\sqrt{\gamma(1-\gamma)}}
+\]</div>
+<p>性质：假设下的期望近似，不是普适的攻击成功率公式。</p>
+<p>例如，在上述理想模型中，若有效水印比例由 100% 降为 50%，预期 <span class="arithmatex">\(Z\)</span> 约减半；若降为 25%，预期约降至四分之一。</p>
+<p>但实际编辑比例不等于有效水印保留比例。上下文依赖、重复片段、改写策略及 tokenization 均会造成偏离。如果只是删除部分 token、剩余位置仍保留相同命中优势，则 <span class="arithmatex">\(Z\)</span> 的期望通常随剩余有效长度的平方根变化，而非线性变化。</p>
+<p>证据等级：论文已发表。 Kirchenbauer 等在 ICLR 2024 研究了强改写下的水印检测，并报告在其特定实验设置中，误报率设为 <span class="arithmatex">\(10^{-5}\)</span> 时，强人工改写后的文本平均约需观察 800 个 token 才可检出。这说明部分水印信号能够幸存，但不是跨模型、跨语言或跨攻击方式的统一保证。</p>
+<h3 id="52">5.2 短文本存在统计功效下限</h3>
+<p>水印检测需要积累足够的统计偏移。对于原页的绿表二项零假设，若期望命中概率为 <span class="arithmatex">\(p_w\)</span>，则：</p>
+<div class="arithmatex">\[
+\mathbb{E}[Z]
+\approx
+\frac{(p_w-\gamma)\sqrt{N}}
+{\sqrt{\gamma(1-\gamma)}}
+\]</div>
+<p>性质：独立、同分布等简化假设下的期望关系。</p>
+<p>因此，水印强度不变时，预期检测信号只随 √<span class="arithmatex">\(N\)</span> 增长。</p>
+<p>这意味着：</p>
+<p>将有效长度扩大四倍，预期 <span class="arithmatex">\(Z\)</span> 才约扩大两倍。</p>
+<p>极短回答、标题、代码片段和固定模板通常缺乏足够有效样本。</p>
+<p>高重复率文本可能拥有很多 token，却没有相应数量的独立统计证据。</p>
+<p>通过降低阈值提高短文本召回率，会同时增加误报风险。</p>
+<p>工程上应记录有效 token 数、去重策略和检测窗口，而不是仅凭字符数判断文本是否足够长。小样本的尾概率优先使用适当的精确检验或经过验证的校准方法，不能无条件依赖正态近似。</p>
+<p>边界：短文本未检出，可能只是检测功效不足。</p>
+<h3 id="53">5.3 采样参数与水印强度相互制约</h3>
+<p>水印需要模型在若干合理候选之间存在选择空间。当分布高度集中时，既要维持输出质量，又要留下明显统计偏移，会更加困难。</p>
+<p>对于经典绿表方案，若先添加 logit 偏置 <span class="arithmatex">\(\delta\)</span>，再统一应用温度 <span class="arithmatex">\(T\)</span>，则绿表相对优势包含 <span class="arithmatex">\(\delta /T\)</span>。这一关系取决于具体操作顺序，不应推广到所有实现。</p>
+<p>高温采样：通常增加候选多样性，但也会改变绿表增益、生成质量与检测稳定性的关系。</p>
+<p>低温采样：候选分布更加集中，水印可能难以在不影响质量的条件下改变选择。</p>
+<p>贪心解码：当每步只有一个确定选择时，非失真式水印没有可利用的随机选择空间；强制选择其他 token 则可能改变原始输出。</p>
+<p>Top-k / Top-p：候选集裁剪可能排除部分绿表 token。偏置与裁剪的先后顺序会影响实际水印强度。</p>
+<p>SynthID-Text 的 Tournament sampling 同样受可用采样熵限制。Dathathri 等指出，低熵分布会限制水印嵌入能力；其 Gemini 生产部署和质量实验属于已发表论文中的发布方报告，不能据此推断所有解码设置均具有相同鲁棒性。</p>
+<h3 id="54">5.4 密钥泄露、伪造与主动去水印</h3>
+<p>需要分别建立威胁模型。</p>
+<p>密钥泄露（Key Leakage）：若攻击者获得生成或检测密钥，可能重建绿表分配规则，进而选择性提高或降低检测分数。密钥轮换、访问隔离和审计可以降低风险，但不能消除历史密钥泄露造成的归因问题。</p>
+<p>伪造（Spoofing）：攻击者尝试生成具有目标水印特征、却并非目标服务实际生成的文本。即使没有直接获得密钥，也可能通过大量查询推断部分水印规律。</p>
+<p>去水印（Scrubbing）：攻击者在保留内容可读性或语义的条件下，主动削弱检测统计量。一般性改写属于基础攻击；针对水印结构优化的改写更接近自适应攻击。</p>
+<p>证据等级：论文已发表。 Jovanović 等的 ICML 2024 论文 Watermark Stealing in Large Language Models 展示了通过查询水印模型，近似恢复水印规则并实施伪造、去水印攻击的可行性。其成功率与成本取决于论文实验中的目标方案、查询条件及攻击设置，不能解释为所有水印均可被相同成本破解。</p>
+<p>由此，安全评估不能只测试随机替换或普通改写，还需要区分黑盒查询、密钥泄露、检测器访问和自适应攻击等能力边界。</p>
+<h3 id="55">5.5 阴性结果与生产环境中的正确解读</h3>
+<p>检测阴性只表示：在给定密钥、检测算法、文本长度及阈值下，没有获得足以拒绝零假设的证据。</p>
+<p>它不等于：</p>
+<p>文本一定由人类撰写；</p>
+<p>文本从未经过模型生成；</p>
+<p>原始文本不存在水印；</p>
+<p>文本未遭遇编辑、翻译或攻击。</p>
+<p>实际部署应保存检测器版本、密钥版本、有效长度、统计量、阈值及适用的零假设校准信息。检测时还应确认模型家族、tokenizer 和预处理过程是否匹配。</p>
+<p>对于高风险场景，应同时报告阴性、阳性与证据不足的情况，并以已知来源文本、不同编辑强度、不同语言及攻击样本分别测量误报率和漏报率。</p>
+<p>最终边界是：水印是一种有条件的统计证据，不是不可删除的数字签名，更不是独立的责任归属证明。 涉及版权、内容审核或责任认定时，必须结合生成日志、可信来源记录与其他证据，详见站内<a href="../diffusion/safety-copyright-provenance/">安全与版权治理</a>对应页。</p>
+<h2 id="_5">六、手算算例、常见误解、自测与参考文献</h2>
+<h3 id="61-token">6.1 手算算例一：四个 Token 的绿质量变化</h3>
+<p>设某一步生成有四个候选 Token，原始概率为：</p>
+<p><span class="arithmatex">\(A = 0.4\)</span></p>
+<p><span class="arithmatex">\(B = 0.3\)</span></p>
+<p><span class="arithmatex">\(C = 0.2\)</span></p>
+<p><span class="arithmatex">\(D = 0.1\)</span></p>
+<p>假设密钥决定的绿表为 <span class="arithmatex">\(G=\{A\}\)</span>，绿表词表比例 <span class="arithmatex">\(\gamma =0.25\)</span>，添加的 logit 偏置为 <span class="arithmatex">\(\delta=\ln 2\)</span>。</p>
+<p>第一步：计算原始绿质量。</p>
+<p>绿质量 <span class="arithmatex">\(q\)</span> 是绿表 Token 的原始概率之和：</p>
+<div class="arithmatex">\[
+q=\sum_{v\in G}p(v)=0.4
+\]</div>
+<p>注意，<span class="arithmatex">\(\gamma =0.25\)</span> 表示四个候选中有一个属于绿表，并不意味着其概率质量为 0.25。</p>
+<p>第二步：添加偏置并重新归一化。</p>
+<p>对绿表 Token 的 logit 加上 ln2，等价于将其未归一化概率权重乘以 2。</p>
+<div class="arithmatex">\[
+q'=\frac{e^\delta q}{e^\delta q+(1-q)}
+=\frac{2\times0.4}{2\times0.4+0.6}
+=\frac47\approx0.5714
+\]</div>
+<p>这里的等价关系成立于其他 logit 不变、采用 Softmax 重新归一化的假设下。</p>
+<p>新概率分别为：</p>
+<p><span class="arithmatex">\(P'(A)=4/7\approx0.5714\)</span></p>
+<p><span class="arithmatex">\(P'(B)=3/14\approx0.2143\)</span></p>
+<p><span class="arithmatex">\(P'(C)=1/7\approx0.1429\)</span></p>
+<p><span class="arithmatex">\(P'(D)=1/14\approx0.0714\)</span></p>
+<p>结论（数学恒等式）： 添加正向绿表偏置后，绿质量从 0.4 提高到约 0.5714，但单次生成仍可能选择红表 Token。</p>
+<p>检测能力来自多个位置累积的统计偏差，而不是要求每个 Token 都属于绿表。</p>
+<p>四个等概率 token 仅 A 为绿，偏置 <span class="arithmatex">\(\ln 3\)</span> 时权重从 <span class="arithmatex">\((1,1,1,1)\)</span> 变为 <span class="arithmatex">\((3,1,1,1)\)</span>，A 概率从 25% 变为 50%。</p>
+<h3 id="62-100-token">6.2 手算算例二：100 Token 的检测门槛</h3>
+<p>设 <span class="arithmatex">\(\gamma =0.25\)</span>，检测位置数 <span class="arithmatex">\(n=100\)</span>，绿表命中数为 <span class="arithmatex">\(K\)</span>。</p>
+<p>在理想二项零假设下：</p>
+<div class="arithmatex">\[
+K\sim\operatorname{Binomial}(100,0.25)
+\]</div>
+<p>其期望和标准差分别为：</p>
+<div class="arithmatex">\[
+E[K]=25,\qquad
+\sigma_K=\sqrt{100\times0.25\times0.75}
+\approx4.3301
+\]</div>
+<p>定义检测统计量：</p>
+<div class="arithmatex">\[
+Z=\frac{K-25}{\sqrt{18.75}}
+\]</div>
+<p>要求 <span class="arithmatex">\(Z\ge 4\)</span>，则：</p>
+<div class="arithmatex">\[
+K\ge25+4\sqrt{18.75}\approx42.3205
+\]</div>
+<p>由于 <span class="arithmatex">\(K\)</span> 是整数，至少需要 43 次绿表命中。</p>
+<p><span class="arithmatex">\(K=42\)</span>：<span class="arithmatex">\(Z\approx 3.926\)</span>，未达到门槛。</p>
+<p><span class="arithmatex">\(K=43\)</span>：<span class="arithmatex">\(Z\approx 4.157\)</span>，达到门槛。</p>
+<p>这属于给定零假设下的数学计算，不是论文报告的模型实测召回率。</p>
+<p>精确尾概率 应使用二项分布：</p>
+<div class="arithmatex">\[
+P(K\ge43\mid H_0)
+=\sum_{k=43}^{100}
+\binom{100}{k}(0.25)^k(0.75)^{100-k}
+\approx6.4244\times10^{-5}
+\]</div>
+<p>即约 0.006424%，在理想条件下相当于每十万次检验约 6.42 次误报的期望。</p>
+<p>若直接采用标准正态近似：</p>
+<p><span class="arithmatex">\(P(N(0,1)\ge 4)\approx3.1671\times10^{-5}\)</span></p>
+<p>按实际 <span class="arithmatex">\(Z\approx 4.157\)</span> 计算，约 1.6128×10⁻⁵</p>
+<p>对 <span class="arithmatex">\(K\ge 43\)</span> 作连续性校正，约 2.6561×10⁻⁵</p>
+<p>三者都小于精确二项尾概率。</p>
+<p>结论（数值近似）： 正态近似在此极端尾部明显低估误报概率。连续性校正有所改善，但仍不能代替精确计算。</p>
+<p>以上误报率依赖理想二项假设。真实文本中的重复上下文、相关 Token、确定性输出及检测位置筛选，可能破坏独立同分布假设。因此，生产环境还需使用与实际检测流程一致的无水印文本校准阈值。</p>
+<p>若命中 45 次，<span class="arithmatex">\(Z\approx4.619\)</span>，正态近似尾概率约 <span class="arithmatex">\(1.93\times10^{-6}\)</span>，精确二项右尾约 <span class="arithmatex">\(1.09\times10^{-5}\)</span>。极端尾部的差异会影响阈值选择。</p>
+<h3 id="63">6.3 为什么极低误报率不等于极高后验概率</h3>
+<p>检测的 <span class="arithmatex">\(p\)</span>-value 不是“文本由 AI 生成的概率”。</p>
+<p>假设某场景中，真正来自目标水印系统的文本占比仅 0.01%，检测灵敏度为 80%，误报率使用上述理想值。</p>
+<p>根据贝叶斯公式：</p>
+<div class="arithmatex">\[
+P(W\mid +)=
+\frac{P(+\mid W)P(W)}
+{P(+\mid W)P(W)+P(+\mid\neg W)P(\neg W)}
+\approx55.46\%
+\]</div>
+<p>这是一个假设性部署算例，不是实测精度。</p>
+<p>即使检测的误报率很低，在目标水印文本极其罕见的环境中，阳性结果仍可能只有约 55% 的后验可信度。改变先验比例或实际召回率，结果也会改变。</p>
+<p>此外，<span class="arithmatex">\(W\)</span> 表示“由指定水印机制生成”，不能偷换为“由任何 AI 生成”。</p>
+<h3 id="64">6.4 常见误解与纠正</h3>
+<p>误解一：<span class="arithmatex">\(Z\)</span> 越大，AI 生成概率就越高。</p>
+<p>纠正：<span class="arithmatex">\(Z\)</span> 反映相对于指定零假设的统计偏离程度。要计算后验概率，还需要先验概率、灵敏度、误报率及适用人群。</p>
+<p>误解二：水印阴性意味着人类原创。</p>
+<p>纠正：没有使用该水印的模型、短文本、翻译文本以及经过改写的输出，都可能呈阴性。阴性只能说明未达到当前检测门槛。</p>
+<p>误解三：绿表占比等于绿质量。</p>
+<p>纠正：<span class="arithmatex">\(\gamma\)</span> 是词表数量比例，<span class="arithmatex">\(q\)</span> 是概率质量。两者仅在额外的分布假设下才可能相等，不能直接互换。</p>
+<p>误解四：水印一定能抵抗改写、翻译和编辑。</p>
+<p>纠正：语义相同不代表 Token 序列相同。改写可能破坏密钥驱动的局部关联；删除、插入与翻译还会改变检测上下文。鲁棒性属于具体攻击设置下的经验结论。</p>
+<p>误解五：检测阈值越高越好。</p>
+<p>纠正：提高阈值通常降低误报，同时降低召回。短文本尤其容易因为有效证据不足而漏检，阈值应由真实业务成本决定。</p>
+<p>误解六：所有水印都会改变原始 Token 分布。</p>
+<p>纠正：经典绿表 logit 偏置属于有分布扰动的方案；Aaronson 提出的相关构造以及 SynthID-Text 的部分配置可具有分布保持性质。分布保持也不意味着任意改写后仍可检测。</p>
+<h3 id="65">6.5 自测题与答案要点</h3>
+<p>四 Token 算例中，为什么 <span class="arithmatex">\(\gamma =0.25\)</span> 而 <span class="arithmatex">\(q=0.4\)</span>？</p>
+<p>要点：前者按词表元素计数，后者按原始概率求和；绿表 Token 的概率可以不均匀。</p>
+<p>当 <span class="arithmatex">\(n=100\)</span>、<span class="arithmatex">\(\gamma =0.25\)</span> 时，为什么 <span class="arithmatex">\(Z\ge 4\)</span> 至少需要 43 次命中？</p>
+<p>要点：期望为 25，标准差约 4.3301；42 次对应 <span class="arithmatex">\(Z\approx 3.926\)</span>，43 次对应 <span class="arithmatex">\(Z\approx 4.157\)</span>。</p>
+<p>为什么该算例应优先报告精确二项尾概率？</p>
+<p>要点：样本量有限、分布离散、检测处于极端尾部；普通正态近似存在明显偏差。</p>
+<p>为什么 <span class="arithmatex">\(p\)</span>-value 很小也不能直接宣布文本由 AI 编写？</p>
+<p>要点：假设检验不提供来源后验概率；还要考虑基准率、检测灵敏度、模型覆盖范围及多重检验。</p>
+<p>一篇文章经翻译后水印检测失败，应如何诊断？</p>
+<p>要点：核对密钥、分词器、检测位置和原文长度；比较原文与译文的统计量；检查上下文关联是否遭到破坏。不能仅凭阴性证明原文没有水印。</p>
+<p><strong>为何不要永久固定 25% 词表为绿？</strong> 固定频率偏差容易暴露；密钥和上下文让身份动态变化。</p>
+<h3 id="66">6.6 速记卡</h3>
+<p>嵌入： 绿表 logit 偏置提高绿质量，但不保证每次命中。</p>
+<p>统计： <span class="arithmatex">\(Z\)</span> 衡量偏离；极端尾部优先计算精确概率。</p>
+<p>归因： 小 <span class="arithmatex">\(p\)</span>-value 不等于高 AI 来源后验概率。</p>
+<p>鲁棒性： 长度、熵、改写、翻译及编辑都会影响检测能力。</p>
+<p>部署： 阈值必须结合真实阴性样本、基准率和误报成本校准。</p>
+<p>边界： 水印是来源识别的辅助证据，不是作者身份或版权归属的最终证明；治理问题详见站内安全版权治理页。</p>
+<h3 id="67">6.7 参考文献与证据等级</h3>
+<p><strong>1.</strong> Kirchenbauer, J., et al. (2023). A Watermark for Large Language Models. Proceedings of the 40th International Conference on Machine Learning, PMLR 202:17061–17084。</p>
+<p>ICML 正式论文 · <a href="https://arxiv.org/abs/2301.10226">arXiv:2301.10226</a></p>
+<p>证据等级：论文已发表。 经典绿表 logit 偏置、统计检测与质量权衡的主要依据。</p>
+<p><strong>2.</strong> Dathathri, S., et al. (2024). Scalable watermarking for identifying large language model outputs. Nature, 634, 818–823. <a href="https://doi.org/10.1038/s41586-024-08025-4">DOI: 10.1038/s41586-024-08025-4</a>。</p>
+<p><a href="https://doi.org/10.1038/s41586-024-08025-4">Nature 正式论文</a> · <a href="https://github.com/google-deepmind/synthid-text">开源实现</a></p>
+<p>证据等级：论文已发表；Gemini 生产部署与实验结果为发布方报告。 介绍 SynthID-Text 的 Tournament sampling、分布保持配置及工程部署；不能将发布方结果直接视为独立复现。</p>
+<p><strong>3.</strong> Aaronson, S. (2023). Watermarking of Large Language Models. Simons Institute 讲座，2023 年 8 月 17 日。</p>
+<p>官方讲座页面与录像</p>
+<p>证据等级：公开学术讲座，非该条目的同行评议论文。 提供基于密钥伪随机采样、分布保持水印及其检测局限的早期思路；不应将讲座误引为已经正式发表的期刊论文。</p>
+<p>相关页面：<a href="../diffusion/safety-copyright-provenance/">安全版权治理</a></p>
+<h2 id="_6">来源</h2>
+<p>【出处已核实】Kirchenbauer 等的绿表方案发表于 ICML 2023，SynthID-Text 发表于 Nature 2024；Gemini 生产部署为发布方报告。</p>
+<ul>
+<li><a href="https://chatgpt.com/c/6b1c3094-dd84-83ea-a097-447d0d43c1d6">GPT session 原始回答</a></li>
+</ul>
+<p>扩写正文依次拼接六个独立 session，实际模型为 GPT-6 High（6.2 Locked）。</p>
+<ul>
+<li><a href="https://chatgpt.com/c/6b20e1bb-5410-83e9-b21f-3caf4d3d93c9">一、学习目标、问题与直觉</a></li>
+<li><a href="https://chatgpt.com/c/6b20e247-efd4-83ea-ba1d-70a72462887d">二、机制（一）：绿表嵌入与检测统计</a></li>
+<li><a href="https://chatgpt.com/c/6b20e2f3-3a60-83ea-b1cf-07851acb9768">三、机制（二）：SynthID-Text 与分布保持路线</a></li>
+<li><a href="https://chatgpt.com/c/6b20e37f-9afc-83ea-a054-96a4566e13a5">四、误报的数学与部署现实</a></li>
+<li><a href="https://chatgpt.com/c/6b20e40b-018c-83ea-a652-34690e8dc2c9">五、鲁棒性、攻击与失效边界</a></li>
+<li><a href="https://chatgpt.com/c/6b20e487-5940-83ec-94d9-fc9c0d145b19">六、手算算例、常见误解、自测与参考文献</a></li>
+</ul>
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12Z"/></svg>
+  回到页面顶部
+</button>
+        
+      </main>
+      
+  
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+        <div class="md-social">
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://github.com/antgwy" target="_blank" rel="noopener" title="github.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+  <!--agw:foot--><nav class="agw agw-foot" aria-label="全站导航（页脚）"><a href="/">主页</a><a href="/blog/">博客</a><a href="/note/">笔记</a><a href="/wiki/">知识库</a></nav><!--/agw:foot-->
+
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    <script id="__config" type="application/json">{"base": "../..", "features": ["navigation.tabs", "navigation.sections", "navigation.top", "search.highlight", "search.share", "content.code.copy"], "search": "../../assets/javascripts/workers/search.b8dbb3d2.min.js", "translations": {"clipboard.copied": "\u5df2\u590d\u5236", "clipboard.copy": "\u590d\u5236", "search.result.more.one": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.more.other": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 # \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.none": "\u6ca1\u6709\u627e\u5230\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.one": "\u627e\u5230 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.other": "# \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.placeholder": "\u952e\u5165\u4ee5\u5f00\u59cb\u641c\u7d22", "search.result.term.missing": "\u7f3a\u5c11", "select.version": "\u9009\u62e9\u5f53\u524d\u7248\u672c"}}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.fe8b6f2b.min.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+      
+    
+  </body>
+</html>
