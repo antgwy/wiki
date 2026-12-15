@@ -1,0 +1,3452 @@
+
+<!doctype html>
+<html lang="zh" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="用批处理与调度应对逐 token 解码的带宽和时延瓶颈。">
+      
+      
+        <meta name="author" content="antgwy">
+      
+      
+        <link rel="canonical" href="https://antgwy.top/wiki/llm/decode-infra/">
+      
+      
+        <link rel="prev" href="../prefix-caching/">
+      
+      
+        <link rel="next" href="../speculative-decoding/">
+      
+      
+      <link rel="icon" href="../../img/favicon.ico">
+      <meta name="generator" content="mkdocs-1.6.0, mkdocs-material-9.5.30">
+    
+    
+  
+    
+      
+        <title>Decode Infra 解码基础设施 - wtyang's wiki</title>
+      
+    
+  
+
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.3cba04c6.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.06af60db.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Ubuntu:300,300i,400,400i,700,700i%7CUbuntu+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Ubuntu";--md-code-font:"Ubuntu Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="/agw/nav.css?v=20261204c">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+    
+  
+  
+  <meta property="og:title" content="Decode Infra 解码基础设施 - wtyang's wiki">
+  <meta property="og:description" content="用批处理与调度应对逐 token 解码的带宽和时延瓶颈。">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://antgwy.top/wiki/llm/decode-infra/">
+  
+
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#decode-infra" class="md-skip">
+          跳转至
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+  <!--agw:top--><nav class="agw" aria-label="全站导航"><a class="agw-brand" href="/">antgwy.top</a><a href="/">主页</a><a href="/blog/">博客</a><a href="/note/">笔记</a><a href="/wiki/" aria-current="true">知识库</a></nav>
+  
+    <!--agw:up--><nav class="agw-up" aria-label="返回上一级"><a href="/wiki/">← 知识库首页</a></nav><!--/agw:up-->
+  
+  <!--/agw:top-->
+  
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="页眉">
+    <a href="../.." title="wtyang&#39;s wiki" class="md-header__button md-logo" aria-label="wtyang's wiki" data-md-component="logo"><img src="../../img/favicon.ico" alt="" width="24" height="24" style="width:24px;height:24px;max-width:2.4rem;max-height:2.4rem;object-fit:contain"></a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3V6m0 5h18v2H3v-2m0 5h18v2H3v-2Z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            wtyang's wiki
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Decode Infra 解码基础设施
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12 20 8.69Z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12c0-2.42-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12 20 8.69Z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var media,input,key,value,palette=__md_get("__palette");if(palette&&palette.color){"(prefers-color-scheme)"===palette.color.media&&(media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']"),palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent"));for([key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      <label class="md-header__button md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.516 6.516 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5Z"/></svg>
+      </label>
+      <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="搜索" placeholder="搜索" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.516 6.516 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5Z"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11h12Z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="查找">
+        
+          <a href="javascript:void(0)" class="md-search__icon md-icon" title="分享" aria-label="分享" data-clipboard data-clipboard-text="" data-md-component="search-share" tabindex="-1">
+            
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7 0-.24-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9a3 3 0 0 0-3 3 3 3 0 0 0 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.15c-.05.21-.08.43-.08.66 0 1.61 1.31 2.91 2.92 2.91 1.61 0 2.92-1.3 2.92-2.91A2.92 2.92 0 0 0 18 16.08Z"/></svg>
+          </a>
+        
+        <button type="reset" class="md-search__icon md-icon" title="清空当前内容" aria-label="清空当前内容" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12 19 6.41Z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            正在初始化搜索引擎
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/antgwy/wiki" title="前往仓库" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M439.55 236.05 244 40.45a28.87 28.87 0 0 0-40.81 0l-40.66 40.63 51.52 51.52c27.06-9.14 52.68 16.77 43.39 43.68l49.66 49.66c34.23-11.8 61.18 31 35.47 56.69-26.49 26.49-70.21-2.87-56-37.34L240.22 199v121.85c25.3 12.54 22.26 41.85 9.08 55a34.34 34.34 0 0 1-48.55 0c-17.57-17.6-11.07-46.91 11.25-56v-123c-20.8-8.51-24.6-30.74-18.64-45L142.57 101 8.45 235.14a28.86 28.86 0 0 0 0 40.81l195.61 195.6a28.86 28.86 0 0 0 40.8 0l194.69-194.69a28.86 28.86 0 0 0 0-40.81z"/></svg>
+  </div>
+  <div class="md-source__repository">
+    antgwy/wiki
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav aria-label="分类" class="md-tabs" data-md-component="tabs"><div class="md-grid"><ul class="md-tabs__list">
+<li class="md-tabs__item"><a class="md-tabs__link" href="/wiki/">Home</a></li>
+<li class="md-tabs__item"><a class="md-tabs__link" href="/wiki/cs-basics/">CS Basics</a></li>
+<li class="md-tabs__item"><a class="md-tabs__link" href="/wiki/cpp/">Coding Languages</a></li>
+<li class="md-tabs__item md-tabs__item--active"><a class="md-tabs__link" href="/wiki/llm/" aria-current="true">LLM</a></li>
+<li class="md-tabs__item"><a class="md-tabs__link" href="/wiki/ai-knowledge/">Investing</a></li>
+<li class="md-tabs__item"><a class="md-tabs__link" href="/wiki/options/">Options</a></li>
+<li class="md-tabs__item"><a class="md-tabs__link" href="/wiki/tools/mkdocs/">Tools</a></li>
+<li class="md-tabs__item"><a class="md-tabs__link" href="/wiki/misc/anime/">Misc</a></li>
+</ul></div></nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav aria-label="导航栏" class="md-nav md-nav--primary md-nav--lifted" data-md-level="0">
+<label class="md-nav__title" for="__drawer">
+<a aria-label="wtyang's wiki" class="md-nav__button md-logo" data-md-component="logo" href="/wiki/" title="wtyang's wiki"><img src="../../img/favicon.ico" alt="" width="24" height="24" style="width:24px;height:24px;max-width:2.4rem;max-height:2.4rem;object-fit:contain"></a>
+    wtyang's wiki
+  </label>
+<div class="md-nav__source">
+<a class="md-source" data-md-component="source" href="https://github.com/antgwy/wiki" title="前往仓库">
+<div class="md-source__icon md-icon">
+<svg viewbox="0 0 448 512" xmlns="http://www.w3.org/2000/svg"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M439.55 236.05 244 40.45a28.87 28.87 0 0 0-40.81 0l-40.66 40.63 51.52 51.52c27.06-9.14 52.68 16.77 43.39 43.68l49.66 49.66c34.23-11.8 61.18 31 35.47 56.69-26.49 26.49-70.21-2.87-56-37.34L240.22 199v121.85c25.3 12.54 22.26 41.85 9.08 55a34.34 34.34 0 0 1-48.55 0c-17.57-17.6-11.07-46.91 11.25-56v-123c-20.8-8.51-24.6-30.74-18.64-45L142.57 101 8.45 235.14a28.86 28.86 0 0 0 0 40.81l195.61 195.6a28.86 28.86 0 0 0 40.8 0l194.69-194.69a28.86 28.86 0 0 0 0-40.81z"></path></svg>
+</div>
+<div class="md-source__repository">
+    antgwy/wiki
+  </div>
+</a>
+</div>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/">
+<span class="md-ellipsis">
+    Home
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+<span class="md-ellipsis">
+    CS Basics
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_label" class="md-nav" data-md-level="1">
+<label class="md-nav__title" for="__nav_2">
+<span class="md-nav__icon md-icon"></span>
+            CS Basics
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2_2" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2_2" id="__nav_2_2_label" tabindex="0">
+<span class="md-ellipsis">
+    Operating System
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_2_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_2_2">
+<span class="md-nav__icon md-icon"></span>
+            Operating System
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/os/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/os/process-thread/">
+<span class="md-ellipsis">
+    进程与线程
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/os/virtual-memory/">
+<span class="md-ellipsis">
+    虚拟内存、分页与地址转换
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/os/concurrency/">
+<span class="md-ellipsis">
+    并发同步、条件等待与死锁
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/os/interview/">
+<span class="md-ellipsis">
+    面试题
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2_3" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2_3" id="__nav_2_3_label" tabindex="0">
+<span class="md-ellipsis">
+    Computer Network
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_3_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_2_3">
+<span class="md-nav__icon md-icon"></span>
+            Computer Network
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/network/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/network/basic/">
+<span class="md-ellipsis">
+    基础知识
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/network/tcp-reliability/">
+<span class="md-ellipsis">
+    TCP 可靠传输、窗口与拥塞控制
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/network/http-tls/">
+<span class="md-ellipsis">
+    HTTP 语义、缓存与 TLS 安全连接
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/network/interview/">
+<span class="md-ellipsis">
+    面试题
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2_4" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2_4" id="__nav_2_4_label" tabindex="0">
+<span class="md-ellipsis">
+    Machine Learning
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_4_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_2_4">
+<span class="md-nav__icon md-icon"></span>
+            Machine Learning
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/ML/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/ML/learning-framework/">
+<span class="md-ellipsis">
+    机器学习的问题、损失与优化
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/ML/generalization-evaluation/">
+<span class="md-ellipsis">
+    过拟合、数据切分与模型评估
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/ML/interview/">
+<span class="md-ellipsis">
+    面试题
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2_5" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2_5" id="__nav_2_5_label" tabindex="0">
+<span class="md-ellipsis">
+    Database &amp; Storage
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_5_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_2_5">
+<span class="md-nav__icon md-icon"></span>
+            Database &amp; Storage
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/sql-basics.html">
+<span class="md-ellipsis">
+    关系模型与 SQL 基础
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/index-btree.html">
+<span class="md-ellipsis">
+    索引与 B+ 树
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/transactions-mvcc.html">
+<span class="md-ellipsis">
+    事务、隔离级别与 MVCC
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/locks-concurrency.html">
+<span class="md-ellipsis">
+    锁与并发控制
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/wal-recovery.html">
+<span class="md-ellipsis">
+    WAL 与崩溃恢复
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/redis-cache.html">
+<span class="md-ellipsis">
+    Redis 与缓存一致性
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/database/interview.html">
+<span class="md-ellipsis">
+    数据库面试题速查
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2_6" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2_6" id="__nav_2_6_label" tabindex="0">
+<span class="md-ellipsis">
+    Data Structures &amp; Algorithms
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_6_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_2_6">
+<span class="md-nav__icon md-icon"></span>
+            Data Structures &amp; Algorithms
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/algorithms/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/algorithms/complexity-structures.html">
+<span class="md-ellipsis">
+    复杂度与基础结构（哈希表主干）
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/algorithms/trees-heaps.html">
+<span class="md-ellipsis">
+    树与堆
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/algorithms/sorting.html">
+<span class="md-ellipsis">
+    排序与选择
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/algorithms/dynamic-programming.html">
+<span class="md-ellipsis">
+    动态规划
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/algorithms/graphs-search.html">
+<span class="md-ellipsis">
+    图与搜索
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/algorithms/interview-patterns.html">
+<span class="md-ellipsis">
+    模式识别与高频题型（旗舰 · 速查）
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_2_7" type="checkbox"/>
+<label class="md-nav__link" for="__nav_2_7" id="__nav_2_7_label" tabindex="0">
+<span class="md-ellipsis">
+    System Design
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_2_7_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_2_7">
+<span class="md-nav__icon md-icon"></span>
+            System Design
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/system-design/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/system-design/cinema-booking/">
+<span class="md-ellipsis">
+    如何构建一个电影院购票系统（Optiver 一面）
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_3" type="checkbox"/>
+<label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+<span class="md-ellipsis">
+    Coding Languages
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_3_label" class="md-nav" data-md-level="1">
+<label class="md-nav__title" for="__nav_3">
+<span class="md-nav__icon md-icon"></span>
+            Coding Languages
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cpp/">
+<span class="md-ellipsis">
+    C++
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/java/">
+<span class="md-ellipsis">
+    Java
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input checked="" class="md-nav__toggle md-toggle" id="__nav_4" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+<span class="md-ellipsis">
+    LLM
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="true" aria-labelledby="__nav_4_label" class="md-nav" data-md-level="1">
+<label class="md-nav__title" for="__nav_4">
+<span class="md-nav__icon md-icon"></span>
+            LLM
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/ai-engineering-interview/">
+<span class="md-ellipsis">
+    AI 工程面试地图
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_4_3" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4_3" id="__nav_4_3_label" tabindex="">
+<span class="md-ellipsis">
+    Foundations
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_4_3_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_4_3">
+<span class="md-nav__icon md-icon"></span>
+            Foundations
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/foundations/">
+<span class="md-ellipsis">
+    索引
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/overview-and-taxonomy/">
+<span class="md-ellipsis">
+    概览与分类
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/tokenization-and-embeddings/">
+<span class="md-ellipsis">
+    分词与嵌入
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/attention/">
+<span class="md-ellipsis">
+    注意力机制
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/transformer-block/">
+<span class="md-ellipsis">
+    Transformer 模块
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/long-context-and-efficient-attention/">
+<span class="md-ellipsis">
+    长上下文与高效注意力
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/scaling-moe-and-model-families/">
+<span class="md-ellipsis">
+    缩放、MoE 与模型家族
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/positional-embeddings-rope/">
+<span class="md-ellipsis">
+    位置编码与 RoPE 深入
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/model-evaluation-benchmarks/">
+<span class="md-ellipsis">
+    语言模型评测与基准
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_4_4" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4_4" id="__nav_4_4_label" tabindex="">
+<span class="md-ellipsis">
+    Training &amp; Alignment
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_4_4_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_4_4">
+<span class="md-nav__icon md-icon"></span>
+            Training &amp; Alignment
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/training-and-alignment-algorithms/">
+<span class="md-ellipsis">
+    训练与对齐算法
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/fine-tuning/">
+<span class="md-ellipsis">
+    P9a 微调
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/data-curation-and-contamination/">
+<span class="md-ellipsis">
+    预训练数据治理与污染控制
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/pretraining-systems/">
+<span class="md-ellipsis">
+    LLM 预训练工程
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/rlhf-dpo-grpo/">
+<span class="md-ellipsis">
+    对齐方法：RLHF、DPO、GRPO
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/post-training-evaluation/">
+<span class="md-ellipsis">
+    后训练效果评估
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/on-policy-distillation/">
+<span class="md-ellipsis">
+    OPD 在策略知识蒸馏
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/opd-gkd/">
+<span class="md-ellipsis">
+    GKD
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/opd-minillm/">
+<span class="md-ellipsis">
+    MiniLLM
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/opd-distillm/">
+<span class="md-ellipsis">
+    DistiLLM
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/opd-opsd/">
+<span class="md-ellipsis">
+    OPSD
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/opd-sdpo/">
+<span class="md-ellipsis">
+    SDPO
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/opd-sdft/">
+<span class="md-ellipsis">
+    SDFT
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/opd-mopd/">
+<span class="md-ellipsis">
+    MOPD
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/opd-eopd/">
+<span class="md-ellipsis">
+    EOPD
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/opd-topk/">
+<span class="md-ellipsis">
+    Top-K OPD
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/opd-grpo-hybrid/">
+<span class="md-ellipsis">
+    OPD+GRPO / G-OPD
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/rl-infra/">
+<span class="md-ellipsis">
+    RL Infra 强化学习基础设施
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+<input checked="" class="md-nav__toggle md-toggle" id="__nav_4_5" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4_5" id="__nav_4_5_label" tabindex="">
+<span class="md-ellipsis">
+    Inference Systems
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="true" aria-labelledby="__nav_4_5_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_4_5">
+<span class="md-nav__icon md-icon"></span>
+            Inference Systems
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/decoding-and-sampling/">
+<span class="md-ellipsis">
+    解码与采样
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/kv-cache-and-prefill/">
+<span class="md-ellipsis">
+    KV 缓存与预填充
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/serving-batching-scheduling/">
+<span class="md-ellipsis">
+    LLM Serving、Batching 与 Scheduling
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/prefill-decode-disaggregation/">
+<span class="md-ellipsis">
+    Prefill/Decode 分离式架构
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/inference-observability-benchmarking/">
+<span class="md-ellipsis">
+    推理系统观测与性能基准
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/memory-budgeting-and-kv-eviction/">
+<span class="md-ellipsis">
+    推理显存预算与缓存管理
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/quantization/">
+<span class="md-ellipsis">
+    P7a 量化
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/prefix-caching/">
+<span class="md-ellipsis">
+    Prefix Caching 前缀缓存
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--active">
+<input class="md-nav__toggle md-toggle" id="__toc" type="checkbox"/>
+<label class="md-nav__link md-nav__link--active" for="__toc">
+<span class="md-ellipsis">
+    Decode Infra 解码基础设施
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<a class="md-nav__link md-nav__link--active" href="/wiki/llm/decode-infra/">
+<span class="md-ellipsis">
+    Decode Infra 解码基础设施
+  </span>
+</a>
+<nav aria-label="目录" class="md-nav md-nav--secondary">
+<label class="md-nav__title" for="__toc">
+<span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+<ul class="md-nav__list" data-md-component="toc" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#_1">
+<span class="md-ellipsis">
+      一、学习目标、问题与直觉
+    </span>
+</a>
+<nav aria-label="一、学习目标、问题与直觉" class="md-nav">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#11-token-token">
+<span class="md-ellipsis">
+      1.1 自回归生成：跨 Token 串行，Token 内并行
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#12-token">
+<span class="md-ellipsis">
+      1.2 每生成一个 Token，都要重新走一遍模型
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#13-batch">
+<span class="md-ellipsis">
+      1.3 Batch 改变吞吐量，却不消除串行依赖
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#14">
+<span class="md-ellipsis">
+      1.4 延迟敏感与吞吐敏感：两种不同的优化目标
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#15-prefill-decode">
+<span class="md-ellipsis">
+      1.5 为什么 Prefill 与 Decode 是两套优化手艺
+    </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#_2">
+<span class="md-ellipsis">
+      二、机制（一）：访存瓶颈与算术强度
+    </span>
+</a>
+<nav aria-label="二、机制（一）：访存瓶颈与算术强度" class="md-nav">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#21-decode">
+<span class="md-ellipsis">
+      2.1 为什么 Decode 容易受到显存带宽限制
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#22-batch">
+<span class="md-ellipsis">
+      2.2 Batch 如何提高算术强度
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#23-kv">
+<span class="md-ellipsis">
+      2.3 权重与 KV 读取的不对称性
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#24-kv">
+<span class="md-ellipsis">
+      2.4 加入 KV 后，算术强度如何变化
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#25-gqamla-kv">
+<span class="md-ellipsis">
+      2.5 GQA、MLA 与 KV 带宽
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#26-decode">
+<span class="md-ellipsis">
+      2.6 为什么量化不能直接换算为 Decode 加速倍数
+    </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#batching">
+<span class="md-ellipsis">
+      三、机制（二）：Batching 与执行栈
+    </span>
+</a>
+<nav aria-label="三、机制（二）：Batching 与执行栈" class="md-nav">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#31-continuous-batching-gpu">
+<span class="md-ellipsis">
+      3.1 Continuous Batching：从请求集合到 GPU 执行批次
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#32-batch">
+<span class="md-ellipsis">
+      3.2 Batch 如何改变吞吐与单条延迟
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#33-cuda-graph">
+<span class="md-ellipsis">
+      3.3 CUDA Graph：减少重复执行的启动成本
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#34-kernel">
+<span class="md-ellipsis">
+      3.4 Kernel 融合与采样：不能忽略的小算子
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#35-attention">
+<span class="md-ellipsis">
+      3.5 长上下文 Attention：分块并行与退化
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#36">
+<span class="md-ellipsis">
+      3.6 投机解码在执行栈中的位置
+    </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#_3">
+<span class="md-ellipsis">
+      四、机制（三）：瓶颈定位与指标
+    </span>
+</a>
+<nav aria-label="四、机制（三）：瓶颈定位与指标" class="md-nav">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#41-tpot-itl">
+<span class="md-ellipsis">
+      4.1 TPOT 与 ITL：不能只看平均值
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#42-p99-itl">
+<span class="md-ellipsis">
+      4.2 P99 ITL 突然跳升：按执行链路排查
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#43-gpu">
+<span class="md-ellipsis">
+      4.3 GPU 利用率为什么容易误导
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#44">
+<span class="md-ellipsis">
+      4.4 如何测量吞吐—延迟帕累托前沿
+    </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#_4">
+<span class="md-ellipsis">
+      五、手算算例
+    </span>
+</a>
+<nav aria-label="五、手算算例" class="md-nav">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#51">
+<span class="md-ellipsis">
+      5.1 建立虚构硬件与模型假设
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#52-batch-1">
+<span class="md-ellipsis">
+      5.2 Batch 1：权重读取决定理想下限
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#53-batch-8">
+<span class="md-ellipsis">
+      5.3 Batch 8：吞吐增加不等于单条延迟降低八倍
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#54-8k-kv">
+<span class="md-ellipsis">
+      5.4 加入 8K 上下文的 KV 读取
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#55-kv">
+<span class="md-ellipsis">
+      5.5 瓶颈何时由权重读取转向 KV 读取？
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#56">
+<span class="md-ellipsis">
+      5.6 如何解释这些理论结果？
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#57">
+<span class="md-ellipsis">
+      5.7 补充算例
+    </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#_5">
+<span class="md-ellipsis">
+      六、工程权衡、常见误解、自测与参考文献
+    </span>
+</a>
+<nav aria-label="六、工程权衡、常见误解、自测与参考文献" class="md-nav">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#61">
+<span class="md-ellipsis">
+      6.1 工程权衡：吞吐、延迟与资源利用率
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#62">
+<span class="md-ellipsis">
+      6.2 常见误解与修正
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#63">
+<span class="md-ellipsis">
+      6.3 自测题（附答案要点）
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#64">
+<span class="md-ellipsis">
+      6.4 速记卡
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#65">
+<span class="md-ellipsis">
+      6.5 参考文献
+    </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#_6">
+<span class="md-ellipsis">
+      来源
+    </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/speculative-decoding/">
+<span class="md-ellipsis">
+    推测解码
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/distributed-inference-parallelism/">
+<span class="md-ellipsis">
+    分布式推理并行
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/dspark/">
+<span class="md-ellipsis">
+    DSpark
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_4_6" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4_6" id="__nav_4_6_label" tabindex="">
+<span class="md-ellipsis">
+    Agents &amp; Applications
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_4_6_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_4_6">
+<span class="md-nav__icon md-icon"></span>
+            Agents &amp; Applications
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/rag/">
+<span class="md-ellipsis">
+    P11 检索增强生成
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/rag-retrieval-and-evaluation/">
+<span class="md-ellipsis">
+    RAG 检索流水线与评估
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/prompt-injection-and-tool-security/">
+<span class="md-ellipsis">
+    Prompt Injection 与工具安全
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/context-engineering-and-evidence/">
+<span class="md-ellipsis">
+    长上下文 Agent 的证据一致性
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/durable-workflows-and-recovery/">
+<span class="md-ellipsis">
+    持久化 Agent 工作流与恢复
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/agent-evaluation-protocols/">
+<span class="md-ellipsis">
+    Agent 评测协议与测试基准
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_4_6_7" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4_6_7" id="__nav_4_6_7_label" tabindex="0">
+<span class="md-ellipsis">
+    P12 智能体
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_4_6_7_label" class="md-nav" data-md-level="3">
+<label class="md-nav__title" for="__nav_4_6_7">
+<span class="md-nav__icon md-icon"></span>
+            P12 智能体
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/agent/">
+<span class="md-ellipsis">
+    索引
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/agent/principles/">
+<span class="md-ellipsis">
+    决策闭环
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/agent/minimal-loop/">
+<span class="md-ellipsis">
+    最小循环与增量演进
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/agent/tool-schema/">
+<span class="md-ellipsis">
+    工具契约与函数调用
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/agent/mcp-integration/">
+<span class="md-ellipsis">
+    接入 MCP 工具
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/agent/tool-runtime/">
+<span class="md-ellipsis">
+    工具异常与恢复
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/agent/state-planning/">
+<span class="md-ellipsis">
+    状态、记忆与规划
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/agent/evaluation-safety/">
+<span class="md-ellipsis">
+    可观测性、评估与安全
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/agent/multi-agent/">
+<span class="md-ellipsis">
+    多智能体与架构选择
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/mcp/">
+<span class="md-ellipsis">
+    P13 模型上下文协议
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/harness-infra/">
+<span class="md-ellipsis">
+    Harness Infra
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_4_6_10" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4_6_10" id="__nav_4_6_10_label" tabindex="0">
+<span class="md-ellipsis">
+    场景排障
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_4_6_10_label" class="md-nav" data-md-level="3">
+<label class="md-nav__title" for="__nav_4_6_10">
+<span class="md-nav__icon md-icon"></span>
+            场景排障
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/scenarios/">
+<span class="md-ellipsis">
+    索引
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/scenarios/output-control-and-limits/">
+<span class="md-ellipsis">
+    输出控制与限制
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/scenarios/reliability-state-and-training/">
+<span class="md-ellipsis">
+    可靠性、状态与训练
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_4_7" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4_7" id="__nav_4_7_label" tabindex="">
+<span class="md-ellipsis">
+    Advanced Topics
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_4_7_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_4_7">
+<span class="md-nav__icon md-icon"></span>
+            Advanced Topics
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-engineering/llm-fundamentals/frontier-models-and-topics/">
+<span class="md-ellipsis">
+    前沿模型与话题
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/">
+<span class="md-ellipsis">
+    LLM Systems &amp; Frontiers
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/rsi/">
+<span class="md-ellipsis">
+    RSI 递归自我改进
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/jev-system-one/">
+<span class="md-ellipsis">
+    Jev 与 System One
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/lrm/">
+<span class="md-ellipsis">
+    大型推理模型 LRM
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/rlm/">
+<span class="md-ellipsis">
+    递归语言模型 RLM
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/dlm/">
+<span class="md-ellipsis">
+    扩散语言模型 DLM
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/cs-basics/llm/llm-watermarking/">
+<span class="md-ellipsis">
+    LLM 水印
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/test-time-compute-and-verification/">
+<span class="md-ellipsis">
+    测试时计算与验证器
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--section md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_4_8" type="checkbox"/>
+<label class="md-nav__link" for="__nav_4_8" id="__nav_4_8_label" tabindex="">
+<span class="md-ellipsis">
+    Diffusion
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_4_8_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_4_8">
+<span class="md-nav__icon md-icon"></span>
+            Diffusion
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/">
+<span class="md-ellipsis">
+    分类首页
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/generative-model-map/">
+<span class="md-ellipsis">
+    生成模型全景
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/probability-and-noise/">
+<span class="md-ellipsis">
+    概率分布与高斯噪声
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/forward-process-and-schedules/">
+<span class="md-ellipsis">
+    前向扩散与噪声调度
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/ddpm/">
+<span class="md-ellipsis">
+    DDPM：训练与反向采样
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/ddpm-from-scratch/">
+<span class="md-ellipsis">
+    从零实现最小 DDPM
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/elbo-and-training-objectives/">
+<span class="md-ellipsis">
+    ELBO 与扩散训练目标
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/prediction-parameterizations/">
+<span class="md-ellipsis">
+    ε、x₀、v 预测参数化
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/score-matching/">
+<span class="md-ellipsis">
+    Score Matching 与去噪分数匹配
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/sde-ode/">
+<span class="md-ellipsis">
+    SDE、Probability Flow ODE
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/samplers/">
+<span class="md-ellipsis">
+    DDPM、DDIM 与数值采样器
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/guidance-and-cfg/">
+<span class="md-ellipsis">
+    Classifier Guidance 与 CFG
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/vae-and-latent-space/">
+<span class="md-ellipsis">
+    VAE 与潜在空间
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/latent-diffusion-stack/">
+<span class="md-ellipsis">
+    LDM 与 Stable Diffusion 全栈
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/conditioning-and-cross-attention/">
+<span class="md-ellipsis">
+    条件编码与 Cross-Attention
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/dit/">
+<span class="md-ellipsis">
+    Diffusion Transformer
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/flow-matching/">
+<span class="md-ellipsis">
+    Flow Matching 与 Rectified Flow
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/consistency-and-distillation/">
+<span class="md-ellipsis">
+    Consistency 与扩散加速
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/training-recipes/">
+<span class="md-ellipsis">
+    扩散模型训练工程
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/parameter-efficient-finetuning/">
+<span class="md-ellipsis">
+    LoRA 与扩散模型微调
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/subject-personalization/">
+<span class="md-ellipsis">
+    DreamBooth、Textual Inversion 与主体一致性
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/controlnet-and-structural-conditioning/">
+<span class="md-ellipsis">
+    ControlNet 与结构条件控制
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/image-editing-and-inversion/">
+<span class="md-ellipsis">
+    图像编辑与反演
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/evaluation-and-benchmarks/">
+<span class="md-ellipsis">
+    生成图像评估与实验设计
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/pipeline-practice/">
+<span class="md-ellipsis">
+    从推理管线到完整实践
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/video-diffusion/">
+<span class="md-ellipsis">
+    视频扩散与时空一致性
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/audio-generation/">
+<span class="md-ellipsis">
+    音频扩散与条件生成
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/3d-and-multiview/">
+<span class="md-ellipsis">
+    3D 与多视角生成
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/diffusion-language-models/">
+<span class="md-ellipsis">
+    DLM：扩散语言模型
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/diffusion-and-autoregressive/">
+<span class="md-ellipsis">
+    Diffusion 与 AR 的联系及混合架构
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/llm/diffusion/safety-copyright-provenance/">
+<span class="md-ellipsis">
+    安全、版权、来源与生成内容治理
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/diffusion/paper/guide/">
+<span class="md-ellipsis">
+    论文导读
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/diffusion/code/">
+<span class="md-ellipsis">
+    代码实践
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+<span class="md-ellipsis">
+    Investing
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_label" class="md-nav" data-md-level="1">
+<label class="md-nav__title" for="__nav_5">
+<span class="md-nav__icon md-icon"></span>
+            Investing
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/">
+<span class="md-ellipsis">
+    概览
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5_2" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5_2" id="__nav_5_2_label" tabindex="0">
+<span class="md-ellipsis">
+    经典论文与理论
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_2_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_5_2">
+<span class="md-nav__icon md-icon"></span>
+            经典论文与理论
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/markowitz-capm.html">
+<span class="md-ellipsis">
+    均值方差配置与资产定价基线
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/prospect-ff3.html">
+<span class="md-ellipsis">
+    行为偏差和多因子解释
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5_3" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5_3" id="__nav_5_3_label" tabindex="0">
+<span class="md-ellipsis">
+    量化策略与回测
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_3_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_5_3">
+<span class="md-nav__icon md-icon"></span>
+            量化策略与回测
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/kaggle-momentum-review.html">
+<span class="md-ellipsis">
+    动量模型与安慰剂验收
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/quant-strategies-2020-2026.html">
+<span class="md-ellipsis">
+    现代策略和可复现证据
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/pyramid-v1.html">
+<span class="md-ellipsis">
+    建仓规则的预注册检验
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/gayed-lrs200.html">
+<span class="md-ellipsis">
+    均线轮动的成本与回测
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/defensive-legs.html">
+<span class="md-ellipsis">
+    防御资产选型与实证
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5_4" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5_4" id="__nav_5_4_label" tabindex="0">
+<span class="md-ellipsis">
+    趋势与行情分类
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_4_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_5_4">
+<span class="md-nav__icon md-icon"></span>
+            趋势与行情分类
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/dual-period-trend.html">
+<span class="md-ellipsis">
+    双周期趋势信号检验
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/regime-classification.html">
+<span class="md-ellipsis">
+    状态识别与样本外表现
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/trend-longshort-framework.html">
+<span class="md-ellipsis">
+    趋势多空规则和风控
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5_5" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5_5" id="__nav_5_5_label" tabindex="0">
+<span class="md-ellipsis">
+    行业研究
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_5_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_5_5">
+<span class="md-nav__icon md-icon"></span>
+            行业研究
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/abf-ccl-pcb.html">
+<span class="md-ellipsis">
+    供应链瓶颈与产业约束
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5_6" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5_6" id="__nav_5_6_label" tabindex="0">
+<span class="md-ellipsis">
+    宏观与市场
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_6_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_5_6">
+<span class="md-nav__icon md-icon"></span>
+            宏观与市场
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/fed-briefing-20261028.html">
+<span class="md-ellipsis">
+    政策事件与利率传导
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/midterm-sectors-2026.html">
+<span class="md-ellipsis">
+    选举情景与板块风险溢价
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/replicate-2018.html">
+<span class="md-ellipsis">
+    宏观路径类比与概率框架
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/spx-2026-12-10-selloff.html">
+<span class="md-ellipsis">
+    跨资产证据与市场回撤
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5_7" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5_7" id="__nav_5_7_label" tabindex="0">
+<span class="md-ellipsis">
+    个股研究
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_7_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_5_7">
+<span class="md-nav__icon md-icon"></span>
+            个股研究
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/intc-crash-case.html">
+<span class="md-ellipsis">
+    公司财报事件与跳空处置
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_5_8" type="checkbox"/>
+<label class="md-nav__link" for="__nav_5_8" id="__nav_5_8_label" tabindex="0">
+<span class="md-ellipsis">
+    投资体系
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_5_8_label" class="md-nav" data-md-level="2">
+<label class="md-nav__title" for="__nav_5_8">
+<span class="md-nav__icon md-icon"></span>
+            投资体系
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/ai-knowledge/value-investing-system.html">
+<span class="md-ellipsis">
+    估值、入场和组合流程
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/options/">
+<span class="md-ellipsis">
+    Options
+  </span>
+</a>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_7" type="checkbox"/>
+<label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+<span class="md-ellipsis">
+    Tools
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_7_label" class="md-nav" data-md-level="1">
+<label class="md-nav__title" for="__nav_7">
+<span class="md-nav__icon md-icon"></span>
+            Tools
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/tools/mkdocs/">
+<svg viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 2A10 10 0 0 0 2 12a10 10 0 0 0 10 10 10 10 0 0 0 10-10A10 10 0 0 0 12 2M7 9.5C7 8.7 7.7 8 8.5 8s1.5.7 1.5 1.5S9.3 11 8.5 11 7 10.3 7 9.5m5 7.73c-1.75 0-3.29-.73-4.19-1.81L9.23 14c.45.72 1.52 1.23 2.77 1.23s2.32-.51 2.77-1.23l1.42 1.42c-.9 1.08-2.44 1.81-4.19 1.81M15.5 11c-.8 0-1.5-.7-1.5-1.5S14.7 8 15.5 8s1.5.7 1.5 1.5-.7 1.5-1.5 1.5Z"></path></svg>
+<span class="md-ellipsis">
+    Mkdocs 使用
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item md-nav__item--nested">
+<input class="md-nav__toggle md-toggle" id="__nav_8" type="checkbox"/>
+<label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="0">
+<span class="md-ellipsis">
+    Misc
+  </span>
+<span class="md-nav__icon md-icon"></span>
+</label>
+<nav aria-expanded="false" aria-labelledby="__nav_8_label" class="md-nav" data-md-level="1">
+<label class="md-nav__title" for="__nav_8">
+<span class="md-nav__icon md-icon"></span>
+            Misc
+          </label>
+<ul class="md-nav__list" data-md-scrollfix="">
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/misc/anime/">
+<span class="md-ellipsis">
+    Anime
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/misc/game/">
+<span class="md-ellipsis">
+    Game
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/misc/interview/">
+<span class="md-ellipsis">
+    Interview
+  </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="/wiki/misc/music/">
+<span class="md-ellipsis">
+    Music
+  </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+</ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="目录">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      一、学习目标、问题与直觉
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="一、学习目标、问题与直觉">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#11-token-token" class="md-nav__link">
+    <span class="md-ellipsis">
+      1.1 自回归生成：跨 Token 串行，Token 内并行
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#12-token" class="md-nav__link">
+    <span class="md-ellipsis">
+      1.2 每生成一个 Token，都要重新走一遍模型
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#13-batch" class="md-nav__link">
+    <span class="md-ellipsis">
+      1.3 Batch 改变吞吐量，却不消除串行依赖
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#14" class="md-nav__link">
+    <span class="md-ellipsis">
+      1.4 延迟敏感与吞吐敏感：两种不同的优化目标
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#15-prefill-decode" class="md-nav__link">
+    <span class="md-ellipsis">
+      1.5 为什么 Prefill 与 Decode 是两套优化手艺
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      二、机制（一）：访存瓶颈与算术强度
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="二、机制（一）：访存瓶颈与算术强度">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#21-decode" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.1 为什么 Decode 容易受到显存带宽限制
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#22-batch" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.2 Batch 如何提高算术强度
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#23-kv" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.3 权重与 KV 读取的不对称性
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#24-kv" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.4 加入 KV 后，算术强度如何变化
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#25-gqamla-kv" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.5 GQA、MLA 与 KV 带宽
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#26-decode" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.6 为什么量化不能直接换算为 Decode 加速倍数
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#batching" class="md-nav__link">
+    <span class="md-ellipsis">
+      三、机制（二）：Batching 与执行栈
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="三、机制（二）：Batching 与执行栈">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#31-continuous-batching-gpu" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.1 Continuous Batching：从请求集合到 GPU 执行批次
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#32-batch" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.2 Batch 如何改变吞吐与单条延迟
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#33-cuda-graph" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.3 CUDA Graph：减少重复执行的启动成本
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#34-kernel" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.4 Kernel 融合与采样：不能忽略的小算子
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#35-attention" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.5 长上下文 Attention：分块并行与退化
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#36" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.6 投机解码在执行栈中的位置
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      四、机制（三）：瓶颈定位与指标
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="四、机制（三）：瓶颈定位与指标">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#41-tpot-itl" class="md-nav__link">
+    <span class="md-ellipsis">
+      4.1 TPOT 与 ITL：不能只看平均值
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#42-p99-itl" class="md-nav__link">
+    <span class="md-ellipsis">
+      4.2 P99 ITL 突然跳升：按执行链路排查
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#43-gpu" class="md-nav__link">
+    <span class="md-ellipsis">
+      4.3 GPU 利用率为什么容易误导
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#44" class="md-nav__link">
+    <span class="md-ellipsis">
+      4.4 如何测量吞吐—延迟帕累托前沿
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      五、手算算例
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="五、手算算例">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#51" class="md-nav__link">
+    <span class="md-ellipsis">
+      5.1 建立虚构硬件与模型假设
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#52-batch-1" class="md-nav__link">
+    <span class="md-ellipsis">
+      5.2 Batch 1：权重读取决定理想下限
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#53-batch-8" class="md-nav__link">
+    <span class="md-ellipsis">
+      5.3 Batch 8：吞吐增加不等于单条延迟降低八倍
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#54-8k-kv" class="md-nav__link">
+    <span class="md-ellipsis">
+      5.4 加入 8K 上下文的 KV 读取
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#55-kv" class="md-nav__link">
+    <span class="md-ellipsis">
+      5.5 瓶颈何时由权重读取转向 KV 读取？
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#56" class="md-nav__link">
+    <span class="md-ellipsis">
+      5.6 如何解释这些理论结果？
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#57" class="md-nav__link">
+    <span class="md-ellipsis">
+      5.7 补充算例
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_5" class="md-nav__link">
+    <span class="md-ellipsis">
+      六、工程权衡、常见误解、自测与参考文献
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="六、工程权衡、常见误解、自测与参考文献">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#61" class="md-nav__link">
+    <span class="md-ellipsis">
+      6.1 工程权衡：吞吐、延迟与资源利用率
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#62" class="md-nav__link">
+    <span class="md-ellipsis">
+      6.2 常见误解与修正
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#63" class="md-nav__link">
+    <span class="md-ellipsis">
+      6.3 自测题（附答案要点）
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#64" class="md-nav__link">
+    <span class="md-ellipsis">
+      6.4 速记卡
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#65" class="md-nav__link">
+    <span class="md-ellipsis">
+      6.5 参考文献
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_6" class="md-nav__link">
+    <span class="md-ellipsis">
+      来源
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+  
+  
+
+
+<p><a href="../../cs-basics/llm/">↑ 返回 LLM Systems &amp; Frontiers</a> · <a href="../../cs-basics/">CS Basics 首页</a></p>
+<h1 id="decode-infra">Decode Infra 解码基础设施</h1>
+<blockquote>
+<p>I2 · 用批处理与调度应对逐 token 解码的带宽和时延瓶颈 · 难度 L2–L3，先掌握 Prefill、Decode 与 KV Cache</p>
+</blockquote>
+<h2 id="_1">一、学习目标、问题与直觉</h2>
+<p>大语言模型推理（LLM Inference）的核心矛盾是：模型拥有高度并行的计算硬件，却必须按照严格的因果顺序生成输出 Token。 GPU 擅长一次处理大量矩阵运算，但自回归生成（Autoregressive Generation）要求先得到当前 Token，才能计算下一个 Token。这种算法依赖与硬件并行能力之间的不匹配，正是 Decode Infra（解码基础设施）需要解决的问题。</p>
+<p>学习本节后，应能回答四个问题：</p>
+<p>为什么单条请求中的输出 Token 天然具有串行依赖，而多个请求可以并行执行？</p>
+<p>为什么每生成一个 Token，模型仍需要访问大量权重与历史 KV Cache？</p>
+<p>为什么增加 Batch 往往能提高聚合吞吐量，却不一定缩短单条请求的生成延迟？</p>
+<p>为什么 Prefill 和 Decode 虽然使用同一个模型，却需要明显不同的性能优化策略？</p>
+<h3 id="11-token-token">1.1 自回归生成：跨 Token 串行，Token 内并行</h3>
+<p>设模型参数为 <span class="arithmatex">\(\theta\)</span>，输入序列为 <span class="arithmatex">\(x\)</span>，目标生成 <span class="arithmatex">\(T\)</span> 个 Token。自回归分解满足：</p>
+<div class="arithmatex">\[
+p_{\theta}(y_{1:T}\mid x)
+=
+\prod_{t=1}^{T}
+p_{\theta}(y_t\mid x,y_{&lt;t})
+\]</div>
+<ul>
+<li>
+<p>性质：概率链式分解在自回归建模假设下成立。</p>
+</li>
+<li>
+<p>这一公式揭示了 Decode 的关键限制：第 <span class="arithmatex">\(t\)</span> 个 Token 的条件分布依赖此前已经确定的 Token，因此通常必须等待前一步的采样或选择结果。</p>
+</li>
+</ul>
+<p>例如生成“今天适合学习深度学习”，不能在尚未确定“今天”之后的内容时，就预先确定后面全部 Token。即使 GPU 拥有大量计算核心，也无法直接消除这种数据依赖。</p>
+<p>但串行不代表每一步内部都只能顺序计算。一次 Decode Forward 中，不同层内的矩阵运算、注意力头及张量操作仍然存在并行机会；多个独立请求也能够组成 Batch，同时推进各自的一个 Token。</p>
+<p>因此需要区分：</p>
+<ul>
+<li>
+<p>序列内并行：同一请求的未来 Token 通常不能直接并行确定。</p>
+</li>
+<li>
+<p>序列间并行：多个请求可以在同一次 Decode 执行中共同利用 GPU。</p>
+</li>
+<li>
+<p>算子内并行：单次 Forward 的矩阵运算仍可以通过 GPU 并行执行。</p>
+</li>
+</ul>
+<p>这一区分决定了 Decode 优化不能简单依靠增加计算核心，而要改善每一步的硬件利用率。</p>
+<h3 id="12-token">1.2 每生成一个 Token，都要重新走一遍模型</h3>
+<p>对于使用完整上下文注意力的稠密 Decoder-only Transformer，一次 Decode 通常需要：</p>
+<p>将当前 Token 的表示送入各层 Transformer。</p>
+<p>执行注意力投影、Attention、MLP 等计算，访问对应模型权重。</p>
+<p>读取历史 Token 的 Key 和 Value，计算当前 Query 对历史上下文的注意力。</p>
+<p>将当前 Token 对应的 KV 状态加入缓存，得到下一 Token 的预测分布。</p>
+<p>直觉上，每一步都承担两笔主要的访存账：</p>
+<p>第一笔是模型权重。 即使一次只处理一个新 Token，也需要执行模型的前向计算。对于权重规模远超片上缓存的稠密模型，可能需要在每轮 Decode 中从显存读取大量权重。</p>
+<p>第二笔是历史 KV。 随着上下文长度 <span class="arithmatex">\(L\)</span> 增加，当前 Query 需要访问的历史 K、<span class="arithmatex">\(V\)</span> 通常同步增加。在固定模型结构、缓存精度与常规全注意力实现下，单序列 KV 读取量近似正比于 <span class="arithmatex">\(L\)</span>。</p>
+<p>这里的“读取全部权重与历史 KV”是建立性能直觉的简化表达，并非逐字节的硬件恒等式。权重可能被片上缓存复用，Batch 可以共享权重加载；MoE 只激活部分专家，滑动窗口或稀疏注意力也可能减少历史 KV 的访问范围。</p>
+<p>性质：以上访存规律适用于常规稠密模型与全上下文注意力；实际 HBM 流量取决于缓存命中、算子融合和具体实现。</p>
+<h3 id="13-batch">1.3 Batch 改变吞吐量，却不消除串行依赖</h3>
+<p>假设一个请求具有 8K Token 上下文，其历史 KV Cache 占用约 1 GiB。若 Batch 为 16，且每个请求具有相同的上下文长度与缓存布局，则一轮 Decode 需要处理的历史 KV 数据约为 16 GiB。</p>
+<p>性质：这是沿用本页既定假设的理论数据量算例，不是实测显存带宽流量。</p>
+<p>增大 Batch 可以使一次权重加载服务于更多 Token，从而提高矩阵计算的算术强度（Arithmetic Intensity）。但每个请求仍保留自己的历史 KV，KV 访问总量也随 Batch 增长。</p>
+<p>因此，Batch 增大会带来两种相反的效果：权重读取成本得到摊薄，KV 访问、计算量和资源竞争却可能增加。</p>
+<p>这解释了为什么 Tokens/s 提升不意味着每条请求的 Token/s 必然提升。系统可能同时服务更多请求，但单个请求的相邻 Token 间隔（Inter-Token Latency）反而变长。</p>
+<h3 id="14">1.4 延迟敏感与吞吐敏感：两种不同的优化目标</h3>
+<p>在线聊天、交互式 Agent 通常属于延迟敏感服务。用户关注首 Token 时间（TTFT）、后续 Token 间隔（ITL）以及长尾延迟。系统需要避免为了积累更大的 Batch 而让请求长时间等待。</p>
+<p>离线文本生成、批量数据处理则更偏向吞吐敏感服务。此时主要目标是单位时间完成更多输出 Token，允许通过更高并发、更大的有效 Batch 来提高整体设备利用率。</p>
+<p>两种目标不能混为一谈。工程上通常需要同时测量单请求生成速度、聚合 Tokens/s、GPU 利用率与延迟分位数，而不能仅凭一个吞吐数字判断优化是否有效。</p>
+<h3 id="15-prefill-decode">1.5 为什么 Prefill 与 Decode 是两套优化手艺</h3>
+<p>Prefill 面对的是一段已经确定的输入序列，能够并行处理多个位置，通常形成较大的矩阵乘法，具有较高算术强度，因此在足够长的输入下往往更接近计算受限（Compute-bound）。</p>
+<p>Decode 每轮通常仅为每条活跃序列推进一个 Token，小 Batch 时矩阵规模较小，却需要反复访问模型权重和历史 KV，因此往往更接近访存带宽受限（Memory-bandwidth-bound）。</p>
+<p>性质：这是典型工作负载下的经验规律，不是所有 Batch、上下文长度和硬件配置下的绝对结论。 大 Batch、长上下文、特殊模型结构均可能改变瓶颈。该区分也得到 2024 年已发表的推理系统研究及 NVIDIA 2023 年官方技术说明支持。</p>
+<p>USENIX</p>
+<p>Prefill 优化更关注计算并行度、矩阵乘法效率与 Attention 算子；Decode 优化则重点关注权重复用、KV 读取效率、Batch 规模和每步执行开销。两阶段还会争用相同硬件资源，相关调度策略详见站内 <a href="../serving-batching-scheduling/">Serving 调度</a>页。</p>
+<p>本页后续将沿着 执行路径 → 算术强度 → Batch 与吞吐 → 性能瓶颈 展开。KV Cache 的具体组织方式与容量规划分别详见站内 <a href="../kv-cache-and-prefill/">KV 缓存</a>和<a href="../memory-budgeting-and-kv-eviction/">显存预算</a>页。</p>
+<p>需要建立的最终直觉是：Prefill 试图让 GPU 高效完成大规模计算；Decode 则试图让每一次串行推进尽可能少等待数据，并让有限的访存成本服务更多请求。</p>
+<p>Is this conversation helpful so far?</p>
+<h2 id="_2">二、机制（一）：访存瓶颈与算术强度</h2>
+<h3 id="21-decode">2.1 为什么 Decode 容易受到显存带宽限制</h3>
+<p>自回归模型进入 Decode 阶段后，每条请求通常每轮只生成一个新 Token。与 Prefill 一次处理大量输入 Token 不同，Decode 的单轮计算规模较小，但仍需要执行各层的线性投影、Attention 和 FFN，并访问已有上下文的 KV Cache。</p>
+<p>以一个权重矩阵乘法为例：</p>
+<ul>
+<li>
+<p>Prefill：输入包含多个 Token，可以组成较大的矩阵乘法，提升计算单元利用率。</p>
+</li>
+<li>
+<p>单请求 Decode：输入通常只有一行向量，主要执行矩阵—向量乘法。</p>
+</li>
+<li>
+<p>批量 Decode：将 B 条请求的当前 Token 合并，可以恢复部分矩阵—矩阵乘法特征。</p>
+</li>
+</ul>
+<p>三者的关键差异不是模型参数量，而是每次从显存读取的数据能够参与多少次计算。</p>
+<p>【已确立机制｜Roofline，Williams 等，2009】Roofline 模型用算术强度（Arithmetic Intensity）解释计算吞吐与内存带宽之间的关系：</p>
+<div class="arithmatex">\[
+I=\frac{F}{M}
+\]</div>
+<p>其中：</p>
+<ul>
+<li>
+<p><span class="arithmatex">\(I\)</span>：算术强度，单位 FLOP/Byte。</p>
+</li>
+<li>
+<p><span class="arithmatex">\(F\)</span>：执行的浮点运算量，单位 FLOP。</p>
+</li>
+<li>
+<p><span class="arithmatex">\(M\)</span>：相关存储层级实际传输的数据量，单位 Byte。</p>
+</li>
+</ul>
+<p>理想 Roofline 上界为：</p>
+<div class="arithmatex">\[
+P_{\mathrm{attain}}
+\le
+\min\left(
+P_{\mathrm{peak}},
+BW_{\mathrm{eff}}\cdot I
+\right)
+\]</div>
+<p><span class="arithmatex">\(P_{\mathrm{peak}}\)</span> 是对应计算精度下的峰值算力，<span class="arithmatex">\(\mathrm{BW}_{\mathrm{eff}}\)</span> 是有效访存带宽。</p>
+<p>当 <span class="arithmatex">\(I\)</span> 较低时，性能上界主要由带宽决定；当 <span class="arithmatex">\(I\)</span> 足够高时，计算能力才可能成为主要限制。</p>
+<ul>
+<li>重要边界： Roofline 给出的是性能上界，不是实际速度预测。Kernel 启动、算子融合、访存不连续、同步开销和硬件利用率都可能使性能低于该上界。上述关系是性能模型中的上界约束，并非实际吞吐恒等式。</li>
+</ul>
+<h3 id="22-batch">2.2 Batch 如何提高算术强度</h3>
+<p>考虑 Decode 中一个形状为 <span class="arithmatex">\(d \times  d\)</span> 的权重矩阵，假设：</p>
+<p>同一轮有 B 条请求，每条生成一个 Token。</p>
+<p>权重在该 Batch 内能够被有效复用。</p>
+<p>暂时忽略激活、KV Cache 及其他中间数据的传输。</p>
+<p>每个权重元素占用 <span class="arithmatex">\(b_{w}\)</span> 字节。</p>
+<p>矩阵乘法的运算量近似为：</p>
+<div class="arithmatex">\[
+F\approx 2Bd^2
+\]</div>
+<p>权重读取量近似为：</p>
+<div class="arithmatex">\[
+M_W\approx d^2b_w
+\]</div>
+<p>因此得到：</p>
+<div class="arithmatex">\[
+I_W\approx
+\frac{2Bd^2}{d^2b_w}
+=\frac{2B}{b_w}
+\]</div>
+<p>【假设下的数值近似】当权重使用 FP16、<span class="arithmatex">\(b_{w}=2\)</span> 时：</p>
+<ul>
+<li>
+<p><span class="arithmatex">\(B=1\)</span>：约 1 FLOP/Byte。</p>
+</li>
+<li>
+<p><span class="arithmatex">\(B=16\)</span>：约 16 FLOP/Byte。</p>
+</li>
+<li>
+<p><span class="arithmatex">\(B=64\)</span>：约 64 FLOP/Byte。</p>
+</li>
+<li>
+<p>这里体现了 Decode Batch 的核心价值：多条请求共享同一批权重读取，使每字节权重承载更多计算。</p>
+</li>
+</ul>
+<p>但不能由此推断 Batch 增大多少倍，吞吐就提高多少倍。公式只覆盖权重访存，且假设权重有效复用；实际模型还包含 Attention、KV 读取、激活传输和其他执行开销。</p>
+<p>【工程经验】Batch 较小时，增加并发通常有利于摊薄权重带宽成本；Batch 较大后，收益可能递减，同时单条请求的 Token 间隔可能增大。具体拐点必须通过负载测试确定，不能直接根据上述算术强度推断。</p>
+<h3 id="23-kv">2.3 权重与 KV 读取的不对称性</h3>
+<p>Decode 有两项性质不同的主要数据开销。</p>
+<p>第一项是权重读取。</p>
+<p>对同一模型执行批量 Decode 时，多条请求使用相同参数 <span class="arithmatex">\(\theta\)</span>。理想情况下，每轮权重读取可以服务整个 Batch，因此其单位 Token 成本随 B 增大而下降。</p>
+<p>第二项是 KV Cache 读取。</p>
+<p>Attention 需要使用当前 Query 与历史 Key、Value 计算注意力。对于独立请求，每条序列拥有各自的上下文，历史 KV 通常不能像模型权重一样在不同请求间直接共享。</p>
+<p>设 <span class="arithmatex">\(N_{\mathrm{layer}}\)</span> 为 Transformer 层数，<span class="arithmatex">\(H_{\mathrm{kv}}\)</span> 为 KV Head 数量，<span class="arithmatex">\(d_{h}\)</span> 为每个 Head 的维度，<span class="arithmatex">\(b_{\mathrm{kv}}\)</span> 为每个 KV 元素的存储字节数。对标准全上下文 Attention，在无跨请求数据复用、近似完整扫描历史 KV 的情况下：</p>
+<div class="arithmatex">\[
+M_{KV}\approx
+2BN_{\mathrm{layer}}LH_{kv}d_hb_{kv}
+\]</div>
+<p>其中系数 2 分别对应 Key 和 Value。</p>
+<p>【假设下的近似】该式描述每轮 Decode 的逻辑 KV 读取量。真实 HBM 流量还受到片上缓存、Kernel 实现、分块处理及上下文共享方式影响。</p>
+<ul>
+<li>
+<p>沿用原页算例：假设 8K 上下文的一条序列完整 KV 读取量约为 1 GiB，则：</p>
+</li>
+<li>
+<p><span class="arithmatex">\(B=1\)</span>：每轮约读取 1 GiB。</p>
+</li>
+<li>
+<p><span class="arithmatex">\(B=16\)</span>：每轮约读取 16 GiB。</p>
+</li>
+</ul>
+<p>这些是用于理解访存规模的假设值，并非所有模型在 8K 上下文下都使用 1 GiB KV。</p>
+<p>关键结论：权重读取可以随 Batch 摊薄，但独立序列的 KV 读取通常随 Batch 和上下文长度增长。</p>
+<p>Prefix Sharing 等特殊机制可能减少物理存储或提供部分访存复用，但不能据此假设所有共享前缀都只需读取一次。具体缓存机制详见站内 KV 缓存页。</p>
+<h3 id="24-kv">2.4 加入 KV 后，算术强度如何变化</h3>
+<p>设 <span class="arithmatex">\(W\)</span> 为每轮需要读取的模型权重字节数，<span class="arithmatex">\(K(L)\)</span> 为单条序列在上下文长度 <span class="arithmatex">\(L\)</span> 下的 KV 读取量，<span class="arithmatex">\(F_{1}(L)\)</span> 为单条请求执行一次 Decode 的运算量。</p>
+<p>忽略其他开销，并假设 Batch 内上下文长度相近，可得：</p>
+<div class="arithmatex">\[
+I(B,L)\approx
+\frac{B F_1(L)}
+{W+B K(L)}
+\]</div>
+<p>这比只考虑权重的公式更接近 Decode 的实际访存结构。</p>
+<p>在固定 <span class="arithmatex">\(L\)</span> 下：</p>
+<p>当 <span class="arithmatex">\(W\)</span> 远大于 BK(<span class="arithmatex">\(L\)</span>) 时，权重读取占主导，算术强度近似随 Batch 线性增长。</p>
+<p>当 BK(<span class="arithmatex">\(L\)</span>) 接近 <span class="arithmatex">\(W\)</span> 时，KV 流量开始显著影响收益。</p>
+<p>当 BK(<span class="arithmatex">\(L\)</span>) 远大于 <span class="arithmatex">\(W\)</span> 时，继续增加 Batch，算术强度趋于由单序列计算量与 KV 读取量决定的上限。</p>
+<div class="arithmatex">\[
+\lim_{B\to\infty}I(B,L)
+=
+\frac{F_1(L)}{K(L)}
+\]</div>
+<p>【假设下的渐近结论】这说明 Batch 无法无限摊薄 KV 开销。</p>
+<p>可以用以下近似位置识别权重与 KV 流量的交界：</p>
+<div class="arithmatex">\[
+B_{\mathrm{cross}}\approx
+\frac{W}{K(L)}
+\]</div>
+<p>该式表示两项数据量大致相等，并不是最优 Batch 的计算公式。</p>
+<p>随着上下文 <span class="arithmatex">\(L\)</span> 增长，<span class="arithmatex">\(K(L)\)</span> 增大，KV 更早成为重要开销。因此，短上下文、高并发与长上下文、高并发可能具有完全不同的吞吐瓶颈。</p>
+<p>实际诊断时，应分别观察权重相关算子、Attention Kernel 的耗时与带宽利用率，而不是只看整体 GPU Utilization。</p>
+<h3 id="25-gqamla-kv">2.5 GQA、MLA 与 KV 带宽</h3>
+<p>降低 Decode 访存量有两条基本路径：减少权重读取，或者减少每条序列的 KV 读取。</p>
+<p><strong>GQA（Grouped-Query Attention）</strong>让多个 Query Head 共享较少的 KV Head。在其他条件相同的情况下，KV 的存储和读取规模近似正比于 <span class="arithmatex">\(H_{\mathrm{kv}}\)</span>。</p>
+<p>【已发表论文｜EMNLP 2023】GQA通过减少 KV Head 数量，在模型质量与推理效率之间提供了可调节的结构性权衡。</p>
+<p><strong>MLA（Multi-head Latent Attention）</strong>则通过低秩联合压缩，将需要缓存的历史表示转移到更紧凑的潜在空间。</p>
+<p>【预印本｜DeepSeek-V2，2024】MLA 技术报告展示了压缩 KV 表示的设计。其实际收益还取决于投影计算、位置编码处理及 Attention Kernel 是否能够高效利用压缩表示。</p>
+<p>两者的共同意义是降低 <span class="arithmatex">\(K(L)\)</span>，从而减轻长上下文 Decode 的带宽与容量压力；但它们不能被简单视为等比例加速器。KV 结构的完整推导详见站内 KV 缓存页。</p>
+<h3 id="26-decode">2.6 为什么量化不能直接换算为 Decode 加速倍数</h3>
+<p>量化首先改变的是数据表示精度和存储字节数，而不一定同比例改变执行时间。</p>
+<p>需要区分两个对象：</p>
+<ul>
+<li>
+<p>权重量化： 减小 <span class="arithmatex">\(W\)</span>，有利于权重带宽受限的 Decode；但不会自动缩小未量化的 KV Cache。</p>
+</li>
+<li>
+<p>KV 量化： 减小 <span class="arithmatex">\(K(L)\)</span>，对长上下文 Attention 更直接；但可能引入缩放因子读取、反量化计算、精度损失或 Kernel 兼容性问题。</p>
+</li>
+</ul>
+<p>【官方文档｜vLLM，2025—2026】Quantized KV Cache展示了 FP8 KV 存储及缩放处理机制。具体计算是否在低精度域执行，还取决于所用后端。</p>
+<p>因此，权重从 FP16 降至 INT8，不能直接断言 Decode 速度翻倍；即使权重带宽需求近似减半，KV、计算、反量化和调度开销仍然存在。</p>
+<p>工程判断顺序应当是：先确认当前 Batch 与上下文分布，再区分权重带宽和 KV 带宽，最后选择 Batch 调整、模型结构优化或量化策略。若瓶颈已转移到 KV，继续压缩权重可能只有有限收益；若瓶颈是计算，则减少存储字节也未必显著降低延迟。</p>
+<p>本节讨论的是 Decode 的执行瓶颈和吞吐机制。请求如何组成 Batch 详见站内 Serving 调度页；显存容量约束与 Batch 准入则留待后续显存预算页。</p>
+<h2 id="batching">三、机制（二）：Batching 与执行栈</h2>
+<h3 id="31-continuous-batching-gpu">3.1 Continuous Batching：从请求集合到 GPU 执行批次</h3>
+<p>Decode 的核心执行单位不是完整请求，而是一次 Decode Step。对于标准自回归解码，每条活跃序列通常在一次 Step 中生成一个新 Token。执行引擎将多条序列当前的 Token 合并为一个 Batch，执行模型前向计算，再分别完成采样和状态更新。</p>
+<p>Continuous Batching 允许 Batch 成员在不同 Step 之间动态变化：已结束的请求退出，新请求进入，未结束的请求继续生成。其关键收益是减少 GPU 因等待整批请求结束而产生的空闲时间。请求准入、抢占和优先级策略详见站内 Serving 调度页；此处关注它如何转换为 GPU 工作负载。</p>
+<p>一次典型 Decode Step 包含以下执行阶段：</p>
+<ul>
+<li>
+<p>准备输入：收集活跃序列的当前 Token、位置索引及其 KV Block 映射。</p>
+</li>
+<li>
+<p>组织计算：构建 Attention Metadata，确定 Batch 内各序列的上下文边界。</p>
+</li>
+<li>
+<p>执行前向：完成 Embedding、Attention、MLP、归一化等算子。</p>
+</li>
+<li>
+<p>生成 Token：计算输出 Logits，并根据采样参数选择 Token。</p>
+</li>
+<li>
+<p>更新状态：写入新增 KV，更新序列长度、结束标志及下一轮输入。</p>
+</li>
+</ul>
+<p>不同请求可以具有不同的上下文长度 <span class="arithmatex">\(L\)</span>，无需将全部 KV 补齐到同一长度。支持变长输入的 Attention Kernel 根据索引和长度元数据访问对应区域。Paged KV 的具体存储管理详见站内 KV 缓存页。</p>
+<p>需要注意，Continuous Batching 是动态请求组织机制，不意味着每个 GPU Kernel 都采用动态形状。实际执行栈往往将动态请求映射到有限的计算形状，以复用预编译 Kernel 或 CUDA Graph。</p>
+<p>【证据：官方工程说明，2025】vLLM：Inside vLLM 展示了调度、输入准备、前向计算与采样的执行流程。</p>
+<h3 id="32-batch">3.2 Batch 如何改变吞吐与单条延迟</h3>
+<p>设 <span class="arithmatex">\(B\)</span> 为当前 Decode Batch 的活跃序列数，<span class="arithmatex">\(t_{\mathrm{step}}(B)\)</span> 为一次 Step 的执行时间。在每条序列恰好生成一个 Token、无额外空闲时间的简化假设下：</p>
+<div class="arithmatex">\[
+\mathrm{Throughput}(B)
+\approx \frac{B}{t_{\mathrm{step}}(B)}
+\]</div>
+<p>性质：假设下的近似关系，不是任意 Serving 系统的吞吐恒等式。</p>
+<p>Batch 增大后，多个请求可以共享同一次权重读取及矩阵计算过程，通常有利于提高权重相关运算的计算利用率。但 KV 读取、Attention 计算和输出处理仍随请求数增长，因而 <span class="arithmatex">\(t_{\mathrm{step}}(B)\)</span> 不可能无限保持不变。</p>
+<p>小 Batch 容易出现 GPU 利用率不足；较大 Batch 可以提高聚合 Token/s，却可能延长单条序列的 Inter-Token Latency（ITL），并增加显存占用及排队时间。</p>
+<p>因此，吞吐最优的 Batch 不一定是延迟最优的 Batch。性能评估必须同时观察聚合 Token/s、每请求 ITL、尾部延迟以及 Batch 实际分布，不能只比较最大 Batch Size。</p>
+<h3 id="33-cuda-graph">3.3 CUDA Graph：减少重复执行的启动成本</h3>
+<p>小 Batch Decode 的瓶颈不一定全部来自显存带宽。一次 Token 生成涉及多个较短的 GPU Kernel，CPU 逐个提交 Kernel 的启动开销、框架调度和同步等待可能占据可观比例。</p>
+<p>CUDA Graph 将一组 GPU 操作预先捕获，后续通过 Graph Replay 减少重复提交开销。它主要优化执行控制路径，不会自动减少权重或 KV 的读取量。</p>
+<p>工程难点是动态 Batch 与 Graph 形状约束之间的冲突。常见处理方式包括：</p>
+<p>按若干 Batch Size 捕获 Graph，将实际 Batch 映射至兼容形状。</p>
+<p>复用固定地址的输入缓冲区，通过更新内容适配不同请求。</p>
+<p>对无法完整捕获的动态操作采用 Piecewise CUDA Graph，保留必要的 Eager 执行。</p>
+<p>这些方法存在捕获和预热成本、额外显存占用，以及 Padding 带来的无效计算。</p>
+<p>【证据：官方文档，2026】vLLM CUDA Graphs 区分 Full Graph、Piecewise Graph 及不同执行场景。具体支持范围随版本变化。</p>
+<h3 id="34-kernel">3.4 Kernel 融合与采样：不能忽略的小算子</h3>
+<p>Decode 执行栈通常包含矩阵乘法、Attention、RMSNorm、RoPE、残差操作、Logits 处理与采样。</p>
+<p>Kernel Fusion 可以合并部分逐元素操作，减少中间张量写回与 Kernel Launch 次数。但融合并非越多越好：寄存器压力、共享内存使用量和算子形状可能降低并行度，必须通过 Profiling 判断。</p>
+<p>小 Batch 下，采样的相对开销尤其值得检查。Temperature、Top-k、Top-p 和概率归一化如果分散为多个 Kernel，可能引入额外启动及中间结果访存。</p>
+<p>Fused Sampling 可减少部分开销，但融合实现必须正确保持采样语义，不能以改变概率分布为代价换取速度。</p>
+<p>【证据：官方文档，2026】FlashInfer Sampling 提供融合采样算子；实际收益依赖词表大小、Batch、采样配置和硬件。</p>
+<h3 id="35-attention">3.5 长上下文 Attention：分块并行与退化</h3>
+<p>常规全量上下文 Attention 在 Decode 阶段需要读取历史 KV。若每条序列的 KV 读取量为 <span class="arithmatex">\(M_{\mathrm{KV}}(L)\)</span>，则在上下文长度相同、每条 KV 均读取一次的假设下：</p>
+<div class="arithmatex">\[
+M_{\mathrm{read}} \approx B\,M_{\mathrm{KV}}(L)
+\]</div>
+<p>例如，8K 上下文对应每条序列约 1 GiB KV，Batch 16 的单步逻辑 KV 读取量约为 16 GiB。这不是实测 HBM 流量，实际数值还受缓存命中、共享前缀和 Attention 实现影响。</p>
+<p>长上下文下，少量 Query Head 对应的工作块可能不足以占满 GPU。Split-KV 或 Flash-Decoding 将历史 KV 沿序列维度分块，使多个线程块并行计算局部 Attention，再通过 Log-Sum-Exp 统计量合并结果。</p>
+<p>性质：实数精度下数学等价；有限精度实现存在数值近似。</p>
+<p>分块增加并行度，但也增加中间结果和归约开销。短上下文或大 Batch 已具有充足并行度时，过度分块可能更慢。</p>
+<p>【证据：官方文档，2026】FlashInfer Recursive Attention 说明了长上下文下的 KV 分块并行机制。</p>
+<h3 id="36">3.6 投机解码在执行栈中的位置</h3>
+<p>Speculative Decoding 不只是优化单个 Kernel，而是改变目标模型每次前向所能确认的 Token 数量：Draft 模型先提出多个候选 Token，目标模型再批量验证。</p>
+<p>正确的接受与修正算法可以保持目标分布，但草稿生成、验证和状态管理都有额外成本。因此，在目标模型 Decode 访存瓶颈明显、草稿成本低且接受率较高时更可能获益；高 Batch 或低接受率下可能减速。</p>
+<ul>
+<li>
+<p>【证据：已发表论文，ICML 2023】Leviathan 等：Fast Inference from Transformers via Speculative Decoding。具体算法与正确性证明详见站内<a href="../speculative-decoding/">推测解码</a>页。</p>
+</li>
+<li>
+<p>工程诊断顺序：先区分 GPU 计算时间与 CPU 启动开销，再检查 Batch 利用率、Attention Kernel 时间、长上下文分块效率及采样占比。分别对比 Eager/Graph、融合开关及不同 Batch，保持输入输出长度分布一致。</p>
+</li>
+<li>
+<p>核心判断是：Decode 性能由 Batch 组织、Kernel 效率、访存压力和执行控制开销共同决定，不能通过单一优化手段解释全部瓶颈。</p>
+</li>
+</ul>
+<h2 id="_3">四、机制（三）：瓶颈定位与指标</h2>
+<p>Decode 性能诊断的核心不是寻找一个最高的 GPU 利用率，而是回答三个问题：每个 Token 为什么变慢、哪些请求承担了额外延迟、吞吐提升是否值得付出尾延迟代价。</p>
+<p>Prefill 通常具有较高算术强度，Decode 在较小 Batch 下更容易受权重与 KV Cache 访存限制。但这是工作负载相关的性能判断，不是所有硬件和 Batch 下都成立的定律。随着 Batch 增大，权重读取可被更多 Token 分摊，计算、KV 读取及调度开销可能依次成为主要瓶颈。</p>
+<h3 id="41-tpot-itl">4.1 TPOT 与 ITL：不能只看平均值</h3>
+<p>两个指标需要严格区分：</p>
+<ul>
+<li>
+<p>TPOT（Time Per Output Token）：通常表示单条请求在首 Token 之后的平均生成耗时。</p>
+</li>
+<li>
+<p>ITL（Inter-Token Latency）：表示连续两个输出 Token 之间的时间间隔，能够揭示生成过程中的短暂停顿。</p>
+</li>
+</ul>
+<p>对输出 <span class="arithmatex">\(N\)</span> 个 Token、首 Token 时刻为 <span class="arithmatex">\(t_{1}\)</span>、最后一个 Token 时刻为 <span class="arithmatex">\(t_{N}\)</span> 的请求，有：</p>
+<div class="arithmatex">\[
+\mathrm{TPOT}
+=
+\frac{t_N-t_1}{N-1},\qquad N\ge 2
+\]</div>
+<div class="arithmatex">\[
+\mathrm{ITL}_j
+=
+t_j-t_{j-1},\qquad j=2,\ldots,N
+\]</div>
+<p>性质：定义下的恒等式。 在同一组逐 Token 时间戳下，TPOT 等于该请求所有 ITL 的算术平均值；但跨请求统计时，两者的分布并不等价。</p>
+<p>例如，一条请求的 100 个 ITL 中，99 个为 20 ms，一个为 1020 ms，则：</p>
+<p>平均 ITL 为 30 ms；</p>
+<p>最大 ITL 为 1020 ms；</p>
+<p>用户可能明显感受到一次约一秒的停顿。</p>
+<p>仅报告 30 ms 会掩盖关键体验问题。</p>
+<p>工程上至少同时观察：</p>
+<p>请求级 TPOT 的 P50、P90、P99。</p>
+<p>Token 级 ITL 的 P50、P95、P99 与最大值。</p>
+<p>TTFT、端到端延迟及请求完成率。</p>
+<p>按上下文长度、Batch、输出长度、时间窗口分组的条件分布。</p>
+<p>特别注意统计口径：Token 级分位数会让长输出请求获得更大权重；请求级分位数则让每条请求贡献一个样本。二者不可混用。</p>
+<p>此外，流式接口可能合并多个 Token 后一次发送。此时网络侧测得的是响应事件间隔，未必等于模型内部逐 Token ITL。vLLM 官方指标设计文档（2026 年在线版本）明确区分请求级 TPOT 和输出事件级 ITL；跨框架比较前必须统一测量位置与事件定义。</p>
+<p>vLLM</p>
+<h3 id="42-p99-itl">4.2 P99 ITL 突然跳升：按执行链路排查</h3>
+<p>建议优先按以下顺序排查，而不是立即增加 GPU 或调整量化配置。</p>
+<p>第一步：检查请求抢占（Preemption）。</p>
+<p>观察运行请求数、等待队列、抢占事件及 KV 块占用。</p>
+<p>当活跃序列的 KV 资源不足时，部分请求可能被暂停并等待重新调度。根据实现，恢复可能涉及重新计算或状态迁移，造成局部 ITL 尖峰。</p>
+<p>验证方法是把高 ITL 时间窗口与抢占计数增量关联，并在降低并发后复测。如果尖峰随抢占消失，优先检查资源准入，而非计算 Kernel。</p>
+<p>证据等级：官方文档（vLLM，2026）；不同版本的抢占实现存在差异。</p>
+<p>vLLM</p>
+<p>第二步：检查长 Prefill 插入。</p>
+<p>混合执行时，新的长 Prompt 可能占用大量计算时间，延迟已运行请求的下一次 Decode。</p>
+<p>检查：</p>
+<p>ITL 尖峰前是否出现长输入请求；</p>
+<p>单轮 Prefill Token 数是否异常增大；</p>
+<p>Chunked Prefill 的分块大小与调度预算；</p>
+<p>Decode-only 与混合负载的延迟差异。</p>
+<p>对照实验应保持 Decode 请求集合不变，只改变 Prefill 注入。较小 Prefill 分块可能改善尾延迟，但也可能增加调度次数或影响吞吐。</p>
+<p>证据等级：官方文档（vLLM，2026）；具体收益属于工作负载相关的经验结论。</p>
+<p>vLLM</p>
+<p>第三步：检查显存分配及碎片化。</p>
+<p>如果没有明显抢占或长 Prefill 干扰，再检查 KV 块分配失败、空闲块数量、分配器重试和 CUDA 内存分配耗时。</p>
+<p>需要区分：</p>
+<p>KV 逻辑块未充分利用；</p>
+<p>分配器保留内存与可用内存不一致；</p>
+<p>物理连续分配困难或临时工作区不足。</p>
+<p>Paged KV 并不意味着完全不存在内存浪费，但高显存占用也不能直接证明碎片化。</p>
+<p>只有当分配异常与尾延迟在时间上吻合，并能通过对照实验复现时，才应将其列为根因。显存容量和块预算的完整计算详见站内「推理显存预算」页。</p>
+<p>第四步：检查采样与同步开销。</p>
+<p>最后拆分 GPU Kernel、CPU 调度、Logits Processing、Sampling、同步等待和流式发送耗时。</p>
+<p>常见问题包括 GPU 到 CPU 的数据依赖、隐式同步、采样 Kernel 启动开销，以及异步执行链路中的空隙。</p>
+<p>可使用 GPU Timeline 检查 Kernel 之间是否出现明显间隙，再逐项关闭额外采样处理进行 A/B 测试。</p>
+<p>证据等级：工程经验。不能仅凭 GPU 利用率下降判断为采样瓶颈。</p>
+<p>上述顺序是诊断优先级，而非固定因果规律。如果事件日志已经明确指向其他阶段，应优先追踪直接证据。</p>
+<h3 id="43-gpu">4.3 GPU 利用率为什么容易误导</h3>
+<p>nvidia-smi 显示的 GPU-Util 主要反映采样窗口内 GPU 是否存在活动，并不等于算力效率或显存带宽利用率。</p>
+<p>因此：</p>
+<p>GPU-Util 很高，不代表 Tensor Core 已被充分利用；</p>
+<p>SM 活跃，不代表计算单元始终执行有效计算；</p>
+<p>GPU-Util 较低，可能是 Batch 太小，也可能是 CPU 调度或同步造成空闲；</p>
+<p>显存容量接近满载，不代表显存带宽达到上限。</p>
+<p>定位 Decode 瓶颈时，应联合观察有效计算吞吐、DRAM 带宽、Kernel Duration、GPU 空闲间隙以及 Batch 变化。</p>
+<p>若增大 Batch 后总 Token/s 明显上升，同时单 Token 延迟增加，可能意味着权重读取获得了更好的摊销，但请求等待和批次执行成本也在增长。</p>
+<p>性质：性能模型推导与工程经验，不是无条件结论。</p>
+<h3 id="44">4.4 如何测量吞吐—延迟帕累托前沿</h3>
+<p>优化 Decode 不能单独最大化 Token/s。真正的问题是：在给定尾延迟约束下，系统最多能提供多少有效吞吐。</p>
+<p>一个可复现的实验流程是：</p>
+<p>固定模型、硬件、精度、采样策略及输入输出长度分布。</p>
+<p>预热系统，使用开放环到达负载逐步提高请求到达率。</p>
+<p>每个负载点记录完成 Token/s、请求吞吐、P99 ITL、P99 TTFT、失败率及抢占次数。</p>
+<p>只比较相同测试条件下的结果，保留不存在其他配置同时实现更高吞吐、更低延迟的非支配点。</p>
+<p>按服务级目标选择配置，而不是直接选择峰值吞吐点。</p>
+<ul>
+<li>
+<p>这里的帕累托前沿具有明确实验条件：改变上下文长度分布、并发到达模式或延迟测量口径，前沿都可能移动。</p>
+</li>
+<li>
+<p>还应计算 Goodput：满足预先规定的 TTFT、ITL 等 SLO 的有效完成请求吞吐。系统即使继续提高总 Token/s，只要更多请求违反 SLO，Goodput 仍可能下降。</p>
+</li>
+<li>
+<p>证据等级：指标定义与测试方法见 NVIDIA 官方推理基准文档（2025—2026）；实际前沿必须通过目标环境测量，不能套用其他系统的公开数值。</p>
+</li>
+</ul>
+<p>NVIDIA Technical Blog</p>
+<p>完整的负载生成、置信区间、分位数统计与观测埋点详见站内「<a href="../inference-observability-benchmarking/">推理性能观测</a>」页。</p>
+<p>最终诊断原则是：先确认延迟分布，再关联执行事件；先排除调度和资源干扰，再判断硬件瓶颈；所有吞吐优化都必须在尾延迟约束下重新验证。</p>
+<h2 id="_4">五、手算算例</h2>
+<p>本节用一组完全虚构的 8B 模型与 GPU 参数，从 Decode 阶段的权重读取出发，逐步加入 Batch 和 KV Cache 访问，计算理想 TPOT 下限，并观察性能瓶颈如何随 Batch 和上下文长度变化。</p>
+<p>算例的重点不是预测真实硬件速度，而是建立三个判断：</p>
+<p>Batch 增大能够摊薄每个输出 Token 对应的权重读取成本，但不等于单条请求的 TPOT 按比例下降。</p>
+<p>KV 读取量随 Batch 和上下文长度增长，可能逐渐从次要成本变为主要访存瓶颈。</p>
+<p>访存时间下限不等于真实 TPOT，计算、同步和执行开销都可能使实际结果更慢。</p>
+<h3 id="51">5.1 建立虚构硬件与模型假设</h3>
+<p>假设有一台专门用于推理的 GPU，运行一个 8B 参数的 Decoder-only Transformer。</p>
+<p>模型与硬件参数：</p>
+<ul>
+<li>
+<p>模型参数量：80 亿，即 8B。</p>
+</li>
+<li>
+<p>权重格式：BF16，每参数 2 Byte。</p>
+</li>
+<li>
+<p>模型权重大小：约 16 GB，采用十进制 GB。</p>
+</li>
+</ul>
+<p>假设 GPU 对本次工作负载的有效显存带宽为 1 TB/s，即每秒 1000 GB。</p>
+<p>暂不考虑多卡通信、权重分片和 CPU Offload。</p>
+<p>每个 Decode Step 为每条活跃序列生成一个 Token。</p>
+<p>假设权重不能长期完整驻留片上缓存，但同一个 Step 内不同序列可以理想复用读取的权重。</p>
+<p>其中，1 TB/s 是人为设置的有效带宽假设，不是某款 GPU 的产品规格，更不代表实际 Decode 一定可以达到该带宽。</p>
+<p>【近似】权重数据量：</p>
+<div class="arithmatex">\[
+M_W \approx 8\times10^9\times2
+=16\times10^9\ \mathrm{Byte}
+=16\ \mathrm{GB}
+\]</div>
+<p>这里忽略了模型附加参数和存储对齐等细节。</p>
+<h3 id="52-batch-1">5.2 Batch 1：权重读取决定理想下限</h3>
+<p>当 <span class="arithmatex">\(B=1\)</span> 时，每个 Decode Step 只生成一个 Token。</p>
+<p>如果该 Step 需要从显存读取完整模型权重，则最少的数据搬运时间为：</p>
+<p>【假设下的访存下限】</p>
+<div class="arithmatex">\[
+T_W=\frac{M_W}{BW_{\mathrm{eff}}}
+=\frac{16\ \mathrm{GB}}{1000\ \mathrm{GB/s}}
+=16\ \mathrm{ms}
+\]</div>
+<p>因此，在忽略 KV 读取和其他开销时：</p>
+<div class="arithmatex">\[
+TPOT_{\mathrm{ideal},B=1}\geq16\ \mathrm{ms}
+\]</div>
+<p>对应的单序列输出速率上限为：</p>
+<div class="arithmatex">\[
+R_{B=1}\leq\frac{1000}{16}
+=62.5\ \mathrm{tokens/s}
+\]</div>
+<p><strong>性质说明：</strong>16 ms 是给定假设下的权重访存下限，不是完整 Decode 的实测延迟。实际执行还需要矩阵运算、Attention、Kernel 启动及其他操作。</p>
+<p>如果计算时间超过权重读取时间，或者有效带宽低于假设值，实际 TPOT 就可能显著高于 16 ms。</p>
+<h3 id="53-batch-8">5.3 Batch 8：吞吐增加不等于单条延迟降低八倍</h3>
+<p>现在把 Batch 从 1 增加到 8。</p>
+<p>假设每个 Step 内 8 条序列使用同一组模型权重，并且权重访问可以充分复用，那么理想情况下整个 Batch 仍只需要读取约 16 GB 权重，而不是 128 GB。</p>
+<p>因此：</p>
+<div class="arithmatex">\[
+T_{W,B=8}\approx16\ \mathrm{ms}
+\]</div>
+<p>一个 Step 生成 8 个 Token，理想聚合吞吐上限变为：</p>
+<div class="arithmatex">\[
+R_{B=8}\leq\frac{8}{0.016}
+=500\ \mathrm{tokens/s}
+\]</div>
+<p>将权重访存时间摊到每个输出 Token：</p>
+<div class="arithmatex">\[
+\frac{T_{W,B=8}}{8}
+=\frac{16}{8}
+=2\ \mathrm{ms/token}
+\]</div>
+<p>这里最容易产生误解。</p>
+<ul>
+<li>
+<p>2 ms/token：整个 Batch 的权重访存时间，按 8 个输出 Token 摊销后的成本。</p>
+</li>
+<li>
+<p>16 ms/Step：该 Batch 完成一个理想 Decode Step 的权重访存下限。</p>
+</li>
+<li>
+<p>单序列 TPOT：每条持续活跃的序列，每推进一个 Token 至少仍需经历该 Step；不能把 2 ms 当作其 TPOT。</p>
+</li>
+</ul>
+<p><strong>【假设下的结论】</strong>Batch 8 能够改善聚合吞吐，但并没有使单条请求的 TPOT 从 16 ms 下降到 2 ms。</p>
+<p>该结果依赖充分的权重复用。现实中 Batch 变化还会改变 GEMM 形状、算术强度与 Kernel 效率，不能认为 Step 耗时必然保持不变。</p>
+<h3 id="54-8k-kv">5.4 加入 8K 上下文的 KV 读取</h3>
+<p>现在假设：</p>
+<p>每条序列上下文长度 <span class="arithmatex">\(L=8192\)</span>，约为 8K。</p>
+<p>每条序列的全部历史 KV 数据约为 1 GiB。</p>
+<p>每个 Decode Step 都需要从显存读取这些历史 KV。</p>
+<p>不考虑跨 Step 的片上缓存命中、KV 压缩或稀疏读取。</p>
+<p>为便于手算，假设权重与 KV 均使用相同的有效带宽。</p>
+<p>这里的 1 GiB 是人为指定的单序列 KV 容量，不是由 8B 参数量直接推导出来的。实际容量还取决于层数、KV Head 数量、Head Dimension 和数据精度；详见站内 KV 缓存页。</p>
+<p>【假设下的等式】</p>
+<div class="arithmatex">\[
+M_{KV}(B,L)=B\times1\ \mathrm{GiB}
+\times\frac{L}{8192}
+\]</div>
+<p>注意单位换算：</p>
+<div class="arithmatex">\[
+1\ \mathrm{GiB}=1.073741824\ \mathrm{GB}
+\]</div>
+<p>当上下文为 8K 时：</p>
+<p>Batch 1：</p>
+<div class="arithmatex">\[
+T_{KV,1}=
+\frac{1.073741824}{1000}\ \mathrm{s}
+\approx1.07\ \mathrm{ms}
+\]</div>
+<p>Batch 8：</p>
+<div class="arithmatex">\[
+T_{KV,8}=
+\frac{8\times1.073741824}{1000}\ \mathrm{s}
+\approx8.59\ \mathrm{ms}
+\]</div>
+<p>假设权重和 KV 都必须从同一显存带宽资源读取，且这些字节不存在额外复用，累计访存下限为：</p>
+<div class="arithmatex">\[
+T_{\mathrm{memory}}\geq
+\frac{M_W+M_{KV}}{BW_{\mathrm{eff}}}
+\]</div>
+<p>代入得到：</p>
+<ul>
+<li>
+<p>Batch 1：16 + 1.07 ≈ 17.07 ms/Step。</p>
+</li>
+<li>
+<p>Batch 8：16 + 8.59 ≈ 24.59 ms/Step。</p>
+</li>
+</ul>
+<p>于是，Batch 8 在加入 KV 读取后，理想聚合吞吐上限由 500 tokens/s 降至约 325 tokens/s。</p>
+<p><strong>【数值近似】</strong>这些结果只考虑指定的数据搬运量，不是完整 TPOT 预测。计算与访存可以部分重叠，但重叠不能消除必须经过同一带宽资源的数据流量。</p>
+<h3 id="55-kv">5.5 瓶颈何时由权重读取转向 KV 读取？</h3>
+<p>在当前 8K 假设下：</p>
+<ul>
+<li>
+<p>Batch 1：KV 约 1.07 GB，远小于 16 GB 权重。</p>
+</li>
+<li>
+<p>Batch 8：KV 约 8.59 GB，仍小于权重，但已不可忽略。</p>
+</li>
+<li>
+<p>Batch 16：KV 约 17.18 GB，首次超过权重数据量。</p>
+</li>
+</ul>
+<p>权重和 KV 读取量相等时：</p>
+<div class="arithmatex">\[
+B_{\mathrm{cross}}=
+\frac{16}{1.073741824}
+\approx14.90
+\]</div>
+<p>因此，对于整数 Batch，<span class="arithmatex">\(B=15\)</span> 时 KV 读取量便略大于权重读取量。</p>
+<p>Batch 16 的理想访存时间约为：</p>
+<div class="arithmatex">\[
+T_{\mathrm{memory},16}
+\geq16+17.18
+=33.18\ \mathrm{ms}
+\]</div>
+<p>这说明：Batch 继续增大时，权重读取成本被更多序列分摊，但 KV 读取量持续增长，最终可能反过来主导显存流量。</p>
+<p>同样地，在 Batch 8 下把上下文从 8K 扩展到 16K，KV 数据量也会达到约 17.18 GB，从而超过权重读取量。</p>
+<p>不过，KV 字节数超过权重字节数，不严格等于实际性能瓶颈已经转移。不同算子可能具有不同的有效带宽、访存模式与计算瓶颈。这里只能确定假设模型中的主要数据搬运来源发生了变化。</p>
+<h3 id="56">5.6 如何解释这些理论结果？</h3>
+<p>这组虚构算例给出了一个从权重访存主导，到 KV 访存占比不断提高的过程。</p>
+<p>实际进行性能分析时，应先比较理论流量与性能剖析结果，再判断是 GEMM 计算、Attention 访存、带宽利用不足，还是 Kernel 与同步开销限制了 TPOT。</p>
+<p><strong>【已确立机制】</strong>Decode 的有效算术强度、权重复用机会与 KV 访问规模均受到 Batch 和上下文长度影响。</p>
+<p><strong>【工程经验，2026】</strong>在相同工作负载下分组测量 Batch、上下文长度、TPOT、聚合吞吐及显存带宽利用率，比仅依据模型参数量推断瓶颈更可靠。具体测量方法详见站内推理性能观测页。</p>
+<p>最后要区分两类下限：仅从数据搬运得到的是访存下限；完整执行还受计算能力约束。因此，一个更完整的理想下限表达为：</p>
+<div class="arithmatex">\[
+T_{\mathrm{step}}\geq
+\max\left(
+\frac{M_{\mathrm{required}}}{BW_{\mathrm{eff}}},
+\frac{F_{\mathrm{required}}}{P_{\mathrm{eff}}}
+\right)
+\]</div>
+<p>其中 <span class="arithmatex">\(F_{\mathrm{required}}\)</span> 为必要计算量，<span class="arithmatex">\(P_{\mathrm{eff}}\)</span> 为假设的有效计算吞吐。该式仍没有包含全部执行开销。</p>
+<p>因此，算例中的 16 ms、24.59 ms 与 33.18 ms 都应被理解为特定假设下的访存下限，而非真实性能承诺。权重量化降低存储字节数后，也必须重新检查 KV、计算与 Kernel 开销，不能直接把存储压缩倍率当成 Decode 加速倍率；详见站内量化页。</p>
+<p>Is this conversation helpful so far?</p>
+<h3 id="57">5.7 补充算例</h3>
+<p>假设 H100 的 HBM 峰值 3.35 TB/s，8B BF16 权重 16 GB，单序列 4,096 tokens、每 token KV 128 KiB，得到每序列 KV 0.5 GiB。</p>
+<table>
+<thead>
+<tr>
+<th>项目</th>
+<th>计算</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Batch 1</td>
+<td>流量约 16.54 GB，带宽下界 4.94 ms，聚合上界约 203 tokens/s。</td>
+</tr>
+<tr>
+<td>Batch 16</td>
+<td>流量约 24.59 GB，带宽下界 7.34 ms，聚合上界约 2,180 tokens/s。</td>
+</tr>
+<tr>
+<td>容量</td>
+<td>24 GiB KV 池按 4,608 tokens/条保留容量，每条 576 MiB，理想上界 42 条。</td>
+</tr>
+<tr>
+<td>INT4</td>
+<td>原始权重降到 4 GB，Batch 16 仍读约 8 GiB KV，理想下界约 3.76 ms。</td>
+</tr>
+</tbody>
+</table>
+<p>这些量只用于计算带宽或容量上界。真实结果还依赖有效带宽、算力、反量化、通信和调度。</p>
+<p>当上下文翻倍到 8,192 tokens，单序列 KV 增至 1 GiB。Batch 16 的 KV 读取也翻倍到 16 GiB，说明权重量化后仍需单独预算长上下文的流量。</p>
+<h2 id="_5">六、工程权衡、常见误解、自测与参考文献</h2>
+<h3 id="61">6.1 工程权衡：吞吐、延迟与资源利用率</h3>
+<p>Decode 优化不是单纯追求最高 Tokens Per Second（TPS），而是在聚合吞吐、单请求延迟、长上下文支持能力与资源成本之间寻找可持续的运行点。</p>
+<p>权衡一：大 Batch 提高吞吐，但不保证单请求更快。</p>
+<p>在典型的权重访存受限区间，增加 Batch 可以让多个序列共享一次模型权重读取，提高算术强度和 GPU 利用率。</p>
+<p>但 Batch 增大也会带来：</p>
+<p>单次 Decode iteration 的计算量、KV 访问量增加。</p>
+<p>单次迭代耗时可能上升，使 Inter-Token Latency（ITL）恶化。</p>
+<p>活跃请求占据更多 KV 空间，可能推高新请求的等待时间。</p>
+<p>超过资源拐点后，吞吐增益递减，甚至因显存压力、Kernel 效率下降而回退。</p>
+<p>【性质：定义下的恒等式】 在每次迭代中，若 B 条序列各生成一个 token，迭代耗时为 <span class="arithmatex">\(t_{\mathrm{iter}}\)</span>，则该次迭代的有效聚合速率为：</p>
+<div class="arithmatex">\[
+\mathrm{TPS}_{\mathrm{iter}}=\frac{B}{t_{\mathrm{iter}}}
+\]</div>
+<p>这是局部速率，不等于含排队、Prefill、空闲时间的端到端吞吐。增加 B 只有在 <span class="arithmatex">\(t_{\mathrm{iter}}\)</span> 增长得更慢时，才提高该指标。</p>
+<p>例如，假设 Batch 从 8 增至 16，迭代耗时从 20 ms 增至 32 ms，则理论局部吞吐由 400 提升至 500 token/s，但单序列的生成间隔也从约 20 ms 增至 32 ms。</p>
+<p>【性质：假设下计算】 上述数值仅为教学示例，假设所有请求持续生成、每轮均成功产出一个 token，不代表特定 GPU 的实测性能。</p>
+<p>因此，交互式服务通常需要在满足 ITL、TTFT 和尾延迟目标的前提下优化吞吐，而不是无约束增大 Batch。</p>
+<ul>
+<li>
+<p>权衡二：长上下文与并发共享同一访存和容量预算。</p>
+</li>
+<li>
+<p>沿用前文算例：8K 上下文的单序列 KV 约占 1 GiB，Batch 16 对应约 16 GiB 的活跃 KV 数据。</p>
+</li>
+</ul>
+<p>若在其他条件不变时，所有序列上下文同时增长至 16K，KV 存储需求近似翻倍。对于需要完整访问历史 KV 的标准全注意力 Decode，逻辑 KV 读取量也近似随上下文长度增长。</p>
+<p>【性质：给定模型与注意力机制下的数量级估算】 实际 HBM 流量取决于缓存复用、注意力 Kernel、分块方式与访存实现，不能直接将逻辑读取字节数等同于设备实测流量。</p>
+<p>工程选择包括限制最大上下文、控制活跃序列数、进行负载分层，或者调整服务容量。KV 分页与准入机制详见站内「KV 缓存」「Serving 调度」及后续「显存预算」页。</p>
+<p>权衡三：提高 GPU 利用率，不等于改善用户体验。</p>
+<p>在 Prefill 与 Decode 混合运行时，大型 Prefill 可能延迟正在进行的 Decode。Chunked Prefill 能缓解部分冲突，但其效果依赖调度策略和具体负载。</p>
+<p>【证据：论文已发表，Agrawal et al., OSDI 2024】Sarathi-Serve 展示了通过分块 Prefill 与 stall-free batching 改善吞吐—延迟权衡的方法，但不能推导出所有场景均获得相同收益。</p>
+<p>USENIX</p>
+<h3 id="62">6.2 常见误解与修正</h3>
+<ul>
+<li>
+<p>误解 1：权重量化压缩四倍，Decode 就能快四倍。</p>
+</li>
+<li>
+<p>修正：存储容量倍率不等于执行加速倍率。Decode 还存在 KV 读取、反量化、Kernel 启动、计算和通信成本。只有权重读取是主要瓶颈且低精度 Kernel 高效时，才能接近相应的带宽收益。量化机制详见站内对应页。</p>
+</li>
+<li>
+<p>误解 2：Batch 越大，整体性能越好。</p>
+</li>
+<li>
+<p>修正：Batch 主要提高资源共享和聚合吞吐。超过拐点后，KV 访问、单轮耗时和排队竞争可能抵消收益。应同时观察 TPS 与 ITL 分位数。</p>
+</li>
+<li>
+<p>误解 3：Decode 慢说明 GPU 算力不足。</p>
+</li>
+<li>
+<p>修正：小 Batch Decode 常受 HBM 带宽约束，而非峰值 FLOPS。先检查算术强度、Kernel 时间与实际带宽利用率，再决定是否需要更强计算设备。</p>
+</li>
+<li>
+<p>误解 4：平均 TPS 稳定，代表用户体验良好。</p>
+</li>
+<li>
+<p>修正：平均值会隐藏卡顿。即使总体 TPS 平稳，部分请求仍可能因排队、长 Prefill 或资源竞争出现较差的 P95/P99 ITL。</p>
+</li>
+<li>
+<p>误解 5：FlashAttention 能彻底消除长上下文 Decode 的访存增长。</p>
+</li>
+<li>
+<p>修正：FlashAttention 通过 IO-aware tiling 减少不必要的内存访问，不意味着标准全注意力无需读取历史 KV，也不改变其随上下文增长的基本依赖。【证据：论文已发表，Dao et al., 2022】</p>
+</li>
+</ul>
+<p>NeurIPS Proceedings</p>
+<ul>
+<li>
+<p>误解 6：GPU 利用率达到 100% 就是最佳状态。</p>
+</li>
+<li>
+<p>修正：利用率不能区分有效计算、访存等待与资源竞争。判断性能应结合 Token 吞吐、延迟分布、带宽、显存占用和单位成本。</p>
+</li>
+</ul>
+<h3 id="63">6.3 自测题（附答案要点）</h3>
+<p><strong>1.</strong> Batch 从 8 翻倍至 16，为什么 TPS 可能提高而 ITL 恶化？</p>
+<p>要点：共享权重读取提高吞吐效率，但单次 iteration 工作量增加；计算 <span class="arithmatex">\(B/t_{\mathrm{iter}}\)</span>，同时检查每轮耗时。</p>
+<p><strong>2.</strong> 8K 上下文、Batch 16 的 KV 逻辑读取估算为 16 GiB。上下文全部翻倍后如何变化？</p>
+<p>要点：在相同模型和注意力结构下，近似增至 32 GiB；实际 HBM 流量未必等于该估算。</p>
+<p><strong>3.</strong> 将模型权重从 FP16 改为 INT4 后，Decode 速度变化很小，如何诊断？</p>
+<p>要点：检查真实执行精度、反量化开销、Kernel 支持、KV 带宽占比及计算瓶颈是否迁移。</p>
+<p><strong>4.</strong> 服务整体 TPS 保持稳定，但用户反馈生成过程频繁停顿，首先检查什么？</p>
+<p>要点：P95/P99 ITL、Prefill 干扰、请求间公平性、Batch 波动与排队情况，而非只查看平均 TPS。</p>
+<p><strong>5.</strong> 两个配置中，A 的峰值 TPS 更高，B 的 P99 ITL 更低，应如何选择？</p>
+<p>要点：先确定业务 SLO；交互式服务优先满足尾延迟约束，再比较可持续吞吐与成本。不能仅凭峰值 TPS 决策。</p>
+<p><strong>8B BF16、Batch 1 到 8，理想算术强度如何变化？</strong></p>
+<p><strong>参考答案。</strong> 只看权重时由 1 到 8 FLOP/Byte；KV 和其他流量会降低实际值。</p>
+<h3 id="64">6.4 速记卡</h3>
+<ul>
+<li>
+<p>Prefill 偏计算，Decode 常偏访存：这是典型负载特征，不是所有 Batch、上下文下都成立的定律。</p>
+</li>
+<li>
+<p>Batch 换吞吐，可能牺牲 ITL：寻找满足 SLO 的拐点。</p>
+</li>
+<li>
+<p>长上下文 × 高并发：同时放大 KV 容量和访存压力。</p>
+</li>
+<li>
+<p>量化容量收益 ≠ 推理速度收益：必须检查实际 Kernel。</p>
+</li>
+<li>
+<p>平均 TPS ≠ 用户体验：重视 TTFT、ITL 与尾延迟。</p>
+</li>
+<li>
+<p>优化顺序：定位瓶颈 → 固定负载对比 → 调整 Batch 或 Kernel → 检查延迟与吞吐 → 验证成本。</p>
+</li>
+</ul>
+<h3 id="65">6.5 参考文献</h3>
+<p><strong>1.</strong> Kwon, W., et al. (2023). Efficient Memory Management for Large Language Model Serving with PagedAttention. ACM SOSP 2023. arXiv:2309.06180。</p>
+<p>【证据等级：论文已发表】vLLM 与 PagedAttention 的基础研究，说明 KV 管理如何影响服务容量和批处理效率；不应将其吞吐结果视为任意环境的通用加速倍率。</p>
+<p>arXiv</p>
+<p><strong>2.</strong> Dao, T., et al. (2022). FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness. NeurIPS 2022. 论文。</p>
+<p>Dao, T. (2023/2024). FlashAttention-2: Faster Attention with Better Parallelism and Work Partitioning. 2023 年预印本，ICLR 2024 正式发表。论文。</p>
+<p>【证据等级：论文已发表】关注 IO-aware Attention、并行划分与片上存储复用；其论文性能结果不能直接代替完整 Decode 服务测量。</p>
+<p>NeurIPS Proceedings</p>
+<p><strong>3.</strong> Agrawal, A., et al. (2024). Taming Throughput-Latency Tradeoff in LLM Inference with Sarathi-Serve. USENIX OSDI 2024. 论文。</p>
+<p>【证据等级：论文已发表】讨论 Chunked Prefill、Decode 连续执行与吞吐—延迟权衡。属于调度与执行协同优化案例；完整调度策略详见站内「Serving 调度」页。</p>
+<p>USENIX</p>
+<h2 id="_6">来源</h2>
+<p>带宽下界采用素材中的教学假设；系统参数和支持情况属于版本相关工程信息。</p>
+<ul>
+<li><a href="https://chatgpt.com/c/6b1c24ef-e808-83ea-88ad-e57b56481808">GPT session 原始回答</a></li>
+<li>实际模型 GPT-6 High (3 of 3)；GPT-6.2 当时 Locked / Usage limit reached。</li>
+</ul>
+<p>扩写分节来源：<a href="https://chatgpt.com/c/6b20b982-b004-83ea-871d-cdc49a28cb0d">第1节</a>、<a href="https://chatgpt.com/c/6b20b9ff-69a0-83e9-b12c-d24da9e812b4">第2节</a>、<a href="https://chatgpt.com/c/6b20ba8b-1424-83e9-812e-9eeb3b7d554c">第3节</a>、<a href="https://chatgpt.com/c/6b20bb16-b3e8-83ea-9260-135b65fe634a">第4节</a>、<a href="https://chatgpt.com/c/6b20bb93-a174-83ea-9db8-7e74333707ec">第5节</a>、<a href="https://chatgpt.com/c/6b20bc11-6cd4-83ea-bbd5-38735c5c62d0">第6节</a>。实际模型 GPT-6 High（6.2 Locked）。分节独立 session 拼接，公式由 LaTeX 代码块转为 MathJax。</p>
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12Z"/></svg>
+  回到页面顶部
+</button>
+        
+      </main>
+      
+  
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+        <div class="md-social">
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://github.com/antgwy" target="_blank" rel="noopener" title="github.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+  <!--agw:foot--><nav class="agw agw-foot" aria-label="全站导航（页脚）"><a href="/">主页</a><a href="/blog/">博客</a><a href="/note/">笔记</a><a href="/wiki/">知识库</a></nav><!--/agw:foot-->
+
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    <script id="__config" type="application/json">{"base": "../..", "features": ["navigation.tabs", "navigation.sections", "navigation.top", "search.highlight", "search.share", "content.code.copy"], "search": "../../assets/javascripts/workers/search.b8dbb3d2.min.js", "translations": {"clipboard.copied": "\u5df2\u590d\u5236", "clipboard.copy": "\u590d\u5236", "search.result.more.one": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.more.other": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 # \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.none": "\u6ca1\u6709\u627e\u5230\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.one": "\u627e\u5230 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.other": "# \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.placeholder": "\u952e\u5165\u4ee5\u5f00\u59cb\u641c\u7d22", "search.result.term.missing": "\u7f3a\u5c11", "select.version": "\u9009\u62e9\u5f53\u524d\u7248\u672c"}}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.fe8b6f2b.min.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+      
+    
+  </body>
+</html>
