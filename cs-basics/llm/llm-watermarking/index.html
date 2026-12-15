@@ -34,7 +34,7 @@
 
 
 
-      <link rel="stylesheet" href="../../../assets/stylesheets/main.3cba04c6.min.css?v=25f0399e">
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.3cba04c6.min.css">
 
 
         <link rel="stylesheet" href="../../../assets/stylesheets/palette.06af60db.min.css">
@@ -67,7 +67,7 @@
 
 
 
-  <meta property="og:title" content="F6 LLM 水印 - wtyang's wiki">
+  <meta property="og:title" content="LLM 水印 - wtyang's wiki">
   <meta property="og:description" content="理解生成时的统计嵌入、检测假设和误报边界。">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://antgwy.top/wiki/cs-basics/llm/llm-watermarking/">
@@ -1290,15 +1290,135 @@
 <li class="md-nav__item">
 <a class="md-nav__link" href="#_1">
 <span class="md-ellipsis">
-      概念与边界
+      一、学习目标、问题与直觉
     </span>
 </a>
-<nav aria-label="概念与边界" class="md-nav">
+<nav aria-label="一、学习目标、问题与直觉" class="md-nav">
 <ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#11-llm">
+<span class="md-ellipsis">
+      1.1 为什么需要 LLM 水印
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#12">
+<span class="md-ellipsis">
+      1.2 三类技术的分工
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#13">
+<span class="md-ellipsis">
+      1.3 水印为什么具有生成端与检测端的对称结构
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#14">
+<span class="md-ellipsis">
+      1.4 为什么不能只靠文本风格判断
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#15">
+<span class="md-ellipsis">
+      1.5 水印能够证明什么，不能证明什么
+    </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
 <li class="md-nav__item">
 <a class="md-nav__link" href="#_2">
 <span class="md-ellipsis">
-      对象与相邻概念
+      二、机制（一）：绿表嵌入与检测统计
+    </span>
+</a>
+<nav aria-label="二、机制（一）：绿表嵌入与检测统计" class="md-nav">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#21">
+<span class="md-ellipsis">
+      2.1 密钥与上下文决定动态绿表
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#22-soft-watermark-logit">
+<span class="md-ellipsis">
+      2.2 Soft Watermark：通过 logit 偏置改变概率
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#23-z-score">
+<span class="md-ellipsis">
+      2.3 检测：重建绿表并计算 Z-score
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#24">
+<span class="md-ellipsis">
+      2.4 独立性假设何时失效？
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#25-hard-watermark-soft-watermark">
+<span class="md-ellipsis">
+      2.5 Hard Watermark 与 Soft Watermark 的取舍
+    </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#synthid-text">
+<span class="md-ellipsis">
+      三、机制（二）：SynthID-Text 与分布保持路线
+    </span>
+</a>
+<nav aria-label="三、机制（二）：SynthID-Text 与分布保持路线" class="md-nav">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#31">
+<span class="md-ellipsis">
+      3.1 核心思想：改变抽样过程，而非模型参数
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#32-tournament-sampling">
+<span class="md-ellipsis">
+      3.2 Tournament Sampling：候选、评分与淘汰
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#33">
+<span class="md-ellipsis">
+      3.3 分布保持：为什么能偏向高分而不改变平均分布
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#34-g">
+<span class="md-ellipsis">
+      3.4 检测端：平均 g 值统计
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#35">
+<span class="md-ellipsis">
+      3.5 生产部署的证据与适用边界
     </span>
 </a>
 </li>
@@ -1308,22 +1428,142 @@
 <li class="md-nav__item">
 <a class="md-nav__link" href="#_3">
 <span class="md-ellipsis">
-      为什么需要
+      四、误报的数学与部署现实
+    </span>
+</a>
+<nav aria-label="四、误报的数学与部署现实" class="md-nav">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#41">
+<span class="md-ellipsis">
+      4.1 贝叶斯后验：低基准率如何放大误报
     </span>
 </a>
 </li>
 <li class="md-nav__item">
-<a class="md-nav__link" href="#_4">
+<a class="md-nav__link" href="#42-fpr-fpr">
 <span class="md-ellipsis">
-      机制与公式
+      4.2 实验室 FPR 不等于真实部署 FPR
     </span>
 </a>
-<nav aria-label="机制与公式" class="md-nav">
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#43">
+<span class="md-ellipsis">
+      4.3 大规模筛查与多重检验
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#44">
+<span class="md-ellipsis">
+      4.4 阈值校准、复核与申诉
+    </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#_4">
+<span class="md-ellipsis">
+      五、鲁棒性、攻击与失效边界
+    </span>
+</a>
+<nav aria-label="五、鲁棒性、攻击与失效边界" class="md-nav">
 <ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#51">
+<span class="md-ellipsis">
+      5.1 编辑、改写、翻译与混写如何稀释信号
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#52">
+<span class="md-ellipsis">
+      5.2 短文本存在统计功效下限
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#53">
+<span class="md-ellipsis">
+      5.3 采样参数与水印强度相互制约
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#54">
+<span class="md-ellipsis">
+      5.4 密钥泄露、伪造与主动去水印
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#55">
+<span class="md-ellipsis">
+      5.5 阴性结果与生产环境中的正确解读
+    </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
 <li class="md-nav__item">
 <a class="md-nav__link" href="#_5">
 <span class="md-ellipsis">
-      数据流与关键量
+      六、手算算例、常见误解、自测与参考文献
+    </span>
+</a>
+<nav aria-label="六、手算算例、常见误解、自测与参考文献" class="md-nav">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#61-token">
+<span class="md-ellipsis">
+      6.1 手算算例一：四个 Token 的绿质量变化
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#62-100-token">
+<span class="md-ellipsis">
+      6.2 手算算例二：100 Token 的检测门槛
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#63">
+<span class="md-ellipsis">
+      6.3 为什么极低误报率不等于极高后验概率
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#64">
+<span class="md-ellipsis">
+      6.4 常见误解与纠正
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#65">
+<span class="md-ellipsis">
+      6.5 自测题与答案要点
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#66">
+<span class="md-ellipsis">
+      6.6 速记卡
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#67">
+<span class="md-ellipsis">
+      6.7 参考文献与证据等级
     </span>
 </a>
 </li>
@@ -1332,120 +1572,6 @@
 </li>
 <li class="md-nav__item">
 <a class="md-nav__link" href="#_6">
-<span class="md-ellipsis">
-      数值例子
-    </span>
-</a>
-<nav aria-label="数值例子" class="md-nav">
-<ul class="md-nav__list">
-<li class="md-nav__item">
-<a class="md-nav__link" href="#_7">
-<span class="md-ellipsis">
-      假设与计算
-    </span>
-</a>
-</li>
-</ul>
-</nav>
-</li>
-<li class="md-nav__item">
-<a class="md-nav__link" href="#_8">
-<span class="md-ellipsis">
-      系统设计与权衡
-    </span>
-</a>
-<nav aria-label="系统设计与权衡" class="md-nav">
-<ul class="md-nav__list">
-<li class="md-nav__item">
-<a class="md-nav__link" href="#_9">
-<span class="md-ellipsis">
-      设计轴
-    </span>
-</a>
-</li>
-</ul>
-</nav>
-</li>
-<li class="md-nav__item">
-<a class="md-nav__link" href="#_10">
-<span class="md-ellipsis">
-      失败模式与诊断
-    </span>
-</a>
-<nav aria-label="失败模式与诊断" class="md-nav">
-<ul class="md-nav__list">
-<li class="md-nav__item">
-<a class="md-nav__link" href="#_11">
-<span class="md-ellipsis">
-      从现象到定位
-    </span>
-</a>
-</li>
-</ul>
-</nav>
-</li>
-<li class="md-nav__item">
-<a class="md-nav__link" href="#_12">
-<span class="md-ellipsis">
-      常见误解
-    </span>
-</a>
-</li>
-<li class="md-nav__item">
-<a class="md-nav__link" href="#_13">
-<span class="md-ellipsis">
-      自测问题
-    </span>
-</a>
-<nav aria-label="自测问题" class="md-nav">
-<ul class="md-nav__list">
-<li class="md-nav__item">
-<a class="md-nav__link" href="#1-25">
-<span class="md-ellipsis">
-      1. 为何不要永久固定 25% 词表为绿？
-    </span>
-</a>
-</li>
-<li class="md-nav__item">
-<a class="md-nav__link" href="#2-04">
-<span class="md-ellipsis">
-      2. 绿质量 0.4、偏置为两倍权重，采到绿的概率？
-    </span>
-</a>
-</li>
-<li class="md-nav__item">
-<a class="md-nav__link" href="#3-z-score45-99999-ai">
-<span class="md-ellipsis">
-      3. Z-score=4.5 是否就是 99.999% 概率来自 AI？
-    </span>
-</a>
-</li>
-<li class="md-nav__item">
-<a class="md-nav__link" href="#4">
-<span class="md-ellipsis">
-      4. 为何翻译回去可能破坏水印？
-    </span>
-</a>
-</li>
-<li class="md-nav__item">
-<a class="md-nav__link" href="#5-fpr">
-<span class="md-ellipsis">
-      5. 为什么低实验室 FPR 仍无法直接自动判违规？
-    </span>
-</a>
-</li>
-</ul>
-</nav>
-</li>
-<li class="md-nav__item">
-<a class="md-nav__link" href="#_14">
-<span class="md-ellipsis">
-      速记卡
-    </span>
-</a>
-</li>
-<li class="md-nav__item">
-<a class="md-nav__link" href="#_15">
 <span class="md-ellipsis">
       来源
     </span>
@@ -2083,17 +2209,173 @@
         <li class="md-nav__item">
   <a href="#_1" class="md-nav__link">
     <span class="md-ellipsis">
-      概念与边界
+      一、学习目标、问题与直觉
     </span>
   </a>
 
-    <nav class="md-nav" aria-label="概念与边界">
+    <nav class="md-nav" aria-label="一、学习目标、问题与直觉">
       <ul class="md-nav__list">
 
           <li class="md-nav__item">
+  <a href="#11-llm" class="md-nav__link">
+    <span class="md-ellipsis">
+      1.1 为什么需要 LLM 水印
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#12" class="md-nav__link">
+    <span class="md-ellipsis">
+      1.2 三类技术的分工
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#13" class="md-nav__link">
+    <span class="md-ellipsis">
+      1.3 水印为什么具有生成端与检测端的对称结构
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#14" class="md-nav__link">
+    <span class="md-ellipsis">
+      1.4 为什么不能只靠文本风格判断
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#15" class="md-nav__link">
+    <span class="md-ellipsis">
+      1.5 水印能够证明什么，不能证明什么
+    </span>
+  </a>
+
+</li>
+
+      </ul>
+    </nav>
+
+</li>
+
+        <li class="md-nav__item">
   <a href="#_2" class="md-nav__link">
     <span class="md-ellipsis">
-      对象与相邻概念
+      二、机制（一）：绿表嵌入与检测统计
+    </span>
+  </a>
+
+    <nav class="md-nav" aria-label="二、机制（一）：绿表嵌入与检测统计">
+      <ul class="md-nav__list">
+
+          <li class="md-nav__item">
+  <a href="#21" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.1 密钥与上下文决定动态绿表
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#22-soft-watermark-logit" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.2 Soft Watermark：通过 logit 偏置改变概率
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#23-z-score" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.3 检测：重建绿表并计算 Z-score
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#24" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.4 独立性假设何时失效？
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#25-hard-watermark-soft-watermark" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.5 Hard Watermark 与 Soft Watermark 的取舍
+    </span>
+  </a>
+
+</li>
+
+      </ul>
+    </nav>
+
+</li>
+
+        <li class="md-nav__item">
+  <a href="#synthid-text" class="md-nav__link">
+    <span class="md-ellipsis">
+      三、机制（二）：SynthID-Text 与分布保持路线
+    </span>
+  </a>
+
+    <nav class="md-nav" aria-label="三、机制（二）：SynthID-Text 与分布保持路线">
+      <ul class="md-nav__list">
+
+          <li class="md-nav__item">
+  <a href="#31" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.1 核心思想：改变抽样过程，而非模型参数
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#32-tournament-sampling" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.2 Tournament Sampling：候选、评分与淘汰
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#33" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.3 分布保持：为什么能偏向高分而不改变平均分布
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#34-g" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.4 检测端：平均 g 值统计
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#35" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.5 生产部署的证据与适用边界
     </span>
   </a>
 
@@ -2107,26 +2389,182 @@
         <li class="md-nav__item">
   <a href="#_3" class="md-nav__link">
     <span class="md-ellipsis">
-      为什么需要
+      四、误报的数学与部署现实
     </span>
   </a>
+
+    <nav class="md-nav" aria-label="四、误报的数学与部署现实">
+      <ul class="md-nav__list">
+
+          <li class="md-nav__item">
+  <a href="#41" class="md-nav__link">
+    <span class="md-ellipsis">
+      4.1 贝叶斯后验：低基准率如何放大误报
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#42-fpr-fpr" class="md-nav__link">
+    <span class="md-ellipsis">
+      4.2 实验室 FPR 不等于真实部署 FPR
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#43" class="md-nav__link">
+    <span class="md-ellipsis">
+      4.3 大规模筛查与多重检验
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#44" class="md-nav__link">
+    <span class="md-ellipsis">
+      4.4 阈值校准、复核与申诉
+    </span>
+  </a>
+
+</li>
+
+      </ul>
+    </nav>
 
 </li>
 
         <li class="md-nav__item">
   <a href="#_4" class="md-nav__link">
     <span class="md-ellipsis">
-      机制与公式
+      五、鲁棒性、攻击与失效边界
     </span>
   </a>
 
-    <nav class="md-nav" aria-label="机制与公式">
+    <nav class="md-nav" aria-label="五、鲁棒性、攻击与失效边界">
       <ul class="md-nav__list">
 
           <li class="md-nav__item">
+  <a href="#51" class="md-nav__link">
+    <span class="md-ellipsis">
+      5.1 编辑、改写、翻译与混写如何稀释信号
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#52" class="md-nav__link">
+    <span class="md-ellipsis">
+      5.2 短文本存在统计功效下限
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#53" class="md-nav__link">
+    <span class="md-ellipsis">
+      5.3 采样参数与水印强度相互制约
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#54" class="md-nav__link">
+    <span class="md-ellipsis">
+      5.4 密钥泄露、伪造与主动去水印
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#55" class="md-nav__link">
+    <span class="md-ellipsis">
+      5.5 阴性结果与生产环境中的正确解读
+    </span>
+  </a>
+
+</li>
+
+      </ul>
+    </nav>
+
+</li>
+
+        <li class="md-nav__item">
   <a href="#_5" class="md-nav__link">
     <span class="md-ellipsis">
-      数据流与关键量
+      六、手算算例、常见误解、自测与参考文献
+    </span>
+  </a>
+
+    <nav class="md-nav" aria-label="六、手算算例、常见误解、自测与参考文献">
+      <ul class="md-nav__list">
+
+          <li class="md-nav__item">
+  <a href="#61-token" class="md-nav__link">
+    <span class="md-ellipsis">
+      6.1 手算算例一：四个 Token 的绿质量变化
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#62-100-token" class="md-nav__link">
+    <span class="md-ellipsis">
+      6.2 手算算例二：100 Token 的检测门槛
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#63" class="md-nav__link">
+    <span class="md-ellipsis">
+      6.3 为什么极低误报率不等于极高后验概率
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#64" class="md-nav__link">
+    <span class="md-ellipsis">
+      6.4 常见误解与纠正
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#65" class="md-nav__link">
+    <span class="md-ellipsis">
+      6.5 自测题与答案要点
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#66" class="md-nav__link">
+    <span class="md-ellipsis">
+      6.6 速记卡
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#67" class="md-nav__link">
+    <span class="md-ellipsis">
+      6.7 参考文献与证据等级
     </span>
   </a>
 
@@ -2139,156 +2577,6 @@
 
         <li class="md-nav__item">
   <a href="#_6" class="md-nav__link">
-    <span class="md-ellipsis">
-      数值例子
-    </span>
-  </a>
-
-    <nav class="md-nav" aria-label="数值例子">
-      <ul class="md-nav__list">
-
-          <li class="md-nav__item">
-  <a href="#_7" class="md-nav__link">
-    <span class="md-ellipsis">
-      假设与计算
-    </span>
-  </a>
-
-</li>
-
-      </ul>
-    </nav>
-
-</li>
-
-        <li class="md-nav__item">
-  <a href="#_8" class="md-nav__link">
-    <span class="md-ellipsis">
-      系统设计与权衡
-    </span>
-  </a>
-
-    <nav class="md-nav" aria-label="系统设计与权衡">
-      <ul class="md-nav__list">
-
-          <li class="md-nav__item">
-  <a href="#_9" class="md-nav__link">
-    <span class="md-ellipsis">
-      设计轴
-    </span>
-  </a>
-
-</li>
-
-      </ul>
-    </nav>
-
-</li>
-
-        <li class="md-nav__item">
-  <a href="#_10" class="md-nav__link">
-    <span class="md-ellipsis">
-      失败模式与诊断
-    </span>
-  </a>
-
-    <nav class="md-nav" aria-label="失败模式与诊断">
-      <ul class="md-nav__list">
-
-          <li class="md-nav__item">
-  <a href="#_11" class="md-nav__link">
-    <span class="md-ellipsis">
-      从现象到定位
-    </span>
-  </a>
-
-</li>
-
-      </ul>
-    </nav>
-
-</li>
-
-        <li class="md-nav__item">
-  <a href="#_12" class="md-nav__link">
-    <span class="md-ellipsis">
-      常见误解
-    </span>
-  </a>
-
-</li>
-
-        <li class="md-nav__item">
-  <a href="#_13" class="md-nav__link">
-    <span class="md-ellipsis">
-      自测问题
-    </span>
-  </a>
-
-    <nav class="md-nav" aria-label="自测问题">
-      <ul class="md-nav__list">
-
-          <li class="md-nav__item">
-  <a href="#1-25" class="md-nav__link">
-    <span class="md-ellipsis">
-      1. 为何不要永久固定 25% 词表为绿？
-    </span>
-  </a>
-
-</li>
-
-          <li class="md-nav__item">
-  <a href="#2-04" class="md-nav__link">
-    <span class="md-ellipsis">
-      2. 绿质量 0.4、偏置为两倍权重，采到绿的概率？
-    </span>
-  </a>
-
-</li>
-
-          <li class="md-nav__item">
-  <a href="#3-z-score45-99999-ai" class="md-nav__link">
-    <span class="md-ellipsis">
-      3. Z-score=4.5 是否就是 99.999% 概率来自 AI？
-    </span>
-  </a>
-
-</li>
-
-          <li class="md-nav__item">
-  <a href="#4" class="md-nav__link">
-    <span class="md-ellipsis">
-      4. 为何翻译回去可能破坏水印？
-    </span>
-  </a>
-
-</li>
-
-          <li class="md-nav__item">
-  <a href="#5-fpr" class="md-nav__link">
-    <span class="md-ellipsis">
-      5. 为什么低实验室 FPR 仍无法直接自动判违规？
-    </span>
-  </a>
-
-</li>
-
-      </ul>
-    </nav>
-
-</li>
-
-        <li class="md-nav__item">
-  <a href="#_14" class="md-nav__link">
-    <span class="md-ellipsis">
-      速记卡
-    </span>
-  </a>
-
-</li>
-
-        <li class="md-nav__item">
-  <a href="#_15" class="md-nav__link">
     <span class="md-ellipsis">
       来源
     </span>
@@ -2319,159 +2607,571 @@
 <blockquote>
 <p>F6 · 理解生成时的统计嵌入、检测假设和误报边界 · 难度 L3，先掌握 Softmax 和假设检验</p>
 </blockquote>
-<h2 id="_1">概念与边界</h2>
-<p>LLM 水印在生成采样过程中嵌入可检测的统计信息。经典方案按密钥和上下文动态分组，轻微提升一组 token 的采样概率。</p>
-<h3 id="_2">对象与相邻概念</h3>
-<table>
-<thead>
-<tr>
-<th>概念</th>
-<th>边界</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>通用 AI 检测</td>
-<td>从文本模式推断来源，无需生成端配合；水印检测针对已知嵌入规则。</td>
-</tr>
-<tr>
-<td>元数据签名</td>
-<td>卫护已记录的来源信息；水印可以在纯文本中寻找信号。</td>
-</tr>
-<tr>
-<td>分布保持路线</td>
-<td>通过带密钥随机性构造采样关联，机制与直接加 Logit Bias 不同。</td>
-</tr>
-</tbody>
-</table>
-<h2 id="_3">为什么需要</h2>
-<p>仅靠风格判断在大规模检查时容易累积误报。生成端主动留下统计信号可提高特定场景的取证能力，同时需要面对短文本、分布变化与编辑后的失效。</p>
-<h2 id="_4">机制与公式</h2>
-<h3 id="_5">数据流与关键量</h3>
-<ol>
-<li>对每个位置，用密钥和上下文构建 Green List，记录该步骤所选 token 是否落在其中。</li>
-<li>生成端在采样前修改 logits；检测端用一致的分词、密钥、上下文规则重建分组。</li>
-<li>在零假设下统计超额命中，按已校准阈值输出检测证据。</li>
-</ol>
+<h2 id="_1">一、学习目标、问题与直觉</h2>
+<h3 id="11-llm">1.1 为什么需要 LLM 水印</h3>
+<p>随着大语言模型（Large Language Model，LLM）生成的文本进入搜索结果、社交媒体、教育平台和内容生产流程，一个基础问题变得越来越重要：给定一段文本，能否判断它是否由某个启用了水印机制的生成系统产生？</p>
+<p>这个问题看似与 AI 文本检测相同，实际上有关键区别。</p>
+<p>通用 AI 检测试图从文本的语言特征反推来源，例如句式规律、词汇分布、困惑度（Perplexity）或分类器输出。它通常不要求生成模型配合。LLM 水印（LLM Watermarking）则采用另一条路线：在生成时主动嵌入可由指定检测规则识别的统计信号，在检测时寻找该信号。</p>
+<p>两者的核心区别不是检测器是否复杂，而是生成端是否参与建立可验证的信号。</p>
+<p>水印要解决的并非所有文本溯源问题，而是一个更受约束的问题：</p>
+<p>当生成系统主动采用某种水印算法时，能否在不明显损害文本质量的前提下，使其输出与普通文本形成可统计区分的差异？</p>
+<p>这一目标也解释了水印的根本局限：没有参与埋入信号的生成系统，其输出通常不具备相应水印；即使原本存在水印，后续编辑也可能破坏检测证据。</p>
+<h3 id="12">1.2 三类技术的分工</h3>
+<p>实际应用中，应区分通用 AI 检测、生成式水印和元数据签名。</p>
+<p>第一类：通用 AI 文本检测（Post-hoc Detection）。</p>
+<p>检测器直接分析已有文本，不要求控制生成过程。优势是可以尝试检测未知来源的内容，缺点是容易受到文本领域、语言、长度、编辑程度和生成模型变化的影响。</p>
+<p>它发现的是某种统计相似性，而不是生成端预先留下的身份信号。高分类置信度不自动等于可审计的来源证明。</p>
+<p>第二类：生成式水印（Generative Watermarking）。</p>
+<p>生成端根据秘密密钥或约定的伪随机规则调整采样行为，使特定 token 序列更可能出现。检测端通过相同规则重建预期信号，并计算统计量判断水印是否存在。</p>
+<p>典型路线包括：</p>
+<p>绿表水印：Kirchenbauer 等人在 ICML 2023 发表的 A Watermark for Large Language Models，通过伪随机绿色 token 集合与 logit 偏置埋入信号。论文，已发表</p>
+<p>SynthID-Text：Dathathri 等人在 Nature 2024 发表的方案，采用 Tournament sampling 建立采样结果与伪随机信号的相关性。论文，已发表</p>
+<p>SynthID-Text 已用于 Gemini 生产系统的结论来自论文作者及发布方报告，证据等级应标注为厂商宣称／作者报告，独立生产复现未确认，不能把生产部署声明等同于所有场景下的鲁棒性保证。</p>
+<p>第三类：元数据与密码学签名（Provenance Metadata / Cryptographic Signature）。</p>
+<p>这类方案在内容或其关联记录中附带来源信息，并通过数字签名验证记录的完整性及签名方身份。</p>
+<p>其优势是：只要签名链、密钥信任和内容绑定均有效，就能提供密码学层面的真实性保证。</p>
+<p>但签名不能证明内容陈述真实，也不能在元数据被剥离后自动恢复来源；对于被复制到纯文本环境的内容，附带记录还可能丢失。</p>
+<p>因此三者不是替代关系：通用检测提供启发式判断，水印提供生成过程中的统计证据，签名提供对已签署记录的身份与完整性验证。相关治理、授权和版权问题详见站内<a href="../../../llm/diffusion/safety-copyright-provenance/">安全版权治理</a>页。</p>
+<h3 id="13">1.3 水印为什么具有生成端与检测端的对称结构</h3>
+<p>理解水印最重要的直觉是：生成端负责制造一种受控的统计偏差，检测端负责重建并测量同一种偏差。</p>
+<p>典型工作流程如下。</p>
+<p>生成端：</p>
+<p>根据水印密钥 <span class="arithmatex">\(K\)</span> 与当前文本上下文，计算伪随机状态。</p>
+<p>根据状态确定 token 偏好或采样评分规则。</p>
+<p>在生成下一个 token 时嵌入受控信号。</p>
+<p>重复执行，使信号在多个 token 上累积。</p>
+<p>检测端：</p>
+<p>将待检测文本按照兼容的 tokenizer 重新编码。</p>
+<p>使用相同的密钥、上下文规则和算法版本重建伪随机状态。</p>
+<p>测量实际 token 与预期水印信号之间的关联程度。</p>
+<p>将检测统计量与预先校准的阈值比较，输出检测结论或证据强度。</p>
+<p>这里的对称性不是要求检测端重新运行原始 LLM，而是要求双方对密钥、上下文处理、token 序列及评分语义具有一致理解。</p>
+<p>例如，绿表方案允许检测器重建每个位置的绿色 token 集合，再统计实际输出落入绿表的比例。SynthID-Text 则测量文本与生成时伪随机评分信号之间的相关性。</p>
+<p>不同算法的统计量与零假设不一定相同，不能直接混用。</p>
+<p>这也带来工程上的重要约束：tokenizer 改版、上下文截断规则变化、密钥轮换或评分实现不一致，都可能使合法水印无法检出。检测失败未必意味着生成端没有埋入水印。</p>
+<h3 id="14">1.4 为什么不能只靠文本风格判断</h3>
+<p>人类常根据文字是否工整、是否出现模板化连接词、是否缺少个人经历来判断 AI 痕迹。</p>
+<p>问题在于，这些特征并非 AI 独有。</p>
+<p>规范公文、学术摘要、非母语写作以及经过编辑润色的人类文本，同样可能呈现高度规律的语言分布。反过来，模型也可以通过提示词或后处理改变表达风格。</p>
+<p>更严重的是，即使单次检测误报率很低，大规模部署仍可能产生大量误报。</p>
+<p>考虑一个纯教学假设：某检测器在目标人类文本总体上的真实误报率为 0.1%。如果对一百万篇人类文本各检测一次，则预期误报数为：</p>
 <div class="arithmatex">\[
-\ell'_v=\ell_v+\delta\mathbf 1[v\in G],\qquad P'(G)=\frac{e^\delta m}{1-m+e^\delta m}
+\mathbb{E}[\mathrm{FP}]=N\alpha
+=1{,}000{,}000\times0.001
+=1{,}000
 \]</div>
-<p><span class="arithmatex">\(v\)</span> 是词表 token，<span class="arithmatex">\(\ell_v\)</span> 是原 logit，<span class="arithmatex">\(G\)</span> 为该位置绿表，<span class="arithmatex">\(\delta\)</span> 为偏置，<span class="arithmatex">\(m=\sum_{v\in G}p(v)\)</span> 是原分布的绿表质量。</p>
+<p>性质：在每次检测均具有相同误报概率的假设下，这是期望值恒等式，而非真实部署结果。 计算期望不要求各次检测独立。</p>
+<p>如果检测器反复扫描文本片段、尝试不同阈值或选择最高分结果，整体误报风险还可能因多重检验与选择偏差增加。单次检验的显著性不能直接充当整套扫描流程的误报保证。</p>
+<p>此外，误报率也不等于“被标记文本实际上由人撰写的概率”。后者还取决于真实水印文本的基准比例、检出率与误报率，需要使用贝叶斯后验分析。</p>
+<p>因此，部署时必须同时关注校准、基准率、文本长度和使用场景，不能仅展示一个检测分数。</p>
+<h3 id="15">1.5 水印能够证明什么，不能证明什么</h3>
+<p>在规则正确、密钥受控、零假设适用且阈值经过校准的条件下，显著的水印检测结果可以提供文本与特定水印生成机制相容的统计证据。</p>
+<p>但它不直接证明：</p>
+<p>文本完全由 AI 创作，而非人机协作或局部引用。</p>
+<p>文本来自某个特定用户、账号或单次生成会话。</p>
+<p>文本内容真实、合法、原创或不存在版权问题。</p>
+<p>没有检出水印的文本一定由人类撰写。</p>
+<p>检测结果可以不经复核直接作为处罚依据。</p>
+<p>水印检测还存在明显的对抗边界。短文本可用证据不足；低熵生成可能难以嵌入足够强的信号；改写、翻译、删改和混合多来源文本可能削弱甚至消除统计相关性。密钥泄露、伪造信号及针对检测器的攻击则可能破坏检测结论的可信度。</p>
+<p>这些是威胁模型与鲁棒性问题，不应简单概括为“水印有效”或“水印无效”。</p>
+<p>读完本页，应能区分三层结论：</p>
+<p>统计层：观测结果是否显著偏离指定的无水印零假设？</p>
+<p>来源层：这些证据在多大程度上支持文本经过某种水印生成流程？</p>
+<p>治理层：证据是否足以支持具体的审核、标记或追责决定？</p>
+<p>第一层可以通过检测统计量和假设检验研究；第二层还需要考虑先验概率、密钥安全和攻击模型；第三层必须结合其他来源证据与适当的人工复核。</p>
+<p>核心直觉是：水印并非给文字贴上不可擦除的 AI 身份标签，而是在受控生成过程中留下可以统计检验、也可能被削弱或伪造的信号。 它是来源证据的一种，不是万能的作者鉴定器。</p>
+<h2 id="_2">二、机制（一）：绿表嵌入与检测统计</h2>
+<p>绿表水印（Green-list Watermarking）的核心思想是：不向文本插入固定标记，而是在每个生成位置，用密钥和已有上下文重新划分词表，使模型略微偏向某组 token，最后通过统计偏差检测水印。</p>
+<p>这一方案由 Kirchenbauer et al. 提出，发表于 ICML 2023（论文原文，证据等级：已发表论文）。其经典实现包含两个阶段：生成时施加 logit 偏置，检测时重建绿表并检验命中次数。</p>
+<h3 id="21">2.1 密钥与上下文决定动态绿表</h3>
+<p>设词表为 <span class="arithmatex">\(V\)</span>，当前位置为 <span class="arithmatex">\(t\)</span>，秘密密钥为 <span class="arithmatex">\(k\)</span>，绿表比例为 <span class="arithmatex">\(\gamma\in(0,1)\)</span>。</p>
+<p>生成器首先读取当前位置之前的 <span class="arithmatex">\(h\)</span> 个 token，利用带密钥的伪随机函数（PRF）得到随机种子，再将词表划分成绿表 <span class="arithmatex">\(G_t\)</span> 和红表 <span class="arithmatex">\(R_t\)</span>：</p>
 <div class="arithmatex">\[
-Z=\frac{g-\gamma N}{\sqrt{N\gamma(1-\gamma)}},\qquad g\sim\operatorname{Binomial}(N,\gamma)\ \text{under }H_0
+\begin{aligned}
+c_t &amp;= (x_{t-h},\ldots,x_{t-1}),\\
+s_t &amp;= \operatorname{PRF}_k(c_t),\\
+G_t &amp;= \operatorname{GreenSplit}(V,s_t,\gamma),\\
+R_t &amp;= V\setminus G_t,\\
+|G_t| &amp;\approx \gamma |V|.
+\end{aligned}
 \]</div>
-<p><span class="arithmatex">\(g\)</span> 是绿命中次数，<span class="arithmatex">\(N\)</span> 是有效检测 token 数，<span class="arithmatex">\(\gamma\)</span> 为零假设绿命中率。二项模型假定各位置独立且命中率一致，实际重复上下文等会使近似失准。</p>
+<p>这里的 ≈ 来自整数取整；若 <span class="arithmatex">\(\gamma |V|\)</span> 为整数并采用固定大小分组，则可写为等号。</p>
+<p>关键是，绿表随上下文变化，而不是全局固定的一张词表。</p>
+<p>经典方案使用前一个 token 作为随机种子来源，即 <span class="arithmatex">\(h=1\)</span>。扩展方案可以使用更长的上下文，降低重复片段产生相同分组的概率。</p>
+<p>例如，假设词表只有四个 token：甲、乙、丙、丁，且 <span class="arithmatex">\(\gamma =0.5\)</span>。某个位置的绿表可能为 {甲,丙}，下一个位置则可能变成 {乙,丁}。</p>
+<p>即使同一个 token 在不同位置出现，它也不必始终属于绿表。</p>
+<p>检测端必须使用相同的密钥、分词器、上下文窗口和分组算法，才能复现对应绿表。密钥不需要出现在输出文本中；密钥不一致通常会使检测结果趋近于无水印统计基线。</p>
+<p>PRF 还需要避免可预测的种子碰撞与简单的密钥恢复攻击。普通非加密哈希不应直接等同于具备密码学安全性的 PRF。</p>
+<h3 id="22-soft-watermark-logit">2.2 Soft Watermark：通过 logit 偏置改变概率</h3>
+<p>设原始模型在位置 <span class="arithmatex">\(t\)</span> 对 token <span class="arithmatex">\(i\)</span> 的 logit 为 <span class="arithmatex">\(l_{t,i}\)</span>，对应概率为 <span class="arithmatex">\(p_{t,i}\)</span>。</p>
+<p>软水印不禁止红表 token，而是对绿表 token 统一增加偏置 <span class="arithmatex">\(\delta &gt;0\)</span>：</p>
 <div class="arithmatex">\[
-\Pr(W|+) = \frac{a\pi}{a\pi+f(1-\pi)}
+\begin{aligned}
+l'_{t,i}
+&amp;=l_{t,i}+\delta\,\mathbf{1}[i\in G_t],\\
+p'_{t,i}
+&amp;=\frac{\exp(l'_{t,i})}
+{\sum_{j\in V}\exp(l'_{t,j})}.
+\end{aligned}
 \]</div>
-<p><span class="arithmatex">\(W\)</span> 表示确有水印，<span class="arithmatex">\(+\)</span> 为检测阳性，<span class="arithmatex">\(a\)</span> 为灵敏度，<span class="arithmatex">\(f\)</span> 为误报率，<span class="arithmatex">\(\pi\)</span> 为部署中的水印基准率。它解释了低基准率时误报为何可能在阳性中占多数。</p>
-<h2 id="_6">数值例子</h2>
-<h3 id="_7">假设与计算</h3>
+<p>其中指示函数在 token 属于绿表时取 1，否则为 0。</p>
+<p>定义原始模型分配给整个绿表的概率质量为：</p>
+<div class="arithmatex">\[
+q_t=\sum_{i\in G_t}p_{t,i}.
+\]</div>
+<p>偏置后的绿表总概率质量可以精确写为：</p>
+<div class="arithmatex">\[
+q'_t
+=\frac{e^\delta q_t}
+{(1-q_t)+e^\delta q_t}
+=\frac{e^\delta q_t}
+{1+(e^\delta-1)q_t}.
+\]</div>
+<p>性质：恒等式。 该公式适用于有限 logits、统一绿表偏置以及完整 softmax 归一化的情形；若随后执行截断采样，最终采样分布还会发生变化。</p>
+<p>进一步可得：</p>
+<div class="arithmatex">\[
+q'_t-q_t
+=\frac{q_t(1-q_t)(e^\delta-1)}
+{1+(e^\delta-1)q_t}.
+\]</div>
+<p>因此，当 <span class="arithmatex">\(\delta &gt;0\)</span> 且 <span class="arithmatex">\(0&lt;q_t&lt;1\)</span> 时，绿表质量严格增加。</p>
+<p>但增幅并不只由 <span class="arithmatex">\(\delta\)</span> 决定，还取决于原始概率质量 <span class="arithmatex">\(q_t\)</span>。</p>
+<p>当模型高度确定某个 token 时，概率质量可能集中在极少数候选上。若这些候选处于红表，即使施加有限偏置，也未必能够显著改变输出；若唯一高概率 token 位于绿表，原本已经接近 1 的绿表质量也几乎没有提升空间。</p>
+<p>所以：</p>
+<p>高熵位置：存在多个合理候选，绿表偏置更容易改变实际采样结果。</p>
+<p>低熵位置：模型的自然选择受到强约束，水印增益通常较小。</p>
+<p>极端确定位置：水印可能几乎不改变输出，因而贡献很少的检测信号。</p>
+<p>性质：机制推导与经验判断。 不能简单把 <span class="arithmatex">\(q_t\)</span> 恒等于 <span class="arithmatex">\(\gamma\)</span>；前者是模型概率质量，后者是词表数量比例。只有在随机分组及相应独立性假设下，才可讨论 <span class="arithmatex">\(q_t\)</span> 对分组随机性的期望约为 <span class="arithmatex">\(\gamma\)</span>。</p>
+<h3 id="23-z-score">2.3 检测：重建绿表并计算 Z-score</h3>
+<p>给定候选文本，检测器先使用与生成阶段相同的 tokenizer 得到 token 序列，再根据每个位置的前文和密钥重建 <span class="arithmatex">\(G_t\)</span>。</p>
+<p>设有效计分位置数为 <span class="arithmatex">\(T\)</span>，绿表命中次数为 <span class="arithmatex">\(K\)</span>：</p>
+<div class="arithmatex">\[
+\begin{aligned}
+I_t &amp;= \mathbf{1}[x_t\in G_t],\\
+K &amp;= \sum_{t=1}^{T} I_t,\\
+\hat{\gamma} &amp;= \frac{K}{T}.
+\end{aligned}
+\]</div>
+<p>原假设 <span class="arithmatex">\(H_0\)</span> 是：候选文本的生成过程不知道绿表规则，不会系统性偏向绿表。</p>
+<p>在绿表命中近似独立、每个位置的零假设命中概率为 <span class="arithmatex">\(\gamma\)</span> 的条件下：</p>
+<div class="arithmatex">\[
+\begin{aligned}
+H_0:\quad K&amp;\sim\operatorname{Binomial}(T,\gamma),\\
+\mathbb{E}_0[K]&amp;=T\gamma,\\
+\operatorname{Var}_0(K)&amp;=T\gamma(1-\gamma),\\
+Z&amp;=\frac{K-T\gamma}{\sqrt{T\gamma(1-\gamma)}}.
+\end{aligned}
+\]</div>
+<p>性质：假设下的分布结论与统计量定义。 二项分布并非任意固定文本、固定密钥下都自动成立。标准正态尾概率还需要足够的有效样本量和适当的近似条件。</p>
+<p>例如，四个有效 token 中有三个命中绿表，若 <span class="arithmatex">\(\gamma =0.5\)</span>，则 <span class="arithmatex">\(Z=1\)</span>。这只是高于期望一次命中，远不足以形成强证据。</p>
+<p>延续较长文本的例子：<span class="arithmatex">\(\gamma =0.25\)</span>、<span class="arithmatex">\(T=100\)</span>，则零假设均值为 25，标准差约为 4.330。若要求 <span class="arithmatex">\(Z\ge 4\)</span>，至少需要 <span class="arithmatex">\(K=43\)</span>。</p>
+<p>对应单侧精确二项尾概率为：</p>
+<div class="arithmatex">\[
+P_{H_0}(K\ge43)
+=\sum_{j=43}^{100}
+\binom{100}{j}(0.25)^j(0.75)^{100-j}
+\approx 6.42\times10^{-5}.
+\]</div>
+<p>性质：在二项零假设下的精确尾概率及数值近似。 此处不应直接用标准正态的 <span class="arithmatex">\(Z=4\)</span> 尾概率代替精确值，尤其在低误报率区间，两者可能存在明显差异。</p>
+<h3 id="24">2.4 独立性假设何时失效？</h3>
+<p>最典型的风险是重复上下文导致重复计分。</p>
+<p>假设同一上下文多次出现，PRF 每次重建出相同绿表。如果固定短语中的某个 token 恰好命中绿表，重复该短语就可能产生多个高度相关的绿表命中。</p>
+<p>这相当于反复计入同一项随机证据，而不是获得新的独立证据。普通文本中的模板、重复标题、歌词、代码结构和格式化列表尤其值得检查。</p>
+<p>低熵位置则需要区分两个问题：低熵本身不必然破坏独立性，但它通常降低水印嵌入强度；当确定性输出与重复上下文同时出现时，相关性问题可能进一步放大。</p>
+<p>此外，文本经过编辑、删除或重新分词后，上下文可能改变，使后续位置重建出的绿表与生成时不同。</p>
+<p>因此，实际检测应区分三个数量：</p>
+<p><span class="arithmatex">\(T_{raw}\)</span>：候选文本的原始 token 数。</p>
+<p><span class="arithmatex">\(T_{valid}\)</span>：去除不参与检测的位置后，实际用于统计的 token 数。</p>
+<p><span class="arithmatex">\(T_{eff}\)</span>：考虑重复、相关性及信息冗余后，可近似视为独立证据的有效 token 数。</p>
+<p><span class="arithmatex">\(T_{eff}\)</span> 是有效样本量的概念，不是统一规定的简单计数公式。去重后的 <span class="arithmatex">\(T_{valid}\)</span> 可以作为工程上的计分数量，但未必等于统计意义上的 <span class="arithmatex">\(T_{eff}\)</span>。</p>
+<p>Kirchenbauer et al. 提出对重复 n-gram 只计第一次，并适当增加上下文长度。重复项被跳过时，必须同步减少统计分母，不能只减少绿表命中数。</p>
+<p>不过，去重并不自动恢复严格的二项独立性。若要宣称特定阈值对应实际误报率，还需要使用无水印文本进行校准，并考虑不同长度、文体及多次窗口扫描的影响。</p>
+<h3 id="25-hard-watermark-soft-watermark">2.5 Hard Watermark 与 Soft Watermark 的取舍</h3>
+<p>Hard Watermark 通过禁止红表 token，使理论上的绿表命中率接近 100%。它具有强检测信号，但可能在专有名词、固定答案、代码语法和低熵表达上强迫模型选择不合理 token，损害生成质量。</p>
+<p>Soft Watermark 允许红表 token 出现，通过有限 <span class="arithmatex">\(\delta\)</span> 提供统计偏置，通常更有利于保留自然语言质量，但需要积累足够多的有效 token 才容易检出。</p>
+<p>增大 <span class="arithmatex">\(\delta\)</span> 往往增强可检测性，同时增加改变原始采样决策的风险；增加上下文窗口可以减少部分重复分组，却也使前文编辑更容易影响后续绿表重建。两者都不是无代价的鲁棒性增强。</p>
+<p>工程结论： 绿表检测不是检查某个词是否出现，而是检验整段文本是否存在与秘密分组规则一致的异常偏向。<span class="arithmatex">\(Z\)</span> 值较高只能支持拒绝指定的无水印零假设，不能单独证明作者身份、内容来源或侵权事实；检测未通过也不等于确认文本没有使用过生成模型。</p>
+<p>相关攻击、来源归属与治理边界详见站内<a href="../../../llm/diffusion/safety-copyright-provenance/">安全与版权治理</a>对应页。SynthID-Text 采用不同的 tournament sampling 机制，不能直接套用本节的绿表概率公式。</p>
+<h2 id="synthid-text">三、机制（二）：SynthID-Text 与分布保持路线</h2>
+<h3 id="31">3.1 核心思想：改变抽样过程，而非模型参数</h3>
+<p>SynthID-Text 由 Dathathri 等人提出，发表于 Nature（2024）。其核心是 Tournament Sampling（锦标赛采样）：不修改模型训练参数，而是在生成阶段利用秘密密钥控制候选 token 之间的选择，使输出留下可统计检测的伪随机偏好。</p>
+<p>与 Kirchenbauer 等人的绿表方案相比，两者的区别在于：</p>
+<p>绿表方案：根据上下文和密钥划分绿色 token，对绿色 token 增加固定的 logit 偏置，再执行常规采样。</p>
+<p>SynthID-Text：从原始候选分布出发，以随机评分函数 <span class="arithmatex">\(g\)</span> 组织多轮竞争，改变最终的抽样分布。</p>
+<p>共同点：都利用密钥与生成历史建立统计相关性，检测端不必访问原始模型权重。</p>
+<p>重要边界：所谓“不改 logits”，准确指不修改模型产生的原始 logits 或模型参数；实现时仍可能通过 logits processor 调整有效采样分数。不能据此认定输出概率完全不变。</p>
+<p>这里的“原始分布”通常是温度缩放、top-k、top-p 等常规采样处理之后的分布，而不一定是模型未经处理的 softmax 分布。</p>
+<h3 id="32-tournament-sampling">3.2 Tournament Sampling：候选、评分与淘汰</h3>
+<p>设当前位置的候选分布为 <span class="arithmatex">\(p(x)\)</span>，秘密密钥为 <span class="arithmatex">\(k\)</span>，历史上下文为 <span class="arithmatex">\(c_t\)</span>。一次锦标赛可理解为以下过程：</p>
+<p>候选抽样：从当前分布独立抽取两个候选 token，记为 <span class="arithmatex">\(a\)</span>、<span class="arithmatex">\(b\)</span>。</p>
+<p>计算 <span class="arithmatex">\(g\)</span> 值：根据密钥、上下文、候选 token 和当前层编号，使用伪随机函数产生 <span class="arithmatex">\(g_l(x,c_t,k)\)</span>，经典设置中取值为 0 或 1。</p>
+<p>比较胜负：选择 <span class="arithmatex">\(g\)</span> 值较大的候选；若两者相等，则随机决定胜者。</p>
+<p>逐层重复：每层使用独立的评分函数，对抽样分布施加新的选择偏好，最终产生输出 token。</p>
+<p>概念上，这是多轮二选一淘汰；工程实现可以直接更新概率分布，不必显式构造指数数量的候选。</p>
+<p>对于单层锦标赛，记：</p>
+<div class="arithmatex">\[
+G=\sum_x p(x)g(x)
+\]</div>
+<p>则更新后的分布为：</p>
+<div class="arithmatex">\[
+p'(x)=p(x)\left[1+g(x)-G\right]
+\]</div>
+<p>性质：恒等式。 在两个候选独立服从 <span class="arithmatex">\(p\)</span>、高分胜出且平分随机裁决的条件下，该式精确描述胜者分布。</p>
+<p>因为 <span class="arithmatex">\(G\)</span> 是原分布下的平均 <span class="arithmatex">\(g\)</span> 值，所以：</p>
+<p><span class="arithmatex">\(g(x)=1\)</span> 的候选，其概率乘以 <span class="arithmatex">\(2-G\)</span>；</p>
+<p><span class="arithmatex">\(g(x)=0\)</span> 的候选，其概率乘以 <span class="arithmatex">\(1-G\)</span>；</p>
+<p>更新后概率之和仍严格等于 1，无需额外归一化。</p>
+<p>例如 <span class="arithmatex">\(p=(0.6,0.3,0.1)\)</span>，对应 <span class="arithmatex">\(g=(1,0,1)\)</span>，有 <span class="arithmatex">\(G=0.7\)</span>，更新为 <span class="arithmatex">\(p'=(0.78,0.09,0.13)\)</span>。高分候选的总质量由 0.7 提升至 0.91，但低分候选并未被全部禁止。</p>
+<p>多层锦标赛逐层使用不同的 <span class="arithmatex">\(g_l\)</span>，累积较弱的统计偏好。层数增加通常增强水印信号，但也可能降低固定密钥下的输出多样性。</p>
+<h3 id="33">3.3 分布保持：为什么能偏向高分而不改变平均分布</h3>
+<p>SynthID-Text 的关键性质之一是 non-distortionary（无失真或分布保持）。它不是说某个固定密钥下生成概率不变，而是指：</p>
+<p>性质：在随机密钥及独立伪随机评分等假设下成立的等价关系。</p>
+<div class="arithmatex">\[
+\mathbb{E}_{k}[p_k(x\mid c_t)]=p(x\mid c_t)
+\]</div>
+<p>即对随机密钥取期望后，水印分布恢复原始分布。</p>
+<p>直观理解：某个密钥偏好 token A，另一个密钥可能偏好 token B。只要评分函数对候选没有系统性偏向，跨密钥平均便能抵消这种重加权。</p>
+<p>但检测时持有正确密钥，恰好能够观察到固定密钥与输出之间的相关性。</p>
+<p>对于第一层伯努利评分，在理想随机密钥假设下还有：</p>
+<div class="arithmatex">\[
+\mathbb{E}[g_1(x_t)]
+=\frac12+\frac14\left(1-\sum_x p(x)^2\right)
+\]</div>
+<p>性质：假设下的精确期望。</p>
+<p>该式说明水印强度依赖候选分布的多样性。若某个 token 的概率接近 1，则平方概率和接近 1，水印增益趋近 0；若多个 token 均有较高概率，则具有更多嵌入空间。</p>
+<p>因此，无失真并非无代价：</p>
+<p>固定密钥下，特定 token 的概率仍会改变。</p>
+<p>重复上下文可能重复使用相同的伪随机值，破坏跨位置独立性，需要 masking。</p>
+<p>多轮选择增加采样端计算量，并可能降低固定密钥下的熵。</p>
+<p>极低熵输出难以承载强水印，强行提高检测能力可能损害生成质量。</p>
+<p>官方参考实现采用重复上下文屏蔽，并强调分布保持保证依赖具体随机性与屏蔽条件，而不是对任意部署配置无条件成立。</p>
+<h3 id="34-g">3.4 检测端：平均 g 值统计</h3>
+<p>检测者持有相同密钥、tokenizer 和评分规则，重新计算文本中每个 token 的各层 <span class="arithmatex">\(g\)</span> 值。</p>
+<p>设有效检测位置数为 <span class="arithmatex">\(T\)</span>，锦标赛层数为 <span class="arithmatex">\(m\)</span>，定义：</p>
+<div class="arithmatex">\[
+S(x)=\frac{1}{mT}
+\sum_{t=1}^{T}\sum_{\ell=1}^{m}
+g_\ell(x_t,c_t,k)
+\]</div>
+<p>这是检测端的 Mean Score（平均分）。</p>
+<p>在理想零假设下，<span class="arithmatex">\(g\)</span> 值服从独立的 Bernoulli(0.5)，因此无水印文本的期望分数为 0.5。水印文本经过锦标赛选择，通常得到更高的平均分。</p>
+<p>这里必须区分三件事：</p>
+<p>原始统计量：<span class="arithmatex">\(S(x)\)</span>，表示观察到的平均 <span class="arithmatex">\(g\)</span> 值，不是后验概率。</p>
+<p>频率学检测：在相应零假设和独立性条件下，根据高分出现次数计算二项分布尾概率。</p>
+<p>贝叶斯检测器：可以学习各层评分之间的依赖关系，但需要独立、具有代表性的训练数据及适当校准。</p>
+<p>对于 <span class="arithmatex">\(T\)</span> 个有效位置和 <span class="arithmatex">\(m\)</span> 层，理想零假设下的计数为：</p>
+<div class="arithmatex">\[
+K=mT S(x),\qquad K\sim\operatorname{Binomial}(mT,0.5)
+\]</div>
+<p>性质：理想零假设下的分布结论，不是对任意固定密钥、任意文本来源都自动成立的保证。</p>
+<p>检测时必须排除未加水印的位置，并与生成端的上下文处理一致。实际误报率还应在固定生产密钥、真实无水印文本及不同长度区间上验证，不能只依赖理论阈值。</p>
+<h3 id="35">3.5 生产部署的证据与适用边界</h3>
+<p>证据等级需要分别判断：</p>
+<p>论文已发表：Dathathri 等人于 2024 年在 Nature 发表 SynthID-Text，提供算法、理论分析与实验评价。</p>
+<p>厂商宣称／作者报告未独立复现：论文报告已在 Gemini 和 Gemini Advanced 部署，并通过近 2000 万次真实交互响应相关的反馈实验评估质量影响。这是规模化部署的公开证据，但不能推导出所有模型、语言与攻击条件下均具有同等表现。</p>
+<p>官方文档：Google DeepMind 提供开源参考实现及检测工具，但明确说明参考实现不适合直接用于生产，并未提供密码学安全保证。</p>
+<p>实际部署尤其需要验证短文本、重复上下文、低熵生成和采样参数变化。编辑、改写或翻译可能破坏原 token 序列及其上下文关联，从而显著削弱检测信号；密钥泄露也会改变攻击者的能力边界。</p>
+<p>因此，SynthID-Text 的主要优势是将水印嵌入采样过程，并在适当条件下实现跨密钥分布保持；其局限则是检测能力仍受文本熵、有效长度、密钥管理和后处理影响。它提供的是可验证的统计线索，而非不可移除的来源证明。攻击评估与责任认定详见站内对应的安全版权治理页。</p>
+<h2 id="_3">四、误报的数学与部署现实</h2>
+<p>水印检测最容易被误用的地方，不是统计量计算错误，而是把“检测结果在零假设下有多罕见”误读成“这段文本由 AI 生成的概率有多高”。</p>
+<p>即使检测器在实验室达到很低的误报率（False Positive Rate，FPR），当真实环境中的水印文本占比很低时，阳性结果仍可能主要来自误报。这是统计检测与实际部署之间必须跨越的第一道鸿沟。</p>
+<h3 id="41">4.1 贝叶斯后验：低基准率如何放大误报</h3>
+<p>设：</p>
+<p><span class="arithmatex">\(W\)</span>：文本确实来自目标水印生成流程。</p>
+<p><span class="arithmatex">\(D^+\)</span>：检测器报告阳性。</p>
+<p><span class="arithmatex">\(\pi=P(W)\)</span>：待检测文本中的真实水印占比，即基准率（Base Rate）。</p>
+<p><span class="arithmatex">\(\mathrm{TPR}=P(D^+\mid W)\)</span>：真正率，也称召回率或灵敏度。</p>
+<p><span class="arithmatex">\(\mathrm{FPR}=P(D^+\mid\neg W)\)</span>：误报率。</p>
+<p>根据贝叶斯定理：</p>
+<div class="arithmatex">\[
+P(W\mid D^+)
+=
+\frac{P(D^+\mid W)P(W)}
+{P(D^+\mid W)P(W)+P(D^+\mid\neg W)P(\neg W)}
+\]</div>
+<p>代入检测指标：</p>
+<div class="arithmatex">\[
+\mathrm{PPV}
+=
+\frac{\mathrm{TPR}\cdot\pi}
+{\mathrm{TPR}\cdot\pi+\mathrm{FPR}\cdot(1-\pi)}
+\]</div>
+<p>性质：贝叶斯恒等式。 PPV 是阳性预测值（Positive Predictive Value），即检测为阳性的样本中，真实属于目标水印来源的比例。这里的 <span class="arithmatex">\(W\)</span> 不等同于“所有 AI 生成文本”，更不等同于“存在学术不端”。</p>
+<p>考虑一个教学假设：</p>
+<p>检测器 TPR=90%；</p>
+<p>检测器 FPR=1%；</p>
+<p>真实水印占比 π=0.1%；</p>
+<p>共检查 100,000 篇文本。</p>
+<p>则预期结果为：</p>
+<p>真实水印文本 100 篇，其中 90 篇检出。</p>
+<p>非目标水印文本 99,900 篇，其中 999 篇误报。</p>
+<p>总阳性 1,089 篇，其中真正阳性仅 90 篇。</p>
+<p>因此：</p>
+<div class="arithmatex">\[
+P(W\mid D^+)
+=
+\frac{90}{90+999}
+\approx 8.26\%
+\]</div>
+<p>性质：给定假设下的数值近似，不是任何已发表系统的实测性能。</p>
+<p>尽管检测器具备 90% 的召回率和 99% 的特异度，阳性结果中仍约有 91.74% 属于误报。</p>
+<p>假设将 FPR 降至 0.1%，并暂时保持 TPR=90%，则阳性预测值约升至 47.4%。但这只是隔离误报率影响的反事实计算：真实系统提高阈值通常会降低召回率，不能默认二者独立变化。</p>
+<p>更重要的是，统计检验的 <span class="arithmatex">\(p\)</span>-value 并非 <span class="arithmatex">\(P(W\mid D^+)\)</span>。前者描述零假设成立时观察到当前或更极端统计量的概率；后者还需要基准率、真正率和误报率。</p>
+<p>因此，单次显著性检验不能直接转化为作者身份或生成来源的后验概率。</p>
+<h3 id="42-fpr-fpr">4.2 实验室 FPR 不等于真实部署 FPR</h3>
+<p>经典绿表检测使用 <span class="arithmatex">\(Z\)</span> 统计量或二项尾概率，在指定零假设下控制第一类错误。Kirchenbauer 等人的 ICML 2023 论文 提供了这一统计检测框架。</p>
+<p>证据等级：论文已发表。</p>
+<p>但理论显著性水平、测试集经验误报率和生产环境误报率并不是同一个量。</p>
+<p>真实部署至少存在四类分布差异：</p>
+<p>语言与分词差异。 中文、英文、混合语言及不同书写系统具有不同的 Tokenization、重复模式和上下文结构。单语言验证集的结果不能自动迁移到其他语言。</p>
+<p>长度差异。 短文本的有效样本量较小，检测统计量离散性更明显。长文本虽然可能积累更多证据，但重复上下文、模板和混合来源片段也可能破坏简单独立性假设。</p>
+<p>熵与文本类型差异。 代码、公式、固定模板、法律条款等文本存在较强结构约束。低熵通常首先削弱水印嵌入强度和检出率；它不必然提高误报率，但若改变零假设下的统计分布，也可能造成校准偏差。</p>
+<p>人群与任务分布差异。 母语写作者、非母语写作者、经过翻译或语法润色的文本，以及不同专业领域的文本，都应独立检查误报表现。不能仅凭总体平均 FPR 宣称各群体同样可靠。</p>
+<p>还有一个更隐蔽的问题：随机密钥下的理论保证，不必然等于固定生产密钥下的经验保证。</p>
+<p>Google DeepMind 的 SynthID-Text 开源技术文档 明确区分随机密钥平均意义上的误报控制与固定密钥、特定文本分布下的实际 FPR，并指出共享 <span class="arithmatex">\(n\)</span>-gram 可能造成相关性。</p>
+<p>证据等级：官方开源技术文档；不能将其具体保证直接套用于所有绿表实现。</p>
+<p>工程上应使用实际生产密钥、真实负样本和固定检测代码进行校准，而不是只依赖理论尾概率。</p>
+<h3 id="43">4.3 大规模筛查与多重检验</h3>
+<p>单次误报概率很小，不代表大规模筛查的误报总量很小。</p>
+<p>假设检查 <span class="arithmatex">\(M\)</span> 篇均不带目标水印的文本，每篇独立且具有相同误报率 <span class="arithmatex">\(\alpha\)</span>，则：</p>
+<div class="arithmatex">\[
+E[\mathrm{FP}]=M\alpha
+\]</div>
+<div class="arithmatex">\[
+P(\mathrm{FP}\geq1)=1-(1-\alpha)^M
+\]</div>
+<p>性质：第一式是相同边际误报率假设下的期望恒等式，不要求独立；第二式要求各次误报事件独立。</p>
+<p>例如，<span class="arithmatex">\(M=10\)</span>,000、<span class="arithmatex">\(\alpha =0.001\)</span> 时，预期误报数为 10，至少出现一次误报的概率约为 99.995%。</p>
+<p>对于相关检测，可以使用并集上界：</p>
+<div class="arithmatex">\[
+P(\text{至少一次误报})
+\leq \sum_{i=1}^{M}\alpha_i
+\]</div>
+<p>这也是 Bonferroni 校正的依据。</p>
+<p>实际系统还可能对同一文章扫描多个窗口、尝试多个密钥或检测器，并挑选最显著结果。若没有预先定义选择规则，直接报告最小 <span class="arithmatex">\(p\)</span>-value 会放大误报风险。</p>
+<p>应根据任务选择文档级阈值、Family-Wise Error Rate 或 False Discovery Rate 控制；窗口扫描则需要对最大统计量进行整体校准。多个窗口高度相关时，不能简单套用独立检验公式。</p>
+<h3 id="44">4.4 阈值校准、复核与申诉</h3>
+<p>生产系统不应直接将固定阈值解释为统一可信度。更稳妥的部署流程是：</p>
+<p>明确检测对象。 区分目标水印来源识别、一般 AI 文本识别和人工写作归属，禁止跨任务解释阳性。</p>
+<p>分层校准。 按语言、有效 Token 数、文本类型、编辑程度和关键人群报告 FPR、TPR 及置信区间，并保留独立测试集。</p>
+<p>设置拒判区间。 对短文本、低信息量文本、分布外样本或证据不足的结果输出“无法可靠判断”，而不是强制二分类。</p>
+<p>建立复核程序。 保存检测器版本、密钥标识、阈值、有效样本量和检测记录；允许当事人提交原稿、编辑历史及其他来源证据，并提供独立申诉渠道。</p>
+<p>阈值应由误报造成的实际损失、任务基准率与可接受的漏检成本共同决定，而非只追求单一 Benchmark 分数。</p>
+<p>在教育、招聘、出版和纪律处分等高后果场景，水印阳性只能作为进一步核查的线索，不能单独构成处罚依据。</p>
+<p>最终原则：统计显著不等于来源确定，来源确定也不等于行为违规。 水印检测负责提供有限的技术证据；证据解释、权利保障和责任认定属于独立治理问题，详见站内<a href="../../../llm/diffusion/safety-copyright-provenance/">安全与版权治理</a>对应页。</p>
+<h2 id="_4">五、鲁棒性、攻击与失效边界</h2>
+<p>文本水印的鲁棒性（Robustness）不是“经过任何修改仍能检出”，而是在指定编辑强度、攻击能力和误报率约束下，仍能保留多少可检测信号。</p>
+<p>需要区分三个安全目标：</p>
+<p>鲁棒性：原本带水印的文本经过处理后，检测器仍能识别。</p>
+<p>不可伪造性（Unforgeability）：攻击者难以让未经授权生成的文本通过特定水印检测。</p>
+<p>来源可信性（Provenance）：检测结果能够与真实生成服务、模型及生成记录对应。</p>
+<p>三者并不等价。高检测分数不自动证明来源，抵抗普通编辑也不意味着能够抵抗主动攻击。</p>
+<h3 id="51">5.1 编辑、改写、翻译与混写如何稀释信号</h3>
+<p>对于依赖 token 选择的绿表水印，检测器观察的是 token 序列中的统计偏移，而非文字表达的语义。因此，保持语义不变并不保证保留水印。</p>
+<p>不同编辑操作的影响存在明显差异：</p>
+<p>局部替换：替换一个 token 可能直接破坏该位置的绿表命中；若绿表由前文上下文决定，还可能改变后续若干位置的密钥派生结果。</p>
+<p>插入与删除：除了改变有效样本数量，还可能破坏上下文对应关系。对于依赖固定长度历史上下文的方案，影响可能传播至后续窗口。</p>
+<p>Paraphrase（语义改写）：即使句意基本不变，大量 token 及其上下文仍可能重新组合，导致原有统计偏移衰减。</p>
+<p>Translation（翻译）：跨语言转换通常会显著改变词表分布、token 边界与局部上下文。除非专门设计跨语言水印，否则不能假设原信号可恢复。</p>
+<p>混写与拼接：人工段落、未加水印的模型输出以及带水印文本混合，会稀释全文统计量；但局部窗口检测仍可能找到保留下来的水印片段。</p>
+<p>可以通过简化模型理解稀释程度。</p>
+<p>假设原始绿表命中概率为 <span class="arithmatex">\(p_w\)</span>，零假设命中概率为 <span class="arithmatex">\(\gamma\)</span>，最终文本中有比例 <span class="arithmatex">\(f\)</span> 的有效位置保留原始水印统计特征，其余位置独立地服从零假设。</p>
+<p>则在这一假设下：</p>
+<div class="arithmatex">\[
+p_{\mathrm{mix}}=\gamma+f(p_w-\gamma)
+\]</div>
+<p>对于固定有效长度 <span class="arithmatex">\(N\)</span>，采用原页的标准化统计量，有：</p>
+<div class="arithmatex">\[
+\mathbb{E}[Z_{\mathrm{mix}}]
+\approx
+f\frac{(p_w-\gamma)\sqrt{N}}
+{\sqrt{\gamma(1-\gamma)}}
+\]</div>
+<p>性质：假设下的期望近似，不是普适的攻击成功率公式。</p>
+<p>例如，在上述理想模型中，若有效水印比例由 100% 降为 50%，预期 <span class="arithmatex">\(Z\)</span> 约减半；若降为 25%，预期约降至四分之一。</p>
+<p>但实际编辑比例不等于有效水印保留比例。上下文依赖、重复片段、改写策略及 tokenization 均会造成偏离。如果只是删除部分 token、剩余位置仍保留相同命中优势，则 <span class="arithmatex">\(Z\)</span> 的期望通常随剩余有效长度的平方根变化，而非线性变化。</p>
+<p>证据等级：论文已发表。 Kirchenbauer 等在 ICLR 2024 研究了强改写下的水印检测，并报告在其特定实验设置中，误报率设为 <span class="arithmatex">\(10^{-5}\)</span> 时，强人工改写后的文本平均约需观察 800 个 token 才可检出。这说明部分水印信号能够幸存，但不是跨模型、跨语言或跨攻击方式的统一保证。</p>
+<h3 id="52">5.2 短文本存在统计功效下限</h3>
+<p>水印检测需要积累足够的统计偏移。对于原页的绿表二项零假设，若期望命中概率为 <span class="arithmatex">\(p_w\)</span>，则：</p>
+<div class="arithmatex">\[
+\mathbb{E}[Z]
+\approx
+\frac{(p_w-\gamma)\sqrt{N}}
+{\sqrt{\gamma(1-\gamma)}}
+\]</div>
+<p>性质：独立、同分布等简化假设下的期望关系。</p>
+<p>因此，水印强度不变时，预期检测信号只随 √<span class="arithmatex">\(N\)</span> 增长。</p>
+<p>这意味着：</p>
+<p>将有效长度扩大四倍，预期 <span class="arithmatex">\(Z\)</span> 才约扩大两倍。</p>
+<p>极短回答、标题、代码片段和固定模板通常缺乏足够有效样本。</p>
+<p>高重复率文本可能拥有很多 token，却没有相应数量的独立统计证据。</p>
+<p>通过降低阈值提高短文本召回率，会同时增加误报风险。</p>
+<p>工程上应记录有效 token 数、去重策略和检测窗口，而不是仅凭字符数判断文本是否足够长。小样本的尾概率优先使用适当的精确检验或经过验证的校准方法，不能无条件依赖正态近似。</p>
+<p>边界：短文本未检出，可能只是检测功效不足。</p>
+<h3 id="53">5.3 采样参数与水印强度相互制约</h3>
+<p>水印需要模型在若干合理候选之间存在选择空间。当分布高度集中时，既要维持输出质量，又要留下明显统计偏移，会更加困难。</p>
+<p>对于经典绿表方案，若先添加 logit 偏置 <span class="arithmatex">\(\delta\)</span>，再统一应用温度 <span class="arithmatex">\(T\)</span>，则绿表相对优势包含 <span class="arithmatex">\(\delta /T\)</span>。这一关系取决于具体操作顺序，不应推广到所有实现。</p>
+<p>高温采样：通常增加候选多样性，但也会改变绿表增益、生成质量与检测稳定性的关系。</p>
+<p>低温采样：候选分布更加集中，水印可能难以在不影响质量的条件下改变选择。</p>
+<p>贪心解码：当每步只有一个确定选择时，非失真式水印没有可利用的随机选择空间；强制选择其他 token 则可能改变原始输出。</p>
+<p>Top-k / Top-p：候选集裁剪可能排除部分绿表 token。偏置与裁剪的先后顺序会影响实际水印强度。</p>
+<p>SynthID-Text 的 Tournament sampling 同样受可用采样熵限制。Dathathri 等指出，低熵分布会限制水印嵌入能力；其 Gemini 生产部署和质量实验属于已发表论文中的发布方报告，不能据此推断所有解码设置均具有相同鲁棒性。</p>
+<h3 id="54">5.4 密钥泄露、伪造与主动去水印</h3>
+<p>需要分别建立威胁模型。</p>
+<p>密钥泄露（Key Leakage）：若攻击者获得生成或检测密钥，可能重建绿表分配规则，进而选择性提高或降低检测分数。密钥轮换、访问隔离和审计可以降低风险，但不能消除历史密钥泄露造成的归因问题。</p>
+<p>伪造（Spoofing）：攻击者尝试生成具有目标水印特征、却并非目标服务实际生成的文本。即使没有直接获得密钥，也可能通过大量查询推断部分水印规律。</p>
+<p>去水印（Scrubbing）：攻击者在保留内容可读性或语义的条件下，主动削弱检测统计量。一般性改写属于基础攻击；针对水印结构优化的改写更接近自适应攻击。</p>
+<p>证据等级：论文已发表。 Jovanović 等的 ICML 2024 论文 Watermark Stealing in Large Language Models 展示了通过查询水印模型，近似恢复水印规则并实施伪造、去水印攻击的可行性。其成功率与成本取决于论文实验中的目标方案、查询条件及攻击设置，不能解释为所有水印均可被相同成本破解。</p>
+<p>由此，安全评估不能只测试随机替换或普通改写，还需要区分黑盒查询、密钥泄露、检测器访问和自适应攻击等能力边界。</p>
+<h3 id="55">5.5 阴性结果与生产环境中的正确解读</h3>
+<p>检测阴性只表示：在给定密钥、检测算法、文本长度及阈值下，没有获得足以拒绝零假设的证据。</p>
+<p>它不等于：</p>
+<p>文本一定由人类撰写；</p>
+<p>文本从未经过模型生成；</p>
+<p>原始文本不存在水印；</p>
+<p>文本未遭遇编辑、翻译或攻击。</p>
+<p>实际部署应保存检测器版本、密钥版本、有效长度、统计量、阈值及适用的零假设校准信息。检测时还应确认模型家族、tokenizer 和预处理过程是否匹配。</p>
+<p>对于高风险场景，应同时报告阴性、阳性与证据不足的情况，并以已知来源文本、不同编辑强度、不同语言及攻击样本分别测量误报率和漏报率。</p>
+<p>最终边界是：水印是一种有条件的统计证据，不是不可删除的数字签名，更不是独立的责任归属证明。 涉及版权、内容审核或责任认定时，必须结合生成日志、可信来源记录与其他证据，详见站内<a href="../../../llm/diffusion/safety-copyright-provenance/">安全与版权治理</a>对应页。</p>
+<h2 id="_5">六、手算算例、常见误解、自测与参考文献</h2>
+<h3 id="61-token">6.1 手算算例一：四个 Token 的绿质量变化</h3>
+<p>设某一步生成有四个候选 Token，原始概率为：</p>
+<p><span class="arithmatex">\(A = 0.4\)</span></p>
+<p><span class="arithmatex">\(B = 0.3\)</span></p>
+<p><span class="arithmatex">\(C = 0.2\)</span></p>
+<p><span class="arithmatex">\(D = 0.1\)</span></p>
+<p>假设密钥决定的绿表为 <span class="arithmatex">\(G=\{A\}\)</span>，绿表词表比例 <span class="arithmatex">\(\gamma =0.25\)</span>，添加的 logit 偏置为 <span class="arithmatex">\(\delta=\ln 2\)</span>。</p>
+<p>第一步：计算原始绿质量。</p>
+<p>绿质量 <span class="arithmatex">\(q\)</span> 是绿表 Token 的原始概率之和：</p>
+<div class="arithmatex">\[
+q=\sum_{v\in G}p(v)=0.4
+\]</div>
+<p>注意，<span class="arithmatex">\(\gamma =0.25\)</span> 表示四个候选中有一个属于绿表，并不意味着其概率质量为 0.25。</p>
+<p>第二步：添加偏置并重新归一化。</p>
+<p>对绿表 Token 的 logit 加上 ln2，等价于将其未归一化概率权重乘以 2。</p>
+<div class="arithmatex">\[
+q'=\frac{e^\delta q}{e^\delta q+(1-q)}
+=\frac{2\times0.4}{2\times0.4+0.6}
+=\frac47\approx0.5714
+\]</div>
+<p>这里的等价关系成立于其他 logit 不变、采用 Softmax 重新归一化的假设下。</p>
+<p>新概率分别为：</p>
+<p><span class="arithmatex">\(P'(A)=4/7\approx0.5714\)</span></p>
+<p><span class="arithmatex">\(P'(B)=3/14\approx0.2143\)</span></p>
+<p><span class="arithmatex">\(P'(C)=1/7\approx0.1429\)</span></p>
+<p><span class="arithmatex">\(P'(D)=1/14\approx0.0714\)</span></p>
+<p>结论（数学恒等式）： 添加正向绿表偏置后，绿质量从 0.4 提高到约 0.5714，但单次生成仍可能选择红表 Token。</p>
+<p>检测能力来自多个位置累积的统计偏差，而不是要求每个 Token 都属于绿表。</p>
 <p>四个等概率 token 仅 A 为绿，偏置 <span class="arithmatex">\(\ln 3\)</span> 时权重从 <span class="arithmatex">\((1,1,1,1)\)</span> 变为 <span class="arithmatex">\((3,1,1,1)\)</span>，A 概率从 25% 变为 50%。</p>
-<p>零假设 <span class="arithmatex">\(\gamma=0.25\)</span>、100 个有效 token 时，均值 25、标准差约 4.330，门槛 <span class="arithmatex">\(Z\ge4\)</span> 需至少 43 个命中。精确二项尾概率 <span class="arithmatex">\(\sum_{k=43}^{100}\binom{100}{k}0.25^k0.75^{100-k}\)</span> 约为 <span class="arithmatex">\(6.42\times10^{-5}\)</span>。</p>
+<h3 id="62-100-token">6.2 手算算例二：100 Token 的检测门槛</h3>
+<p>设 <span class="arithmatex">\(\gamma =0.25\)</span>，检测位置数 <span class="arithmatex">\(n=100\)</span>，绿表命中数为 <span class="arithmatex">\(K\)</span>。</p>
+<p>在理想二项零假设下：</p>
+<div class="arithmatex">\[
+K\sim\operatorname{Binomial}(100,0.25)
+\]</div>
+<p>其期望和标准差分别为：</p>
+<div class="arithmatex">\[
+E[K]=25,\qquad
+\sigma_K=\sqrt{100\times0.25\times0.75}
+\approx4.3301
+\]</div>
+<p>定义检测统计量：</p>
+<div class="arithmatex">\[
+Z=\frac{K-25}{\sqrt{18.75}}
+\]</div>
+<p>要求 <span class="arithmatex">\(Z\ge 4\)</span>，则：</p>
+<div class="arithmatex">\[
+K\ge25+4\sqrt{18.75}\approx42.3205
+\]</div>
+<p>由于 <span class="arithmatex">\(K\)</span> 是整数，至少需要 43 次绿表命中。</p>
+<p><span class="arithmatex">\(K=42\)</span>：<span class="arithmatex">\(Z\approx 3.926\)</span>，未达到门槛。</p>
+<p><span class="arithmatex">\(K=43\)</span>：<span class="arithmatex">\(Z\approx 4.157\)</span>，达到门槛。</p>
+<p>这属于给定零假设下的数学计算，不是论文报告的模型实测召回率。</p>
+<p>精确尾概率 应使用二项分布：</p>
+<div class="arithmatex">\[
+P(K\ge43\mid H_0)
+=\sum_{k=43}^{100}
+\binom{100}{k}(0.25)^k(0.75)^{100-k}
+\approx6.4244\times10^{-5}
+\]</div>
+<p>即约 0.006424%，在理想条件下相当于每十万次检验约 6.42 次误报的期望。</p>
+<p>若直接采用标准正态近似：</p>
+<p><span class="arithmatex">\(P(N(0,1)\ge 4)\approx3.1671\times10^{-5}\)</span></p>
+<p>按实际 <span class="arithmatex">\(Z\approx 4.157\)</span> 计算，约 1.6128×10⁻⁵</p>
+<p>对 <span class="arithmatex">\(K\ge 43\)</span> 作连续性校正，约 2.6561×10⁻⁵</p>
+<p>三者都小于精确二项尾概率。</p>
+<p>结论（数值近似）： 正态近似在此极端尾部明显低估误报概率。连续性校正有所改善，但仍不能代替精确计算。</p>
+<p>以上误报率依赖理想二项假设。真实文本中的重复上下文、相关 Token、确定性输出及检测位置筛选，可能破坏独立同分布假设。因此，生产环境还需使用与实际检测流程一致的无水印文本校准阈值。</p>
 <p>若命中 45 次，<span class="arithmatex">\(Z\approx4.619\)</span>，正态近似尾概率约 <span class="arithmatex">\(1.93\times10^{-6}\)</span>，精确二项右尾约 <span class="arithmatex">\(1.09\times10^{-5}\)</span>。极端尾部的差异会影响阈值选择。</p>
-<p>素材自测取原绿质量 0.4、偏置 <span class="arithmatex">\(\ln 2\)</span>，得到 <span class="arithmatex">\(0.8/(0.6+0.8)=4/7\approx57.14\%\)</span>。词表中绿词占比 25% 不决定模型的原绿质量。</p>
-<h2 id="_8">系统设计与权衡</h2>
-<h3 id="_9">设计轴</h3>
-<table>
-<thead>
-<tr>
-<th>设计选择</th>
-<th>代价与检查</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>偏置强度</td>
-<td>偏置增大通常提升检测力，也会改变生成分布；用任务质量和同 FPR 的检测力联合评估。</td>
-</tr>
-<tr>
-<td>上下文</td>
-<td>分组依赖具体 token 历史，重建规则的 tokenizer 与密钥版本须一致。</td>
-</tr>
-<tr>
-<td>短文本</td>
-<td>有效位置减少时统计功效降低；按语言、长度、熵和重复度校准阈值。</td>
-</tr>
-<tr>
-<td>系统</td>
-<td>素材将 SynthID-Text 的 Tournament Sampling 与经典绿表区分；生产部署为发布方公开报告。</td>
-</tr>
-<tr>
-<td>证据与批评</td>
-<td>实验室能测得统计可检性；混写、翻译、编辑或开放环境中的误报和鲁棒性需单独测试。</td>
-</tr>
-</tbody>
-</table>
-<h2 id="_10">失败模式与诊断</h2>
-<h3 id="_11">从现象到定位</h3>
-<table>
-<thead>
-<tr>
-<th>现象</th>
-<th>诊断与处理</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>短文本漏判</td>
-<td>统计有效位置数，按长度报告同 FPR 下的检测力。</td>
-</tr>
-<tr>
-<td>分词与密钥不一致</td>
-<td>对照生成与检测配置，记录版本并进行固定样例回归。</td>
-</tr>
-<tr>
-<td>上下文高度重复</td>
-<td>重复分组造成相关性，检查经验零分布与名义误报差距。</td>
-</tr>
-<tr>
-<td>混写或翻译后分数下降</td>
-<td>按编辑比例和分段信号比较，区分来源证据与语义相似性。</td>
-</tr>
-<tr>
-<td>特定人群误报集中</td>
-<td>构建真实流量的分群无水印集；保留人工复核与申诉。</td>
-</tr>
-</tbody>
-</table>
-<h2 id="_12">常见误解</h2>
-<ul>
-<li>Z-score 描述零假设下的偏离，阳性的后验概率还取决于误报、灵敏度和基准率。</li>
-<li>
-<p>Green List 占词表比例和模型分配的相应概率质量是两个量。</p>
-</li>
-<li>
-<p>检测阴性时可能已有编辑、样本太短或生成端未嵌入。</p>
-</li>
-<li>实验室误报率不能直接套到教育等真实判定场景。</li>
-</ul>
-<h2 id="_13">自测问题</h2>
-<h3 id="1-25">1. 为何不要永久固定 25% 词表为绿？</h3>
-<p><strong>参考答案。</strong> 固定频率偏差容易暴露；密钥和上下文让身份动态变化。</p>
-<h3 id="2-04">2. 绿质量 0.4、偏置为两倍权重，采到绿的概率？</h3>
-<p><strong>参考答案。</strong> 重新归一化后为 4/7；应使用概率质量 0.4。</p>
-<h3 id="3-z-score45-99999-ai">3. Z-score=4.5 是否就是 99.999% 概率来自 AI？</h3>
-<p><strong>参考答案。</strong> 它是统计偏离而非来源后验，检测也仅针对相应水印规则。</p>
-<h3 id="4">4. 为何翻译回去可能破坏水印？</h3>
-<p><strong>参考答案。</strong> 词表 ID、词序和上下文会改变，保持语义不能保证绿表命中保持。</p>
-<h3 id="5-fpr">5. 为什么低实验室 FPR 仍无法直接自动判违规？</h3>
-<p><strong>参考答案。</strong> 现实分布与基准率可能不同，且大规模会积累误报，需要独立证据和复核。</p>
-<h2 id="_14">速记卡</h2>
-<ul>
-<li>生成端嵌信号，检测端重建相同统计规则。</li>
-<li>
-<p>显著性、来源概率和实际判定分别处理。</p>
-</li>
-<li>
-<p>以真实无水印对照、长度分层和编辑鲁棒性评价。</p>
-</li>
-</ul>
-<h2 id="_15">来源</h2>
-<p>经典绿表与统计检测为原回答所列实证路线；密码学或鲁棒性结论只在各自假设下成立。</p>
+<h3 id="63">6.3 为什么极低误报率不等于极高后验概率</h3>
+<p>检测的 <span class="arithmatex">\(p\)</span>-value 不是“文本由 AI 生成的概率”。</p>
+<p>假设某场景中，真正来自目标水印系统的文本占比仅 0.01%，检测灵敏度为 80%，误报率使用上述理想值。</p>
+<p>根据贝叶斯公式：</p>
+<div class="arithmatex">\[
+P(W\mid +)=
+\frac{P(+\mid W)P(W)}
+{P(+\mid W)P(W)+P(+\mid\neg W)P(\neg W)}
+\approx55.46\%
+\]</div>
+<p>这是一个假设性部署算例，不是实测精度。</p>
+<p>即使检测的误报率很低，在目标水印文本极其罕见的环境中，阳性结果仍可能只有约 55% 的后验可信度。改变先验比例或实际召回率，结果也会改变。</p>
+<p>此外，<span class="arithmatex">\(W\)</span> 表示“由指定水印机制生成”，不能偷换为“由任何 AI 生成”。</p>
+<h3 id="64">6.4 常见误解与纠正</h3>
+<p>误解一：<span class="arithmatex">\(Z\)</span> 越大，AI 生成概率就越高。</p>
+<p>纠正：<span class="arithmatex">\(Z\)</span> 反映相对于指定零假设的统计偏离程度。要计算后验概率，还需要先验概率、灵敏度、误报率及适用人群。</p>
+<p>误解二：水印阴性意味着人类原创。</p>
+<p>纠正：没有使用该水印的模型、短文本、翻译文本以及经过改写的输出，都可能呈阴性。阴性只能说明未达到当前检测门槛。</p>
+<p>误解三：绿表占比等于绿质量。</p>
+<p>纠正：<span class="arithmatex">\(\gamma\)</span> 是词表数量比例，<span class="arithmatex">\(q\)</span> 是概率质量。两者仅在额外的分布假设下才可能相等，不能直接互换。</p>
+<p>误解四：水印一定能抵抗改写、翻译和编辑。</p>
+<p>纠正：语义相同不代表 Token 序列相同。改写可能破坏密钥驱动的局部关联；删除、插入与翻译还会改变检测上下文。鲁棒性属于具体攻击设置下的经验结论。</p>
+<p>误解五：检测阈值越高越好。</p>
+<p>纠正：提高阈值通常降低误报，同时降低召回。短文本尤其容易因为有效证据不足而漏检，阈值应由真实业务成本决定。</p>
+<p>误解六：所有水印都会改变原始 Token 分布。</p>
+<p>纠正：经典绿表 logit 偏置属于有分布扰动的方案；Aaronson 提出的相关构造以及 SynthID-Text 的部分配置可具有分布保持性质。分布保持也不意味着任意改写后仍可检测。</p>
+<h3 id="65">6.5 自测题与答案要点</h3>
+<p>四 Token 算例中，为什么 <span class="arithmatex">\(\gamma =0.25\)</span> 而 <span class="arithmatex">\(q=0.4\)</span>？</p>
+<p>要点：前者按词表元素计数，后者按原始概率求和；绿表 Token 的概率可以不均匀。</p>
+<p>当 <span class="arithmatex">\(n=100\)</span>、<span class="arithmatex">\(\gamma =0.25\)</span> 时，为什么 <span class="arithmatex">\(Z\ge 4\)</span> 至少需要 43 次命中？</p>
+<p>要点：期望为 25，标准差约 4.3301；42 次对应 <span class="arithmatex">\(Z\approx 3.926\)</span>，43 次对应 <span class="arithmatex">\(Z\approx 4.157\)</span>。</p>
+<p>为什么该算例应优先报告精确二项尾概率？</p>
+<p>要点：样本量有限、分布离散、检测处于极端尾部；普通正态近似存在明显偏差。</p>
+<p>为什么 <span class="arithmatex">\(p\)</span>-value 很小也不能直接宣布文本由 AI 编写？</p>
+<p>要点：假设检验不提供来源后验概率；还要考虑基准率、检测灵敏度、模型覆盖范围及多重检验。</p>
+<p>一篇文章经翻译后水印检测失败，应如何诊断？</p>
+<p>要点：核对密钥、分词器、检测位置和原文长度；比较原文与译文的统计量；检查上下文关联是否遭到破坏。不能仅凭阴性证明原文没有水印。</p>
+<p><strong>为何不要永久固定 25% 词表为绿？</strong> 固定频率偏差容易暴露；密钥和上下文让身份动态变化。</p>
+<h3 id="66">6.6 速记卡</h3>
+<p>嵌入： 绿表 logit 偏置提高绿质量，但不保证每次命中。</p>
+<p>统计： <span class="arithmatex">\(Z\)</span> 衡量偏离；极端尾部优先计算精确概率。</p>
+<p>归因： 小 <span class="arithmatex">\(p\)</span>-value 不等于高 AI 来源后验概率。</p>
+<p>鲁棒性： 长度、熵、改写、翻译及编辑都会影响检测能力。</p>
+<p>部署： 阈值必须结合真实阴性样本、基准率和误报成本校准。</p>
+<p>边界： 水印是来源识别的辅助证据，不是作者身份或版权归属的最终证明；治理问题详见站内安全版权治理页。</p>
+<h3 id="67">6.7 参考文献与证据等级</h3>
+<p><strong>1.</strong> Kirchenbauer, J., et al. (2023). A Watermark for Large Language Models. Proceedings of the 40th International Conference on Machine Learning, PMLR 202:17061–17084。</p>
+<p>ICML 正式论文 · <a href="https://arxiv.org/abs/2301.10226">arXiv:2301.10226</a></p>
+<p>证据等级：论文已发表。 经典绿表 logit 偏置、统计检测与质量权衡的主要依据。</p>
+<p><strong>2.</strong> Dathathri, S., et al. (2024). Scalable watermarking for identifying large language model outputs. Nature, 634, 818–823. <a href="https://doi.org/10.1038/s41586-024-08025-4">DOI: 10.1038/s41586-024-08025-4</a>。</p>
+<p><a href="https://doi.org/10.1038/s41586-024-08025-4">Nature 正式论文</a> · <a href="https://github.com/google-deepmind/synthid-text">开源实现</a></p>
+<p>证据等级：论文已发表；Gemini 生产部署与实验结果为发布方报告。 介绍 SynthID-Text 的 Tournament sampling、分布保持配置及工程部署；不能将发布方结果直接视为独立复现。</p>
+<p><strong>3.</strong> Aaronson, S. (2023). Watermarking of Large Language Models. Simons Institute 讲座，2023 年 8 月 17 日。</p>
+<p>官方讲座页面与录像</p>
+<p>证据等级：公开学术讲座，非该条目的同行评议论文。 提供基于密钥伪随机采样、分布保持水印及其检测局限的早期思路；不应将讲座误引为已经正式发表的期刊论文。</p>
+<p>相关页面：<a href="../../../llm/diffusion/safety-copyright-provenance/">安全版权治理</a></p>
+<h2 id="_6">来源</h2>
+<p>【出处已核实】Kirchenbauer 等的绿表方案发表于 ICML 2023，SynthID-Text 发表于 Nature 2024；Gemini 生产部署为发布方报告。</p>
 <ul>
 <li><a href="https://chatgpt.com/c/6b1c3094-dd84-83ea-a097-447d0d43c1d6">GPT session 原始回答</a></li>
-<li>实际模型 GPT-6 High (3 of 3)；GPT-6.2 当时 Locked / Usage limit reached。</li>
+</ul>
+<p>扩写正文依次拼接六个独立 session，实际模型为 GPT-6 High（6.2 Locked）。</p>
+<ul>
+<li><a href="https://chatgpt.com/c/6b20e1bb-5410-83e9-b21f-3caf4d3d93c9">一、学习目标、问题与直觉</a></li>
+<li><a href="https://chatgpt.com/c/6b20e247-efd4-83ea-ba1d-70a72462887d">二、机制（一）：绿表嵌入与检测统计</a></li>
+<li><a href="https://chatgpt.com/c/6b20e2f3-3a60-83ea-b1cf-07851acb9768">三、机制（二）：SynthID-Text 与分布保持路线</a></li>
+<li><a href="https://chatgpt.com/c/6b20e37f-9afc-83ea-a054-96a4566e13a5">四、误报的数学与部署现实</a></li>
+<li><a href="https://chatgpt.com/c/6b20e40b-018c-83ea-a652-34690e8dc2c9">五、鲁棒性、攻击与失效边界</a></li>
+<li><a href="https://chatgpt.com/c/6b20e487-5940-83ec-94d9-fc9c0d145b19">六、手算算例、常见误解、自测与参考文献</a></li>
 </ul>
 
 
