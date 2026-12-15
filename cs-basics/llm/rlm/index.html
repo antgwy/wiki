@@ -34,7 +34,7 @@
 
 
 
-      <link rel="stylesheet" href="../../../assets/stylesheets/main.3cba04c6.min.css?v=25f0399e">
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.3cba04c6.min.css">
 
 
         <link rel="stylesheet" href="../../../assets/stylesheets/palette.06af60db.min.css">
@@ -67,7 +67,7 @@
 
 
 
-  <meta property="og:title" content="F4 递归语言模型 RLM - wtyang's wiki">
+  <meta property="og:title" content="递归语言模型 RLM - wtyang's wiki">
   <meta property="og:description" content="把长上下文放入外部环境，按需编程访问并递归调用。">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://antgwy.top/wiki/cs-basics/llm/rlm/">
@@ -1276,15 +1276,82 @@
 <li class="md-nav__item">
 <a class="md-nav__link" href="#_1">
 <span class="md-ellipsis">
-      概念与边界
+      一、学习目标、问题与直觉
     </span>
 </a>
-<nav aria-label="概念与边界" class="md-nav">
+<nav aria-label="一、学习目标、问题与直觉" class="md-nav">
 <ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#11">
+<span class="md-ellipsis">
+      1.1 长上下文的两个不同瓶颈
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#12-rlm">
+<span class="md-ellipsis">
+      1.2 RLM：从阅读整份输入到编程访问输入
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#13">
+<span class="md-ellipsis">
+      1.3 外部上下文与递归状态的直觉
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#14">
+<span class="md-ellipsis">
+      1.4 什么任务适合递归分解？
+    </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
 <li class="md-nav__item">
 <a class="md-nav__link" href="#_2">
 <span class="md-ellipsis">
-      对象与相邻概念
+      二、机制（一）：递归处理机制
+    </span>
+</a>
+<nav aria-label="二、机制（一）：递归处理机制" class="md-nav">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#21-repl">
+<span class="md-ellipsis">
+      2.1 根模型、REPL 与子调用的执行环
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#22">
+<span class="md-ellipsis">
+      2.2 动态分块与固定流水线的差别
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#23">
+<span class="md-ellipsis">
+      2.3 子调用的上下文隔离与结果回传
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#24">
+<span class="md-ellipsis">
+      2.4 递归深度、状态与复杂度
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#25-ragmap-reduce">
+<span class="md-ellipsis">
+      2.5 与 RAG、Map-Reduce 的边界
     </span>
 </a>
 </li>
@@ -1294,22 +1361,142 @@
 <li class="md-nav__item">
 <a class="md-nav__link" href="#_3">
 <span class="md-ellipsis">
-      为什么需要
+      三、机制（二）：复杂度与状态管理
+    </span>
+</a>
+<nav aria-label="三、机制（二）：复杂度与状态管理" class="md-nav">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#31">
+<span class="md-ellipsis">
+      3.1 总输入量：块大小与指令开销
     </span>
 </a>
 </li>
 <li class="md-nav__item">
-<a class="md-nav__link" href="#_4">
+<a class="md-nav__link" href="#32">
 <span class="md-ellipsis">
-      机制与公式
+      3.2 递归深度与调用树复杂度
     </span>
 </a>
-<nav aria-label="机制与公式" class="md-nav">
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#33">
+<span class="md-ellipsis">
+      3.3 状态外置：从对话历史到可检查对象
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#34">
+<span class="md-ellipsis">
+      3.4 预算传播与终止条件
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#35">
+<span class="md-ellipsis">
+      3.5 防止无限递归与成本失控
+    </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#_4">
+<span class="md-ellipsis">
+      四、机制（三）：可靠性与误差传播
+    </span>
+</a>
+<nav aria-label="四、机制（三）：可靠性与误差传播" class="md-nav">
 <ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#41">
+<span class="md-ellipsis">
+      4.1 子任务正确率的连乘效应
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#42">
+<span class="md-ellipsis">
+      4.2 聚合器本身也是误差来源
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#43">
+<span class="md-ellipsis">
+      4.3 独立性假设为何经常失效
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#44">
+<span class="md-ellipsis">
+      4.4 校验、冗余与抽查
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#45">
+<span class="md-ellipsis">
+      4.5 补救措施的成本边界与研究证据
+    </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
 <li class="md-nav__item">
 <a class="md-nav__link" href="#_5">
 <span class="md-ellipsis">
-      数据流与关键量
+      五、手算算例
+    </span>
+</a>
+<nav aria-label="五、手算算例" class="md-nav">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#51-10000-token">
+<span class="md-ellipsis">
+      5.1 算例一：10,000 token 全文的分块处理
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#52">
+<span class="md-ellipsis">
+      5.2 加入摘要与最终聚合
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#53-20">
+<span class="md-ellipsis">
+      5.3 算例二：20 个子结果的可靠性连乘
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#54">
+<span class="md-ellipsis">
+      5.4 为什么递归层数和访问能力必须分开评价
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#55">
+<span class="md-ellipsis">
+      5.5 算例的工程启示
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#56">
+<span class="md-ellipsis">
+      5.6 补充算例
     </span>
 </a>
 </li>
@@ -1319,119 +1506,44 @@
 <li class="md-nav__item">
 <a class="md-nav__link" href="#_6">
 <span class="md-ellipsis">
-      数值例子
+      六、常见误解、自测与参考文献
     </span>
 </a>
-<nav aria-label="数值例子" class="md-nav">
+<nav aria-label="六、常见误解、自测与参考文献" class="md-nav">
 <ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#61">
+<span class="md-ellipsis">
+      6.1 常见误解与澄清
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#62">
+<span class="md-ellipsis">
+      6.2 自测题与答案要点
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#63">
+<span class="md-ellipsis">
+      6.3 速记卡
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#64">
+<span class="md-ellipsis">
+      6.4 参考文献与证据等级
+    </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
 <li class="md-nav__item">
 <a class="md-nav__link" href="#_7">
-<span class="md-ellipsis">
-      假设与计算
-    </span>
-</a>
-</li>
-</ul>
-</nav>
-</li>
-<li class="md-nav__item">
-<a class="md-nav__link" href="#_8">
-<span class="md-ellipsis">
-      系统设计与权衡
-    </span>
-</a>
-<nav aria-label="系统设计与权衡" class="md-nav">
-<ul class="md-nav__list">
-<li class="md-nav__item">
-<a class="md-nav__link" href="#_9">
-<span class="md-ellipsis">
-      设计轴
-    </span>
-</a>
-</li>
-</ul>
-</nav>
-</li>
-<li class="md-nav__item">
-<a class="md-nav__link" href="#_10">
-<span class="md-ellipsis">
-      失败模式与诊断
-    </span>
-</a>
-<nav aria-label="失败模式与诊断" class="md-nav">
-<ul class="md-nav__list">
-<li class="md-nav__item">
-<a class="md-nav__link" href="#_11">
-<span class="md-ellipsis">
-      从现象到定位
-    </span>
-</a>
-</li>
-</ul>
-</nav>
-</li>
-<li class="md-nav__item">
-<a class="md-nav__link" href="#_12">
-<span class="md-ellipsis">
-      常见误解
-    </span>
-</a>
-</li>
-<li class="md-nav__item">
-<a class="md-nav__link" href="#_13">
-<span class="md-ellipsis">
-      自测问题
-    </span>
-</a>
-<nav aria-label="自测问题" class="md-nav">
-<ul class="md-nav__list">
-<li class="md-nav__item">
-<a class="md-nav__link" href="#1">
-<span class="md-ellipsis">
-      1. 为何能处理超窗口输入？
-    </span>
-</a>
-</li>
-<li class="md-nav__item">
-<a class="md-nav__link" href="#2-rlm-map-reduce">
-<span class="md-ellipsis">
-      2. 什么时候 RLM 接近 Map-Reduce？
-    </span>
-</a>
-</li>
-<li class="md-nav__item">
-<a class="md-nav__link" href="#3-10000-tokens-1000-2000-200">
-<span class="md-ellipsis">
-      3. 10,000 tokens 全文，块从 1,000 到 2,000、指令 200，输入如何变？
-    </span>
-</a>
-</li>
-<li class="md-nav__item">
-<a class="md-nav__link" href="#4-20-98">
-<span class="md-ellipsis">
-      4. 20 个子结果各 98% 有什么限制？
-    </span>
-</a>
-</li>
-<li class="md-nav__item">
-<a class="md-nav__link" href="#5">
-<span class="md-ellipsis">
-      5. 怎么验证递归本身增益？
-    </span>
-</a>
-</li>
-</ul>
-</nav>
-</li>
-<li class="md-nav__item">
-<a class="md-nav__link" href="#_14">
-<span class="md-ellipsis">
-      速记卡
-    </span>
-</a>
-</li>
-<li class="md-nav__item">
-<a class="md-nav__link" href="#_15">
 <span class="md-ellipsis">
       来源
     </span>
@@ -2083,17 +2195,104 @@
         <li class="md-nav__item">
   <a href="#_1" class="md-nav__link">
     <span class="md-ellipsis">
-      概念与边界
+      一、学习目标、问题与直觉
     </span>
   </a>
 
-    <nav class="md-nav" aria-label="概念与边界">
+    <nav class="md-nav" aria-label="一、学习目标、问题与直觉">
       <ul class="md-nav__list">
 
           <li class="md-nav__item">
+  <a href="#11" class="md-nav__link">
+    <span class="md-ellipsis">
+      1.1 长上下文的两个不同瓶颈
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#12-rlm" class="md-nav__link">
+    <span class="md-ellipsis">
+      1.2 RLM：从阅读整份输入到编程访问输入
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#13" class="md-nav__link">
+    <span class="md-ellipsis">
+      1.3 外部上下文与递归状态的直觉
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#14" class="md-nav__link">
+    <span class="md-ellipsis">
+      1.4 什么任务适合递归分解？
+    </span>
+  </a>
+
+</li>
+
+      </ul>
+    </nav>
+
+</li>
+
+        <li class="md-nav__item">
   <a href="#_2" class="md-nav__link">
     <span class="md-ellipsis">
-      对象与相邻概念
+      二、机制（一）：递归处理机制
+    </span>
+  </a>
+
+    <nav class="md-nav" aria-label="二、机制（一）：递归处理机制">
+      <ul class="md-nav__list">
+
+          <li class="md-nav__item">
+  <a href="#21-repl" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.1 根模型、REPL 与子调用的执行环
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#22" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.2 动态分块与固定流水线的差别
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#23" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.3 子调用的上下文隔离与结果回传
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#24" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.4 递归深度、状态与复杂度
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#25-ragmap-reduce" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.5 与 RAG、Map-Reduce 的边界
     </span>
   </a>
 
@@ -2107,26 +2306,182 @@
         <li class="md-nav__item">
   <a href="#_3" class="md-nav__link">
     <span class="md-ellipsis">
-      为什么需要
+      三、机制（二）：复杂度与状态管理
     </span>
   </a>
+
+    <nav class="md-nav" aria-label="三、机制（二）：复杂度与状态管理">
+      <ul class="md-nav__list">
+
+          <li class="md-nav__item">
+  <a href="#31" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.1 总输入量：块大小与指令开销
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#32" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.2 递归深度与调用树复杂度
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#33" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.3 状态外置：从对话历史到可检查对象
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#34" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.4 预算传播与终止条件
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#35" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.5 防止无限递归与成本失控
+    </span>
+  </a>
+
+</li>
+
+      </ul>
+    </nav>
 
 </li>
 
         <li class="md-nav__item">
   <a href="#_4" class="md-nav__link">
     <span class="md-ellipsis">
-      机制与公式
+      四、机制（三）：可靠性与误差传播
     </span>
   </a>
 
-    <nav class="md-nav" aria-label="机制与公式">
+    <nav class="md-nav" aria-label="四、机制（三）：可靠性与误差传播">
       <ul class="md-nav__list">
 
           <li class="md-nav__item">
+  <a href="#41" class="md-nav__link">
+    <span class="md-ellipsis">
+      4.1 子任务正确率的连乘效应
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#42" class="md-nav__link">
+    <span class="md-ellipsis">
+      4.2 聚合器本身也是误差来源
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#43" class="md-nav__link">
+    <span class="md-ellipsis">
+      4.3 独立性假设为何经常失效
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#44" class="md-nav__link">
+    <span class="md-ellipsis">
+      4.4 校验、冗余与抽查
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#45" class="md-nav__link">
+    <span class="md-ellipsis">
+      4.5 补救措施的成本边界与研究证据
+    </span>
+  </a>
+
+</li>
+
+      </ul>
+    </nav>
+
+</li>
+
+        <li class="md-nav__item">
   <a href="#_5" class="md-nav__link">
     <span class="md-ellipsis">
-      数据流与关键量
+      五、手算算例
+    </span>
+  </a>
+
+    <nav class="md-nav" aria-label="五、手算算例">
+      <ul class="md-nav__list">
+
+          <li class="md-nav__item">
+  <a href="#51-10000-token" class="md-nav__link">
+    <span class="md-ellipsis">
+      5.1 算例一：10,000 token 全文的分块处理
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#52" class="md-nav__link">
+    <span class="md-ellipsis">
+      5.2 加入摘要与最终聚合
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#53-20" class="md-nav__link">
+    <span class="md-ellipsis">
+      5.3 算例二：20 个子结果的可靠性连乘
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#54" class="md-nav__link">
+    <span class="md-ellipsis">
+      5.4 为什么递归层数和访问能力必须分开评价
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#55" class="md-nav__link">
+    <span class="md-ellipsis">
+      5.5 算例的工程启示
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#56" class="md-nav__link">
+    <span class="md-ellipsis">
+      5.6 补充算例
     </span>
   </a>
 
@@ -2140,155 +2495,56 @@
         <li class="md-nav__item">
   <a href="#_6" class="md-nav__link">
     <span class="md-ellipsis">
-      数值例子
+      六、常见误解、自测与参考文献
     </span>
   </a>
 
-    <nav class="md-nav" aria-label="数值例子">
+    <nav class="md-nav" aria-label="六、常见误解、自测与参考文献">
       <ul class="md-nav__list">
 
           <li class="md-nav__item">
+  <a href="#61" class="md-nav__link">
+    <span class="md-ellipsis">
+      6.1 常见误解与澄清
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#62" class="md-nav__link">
+    <span class="md-ellipsis">
+      6.2 自测题与答案要点
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#63" class="md-nav__link">
+    <span class="md-ellipsis">
+      6.3 速记卡
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#64" class="md-nav__link">
+    <span class="md-ellipsis">
+      6.4 参考文献与证据等级
+    </span>
+  </a>
+
+</li>
+
+      </ul>
+    </nav>
+
+</li>
+
+        <li class="md-nav__item">
   <a href="#_7" class="md-nav__link">
-    <span class="md-ellipsis">
-      假设与计算
-    </span>
-  </a>
-
-</li>
-
-      </ul>
-    </nav>
-
-</li>
-
-        <li class="md-nav__item">
-  <a href="#_8" class="md-nav__link">
-    <span class="md-ellipsis">
-      系统设计与权衡
-    </span>
-  </a>
-
-    <nav class="md-nav" aria-label="系统设计与权衡">
-      <ul class="md-nav__list">
-
-          <li class="md-nav__item">
-  <a href="#_9" class="md-nav__link">
-    <span class="md-ellipsis">
-      设计轴
-    </span>
-  </a>
-
-</li>
-
-      </ul>
-    </nav>
-
-</li>
-
-        <li class="md-nav__item">
-  <a href="#_10" class="md-nav__link">
-    <span class="md-ellipsis">
-      失败模式与诊断
-    </span>
-  </a>
-
-    <nav class="md-nav" aria-label="失败模式与诊断">
-      <ul class="md-nav__list">
-
-          <li class="md-nav__item">
-  <a href="#_11" class="md-nav__link">
-    <span class="md-ellipsis">
-      从现象到定位
-    </span>
-  </a>
-
-</li>
-
-      </ul>
-    </nav>
-
-</li>
-
-        <li class="md-nav__item">
-  <a href="#_12" class="md-nav__link">
-    <span class="md-ellipsis">
-      常见误解
-    </span>
-  </a>
-
-</li>
-
-        <li class="md-nav__item">
-  <a href="#_13" class="md-nav__link">
-    <span class="md-ellipsis">
-      自测问题
-    </span>
-  </a>
-
-    <nav class="md-nav" aria-label="自测问题">
-      <ul class="md-nav__list">
-
-          <li class="md-nav__item">
-  <a href="#1" class="md-nav__link">
-    <span class="md-ellipsis">
-      1. 为何能处理超窗口输入？
-    </span>
-  </a>
-
-</li>
-
-          <li class="md-nav__item">
-  <a href="#2-rlm-map-reduce" class="md-nav__link">
-    <span class="md-ellipsis">
-      2. 什么时候 RLM 接近 Map-Reduce？
-    </span>
-  </a>
-
-</li>
-
-          <li class="md-nav__item">
-  <a href="#3-10000-tokens-1000-2000-200" class="md-nav__link">
-    <span class="md-ellipsis">
-      3. 10,000 tokens 全文，块从 1,000 到 2,000、指令 200，输入如何变？
-    </span>
-  </a>
-
-</li>
-
-          <li class="md-nav__item">
-  <a href="#4-20-98" class="md-nav__link">
-    <span class="md-ellipsis">
-      4. 20 个子结果各 98% 有什么限制？
-    </span>
-  </a>
-
-</li>
-
-          <li class="md-nav__item">
-  <a href="#5" class="md-nav__link">
-    <span class="md-ellipsis">
-      5. 怎么验证递归本身增益？
-    </span>
-  </a>
-
-</li>
-
-      </ul>
-    </nav>
-
-</li>
-
-        <li class="md-nav__item">
-  <a href="#_14" class="md-nav__link">
-    <span class="md-ellipsis">
-      速记卡
-    </span>
-  </a>
-
-</li>
-
-        <li class="md-nav__item">
-  <a href="#_15" class="md-nav__link">
     <span class="md-ellipsis">
       来源
     </span>
@@ -2319,51 +2575,509 @@
 <blockquote>
 <p>F4 · 把长上下文放入外部环境，按需编程访问并递归调用 · 难度 L3，先掌握长上下文、RAG 与任务分解</p>
 </blockquote>
-<h2 id="_1">概念与边界</h2>
-<p>Recursive Language Model 将完整输入保存在外部变量空间。根模型读取局部内容或写程序操作数据，再将选中的问题和片段交给子模型，并汇总结果。</p>
-<h3 id="_2">对象与相邻概念</h3>
-<table>
-<thead>
-<tr>
-<th>概念</th>
-<th>边界</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>直接长上下文</td>
-<td>完整输入必须适配单次窗口；RLM 按次读取。</td>
-</tr>
-<tr>
-<td>RAG</td>
-<td>也做选择性检索；RLM 可在程序执行环境反复搜索、分片、比较并递归处理。</td>
-</tr>
-<tr>
-<td>Map-Reduce</td>
-<td>固定分块后同构汇总；RLM 可动态选块与复查，运行策略也可以退化为固定分块。</td>
-</tr>
-</tbody>
-</table>
-<h2 id="_3">为什么需要</h2>
-<p>一个长文档可能超出窗口，或虽能装入仍难以定位稀疏证据。把内容放到外部变量让模型按当前假设访问，代价是多步选择的漏读和累积误差。</p>
-<h2 id="_4">机制与公式</h2>
-<h3 id="_5">数据流与关键量</h3>
-<ol>
-<li>根模型看到任务与输入描述，使用 REPL 检索、切片或统计外部变量。</li>
-<li>在窗口和预算允许范围内对子问题调用模型，保存中间结果和证据指针。</li>
-<li>根据前一轮观察改变访问策略，验证归并结果，并输出最终内容或环境中的结果变量。</li>
-</ol>
+<h2 id="_1">一、学习目标、问题与直觉</h2>
+<h3 id="11">1.1 长上下文的两个不同瓶颈</h3>
+<p>大语言模型处理超长输入时，首先要区分两类问题：</p>
+<ul>
+<li>
+<p>装不下（Context Capacity）：输入序列长度 <span class="arithmatex">\(L\)</span> 超过模型支持的上下文窗口，无法在一次调用中完整提交。即使模型具有足够的参数规模 <span class="arithmatex">\(\theta\)</span>，也不能直接消除这一接口约束。</p>
+</li>
+<li>
+<p>装得下但用不好（Context Utilization）：输入没有超过窗口上限，但模型仍可能遗漏中间位置的信息、混淆相似记录，或无法正确完成跨文档关联、计数与全局聚合。此时扩大窗口不必然提高任务正确率。</p>
+</li>
+</ul>
+<p>前者主要是容量问题，后者则涉及信息定位、注意力分配、推理组织与结果聚合。两者可能同时出现，但需要不同的诊断方式。</p>
+<p>例如，分析一份包含数千条日志的长文本：</p>
+<p>如果日志超过窗口，直接输入会受到长度限制。</p>
+<p>如果日志能够完整放入窗口，但问题要求统计所有异常事件及其关联原因，模型仍可能漏数、重复计算或错误关联。</p>
+<p>因此，窗口长度决定一次调用最多能接收多少内容，不等于模型能可靠利用多少内容。</p>
+<p>已有长上下文实验表明，部分复杂任务在输入仍位于模型窗口内时，就可能出现明显的性能下降。这一现象通常被称为 Context Rot，但它不是所有模型、输入和任务都遵循的固定衰减规律。【证据：论文已发表，NeurIPS 2026；Zhang 等，最初预印本于 2025 年发布】</p>
+<p>arXiv</p>
+<h3 id="12-rlm">1.2 RLM：从阅读整份输入到编程访问输入</h3>
+<p>Recursive Language Models（RLM）的核心思想，并不是让基础模型突然拥有无限上下文，而是改变模型与输入材料交互的方式。</p>
+<p>传统长上下文调用通常采用：</p>
+<p>问题 + 完整输入 → 模型 → 答案</p>
+<p>RLM 则将完整输入保存在外部执行环境中，使模型能够通过程序选择、读取、变换和分析相关内容：</p>
+<p>问题 → 根模型 → 外部环境访问 → 子任务调用 → 结果整合 → 答案</p>
+<p>这里发生了三项关键变化。</p>
+<p>第一，输入从提示词内容变成可访问的外部数据。</p>
+<p>长文档可以保存在 Python REPL 的变量、文件或其他受控存储中。根模型不必一次看到所有文本，而是使用切片、搜索、过滤或结构化查询获取所需内容。</p>
+<p>第二，模型从被动阅读者变成主动的分析程序编排者。</p>
+<p>根模型可以决定先检索什么、如何划分片段、哪些内容需要语义理解、哪些计算适合交给确定性代码。</p>
+<p>例如，统计某类事件时，程序可以先完成精确匹配与记录定位，再让语言模型判断存在语义歧义的事件，最后由程序执行汇总。</p>
+<p>第三，复杂分析可以拆成具有明确输入输出的子调用。</p>
+<p>当局部片段仍需推理时，根模型可以启动子模型分析，并将结构化结果写回外部状态。之后继续处理其他片段，或基于已有结果决定下一轮访问。</p>
+<p>原始 RLM 工作采用外部 Python REPL 与模型子调用实现这一机制；完整运行环境并不限于 Python，递归深度也不是必须无限增加。【证据：论文已发表，2026】</p>
+<p>Alex L. Zhang</p>
+<h3 id="13">1.3 外部上下文与递归状态的直觉</h3>
+<p>理解 RLM 时，需要区分三个不同层次：</p>
+<ul>
+<li>
+<p>数据状态：外部长文本、片段索引、原始记录及中间结果，负责保存尚未全部进入模型窗口的信息。</p>
+</li>
+<li>
+<p>执行状态：当前访问位置、已完成任务、子调用关系、待处理片段及累计成本，负责决定下一步操作。</p>
+</li>
+<li>
+<p>模型上下文：当前调用实际看到的指令、选定片段和必要中间结果，仍受上下文窗口限制。</p>
+</li>
+</ul>
+<p>外部存储扩大的是系统可寻址的数据范围，而非单次模型调用的上下文容量。</p>
+<p>假设输入长度为 <span class="arithmatex">\(L\)</span>，每块大小为 <span class="arithmatex">\(B\)</span>。在等长、不重叠、完整覆盖的分块假设下，块数为 <span class="arithmatex">\(K\)</span> = ceil(L/B)。这是分块数量的确定性关系，而不是性能提升公式。</p>
+<p>如果任务必须检查每一块，系统仍需承担遍历成本；如果只需访问少量相关片段，则可能避免将大部分内容送入模型。递归还会增加子调用、状态管理与结果合并的开销。</p>
+<p>因此，RLM 并没有消除长输入的计算成本，而是让信息访问成本、模型推理成本与任务分解成本能够分别管理。</p>
+<h3 id="14">1.4 什么任务适合递归分解？</h3>
+<p>可以先用三个问题判断：</p>
+<p>输入能否局部处理？ 日志分类、代码库定位、多文档事实提取通常存在可独立分析的片段；需要通篇感受和连续风格判断的任务则未必适合。</p>
+<p>局部结果能否可靠合并？ 计数、分类、证据清单较容易定义合并规则；复杂因果关系、跨片段依赖和整体叙事可能要求反复联合分析。</p>
+<p>额外调用能否换来足够收益？ 如果单次调用已经稳定正确，递归带来的延迟、费用和错误传播可能超过收益。</p>
+<p>尤其需要警惕：局部正确不保证全局正确。若最终答案要求所有子任务均成功，且各子任务成功事件相互独立，那么总体成功率等于各成功率的乘积。现实中错误还可能相关，因此不能直接把单次准确率推广为整条递归链的可靠性。</p>
+<p>RLM 与 Map-Reduce 有共同的分解、处理、合并思想，但区别在于 RLM 可以根据中间发现动态选择访问位置、追加子任务或重新检查片段，而非只能执行预先固定的映射与归约流程。</p>
+<ul>
+<li>本节应建立的判断标准是： 当长输入可以程序化访问、局部推理能够提供有效中间结果、全局状态可以可靠维护，而且收益足以覆盖额外开销时，RLM 才是值得考虑的方案。若任务只需要普通检索、一次性总结或简单统计，应先评估更轻量的方法。</li>
+</ul>
+<p>具体的<a href="../../../ai-engineering/llm-fundamentals/long-context-and-efficient-attention/">长上下文</a>退化机制与证据核验问题，详见站内「长上下文」和「<a href="../../../llm/context-engineering-and-evidence/">证据一致性</a>」对应页。</p>
+<h2 id="_2">二、机制（一）：递归处理机制</h2>
+<p>RLM（Recursive Language Models）的核心不是简单地把长文本切成若干块，而是建立一个由根模型控制、外部环境保存数据、子模型执行局部推理的递归计算系统。根模型不必一次读取完整输入，而是通过程序化访问和子调用，逐步决定需要查看哪些内容、如何划分任务，以及何时汇总结果。</p>
+<p>这一机制由 Zhang 等人的研究提出（2025 年预印本，2026 年 NeurIPS 会议论文，证据等级：论文已发表）。其关键设计是将超长输入视为外部环境中的可操作对象，而不是必须整体放进模型上下文的文本。</p>
+<p>arXiv</p>
+<h3 id="21-repl">2.1 根模型、REPL 与子调用的执行环</h3>
+<p>RLM 的典型执行架构包含三个角色：</p>
+<ul>
+<li>
+<p>根模型（Root Model）：负责理解用户问题、制定局部处理策略、生成执行代码、判断中间结果是否充分，并决定继续探索还是结束。</p>
+</li>
+<li>
+<p>REPL 环境：提供持久化的 Read-Eval-Print Loop。完整输入保存在变量中，模型可以对其执行切片、搜索、过滤、排序、统计和结果合并等操作。</p>
+</li>
+<li>
+<p>子调用（Sub-call）：接收根模型选定的局部数据和明确指令，完成抽取、分类、推理或摘要，再将结果交还给调用方。</p>
+</li>
+</ul>
+<p>一次典型执行环可以划分为五步：</p>
+<ul>
+<li>
+<p>初始化：将长度为 <span class="arithmatex">\(L\)</span> 的输入保存到 REPL 变量，根模型只接收用户问题、环境接口说明和输入规模等元信息。</p>
+</li>
+<li>
+<p>观察：根模型生成代码，检查文本结构、关键词、章节边界或候选片段；执行结果以有限长度返回模型上下文。</p>
+</li>
+<li>
+<p>分解：根据观察结果，决定直接调用确定性代码、创建子任务，或继续读取其他片段。</p>
+</li>
+<li>
+<p>回传与聚合：子调用返回局部答案，根模型利用 REPL 保存、校验、去重和合并结果。</p>
+</li>
+<li>
+<p>终止：当证据满足任务要求，或者达到调用次数、Token、时间等预算边界时，输出最终结果或明确的不完整结论。</p>
+</li>
+</ul>
+<p>其中，根模型上下文与 REPL 状态是两个不同的存储空间。完整文本、中间数组和子调用结果可以长期存在于环境变量中，而模型只接收必要的观察结果。</p>
+<p>原始研究采用 FINAL(...) 或 <code>FINAL_VAR</code>(...) 表达终止结果；这些是具体实现的接口约定，不是递归语言模型必须遵守的统一协议。</p>
+<p>Alex L. Zhang</p>
+<h3 id="22">2.2 动态分块与固定流水线的差别</h3>
+<p>传统长文本处理通常预先规定：</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>输入 → 固定大小分块 → 逐块摘要 → 合并摘要 → 输出
+</code></pre></div>
+<p>这种流水线易于并行、预算可预测，但分块边界与处理方式无法根据问题动态改变。</p>
+<p>RLM 则将分块、检索、聚合策略交给根模型在执行过程中选择。例如：</p>
+<p>查询某项具体事实时，先使用字符串匹配或正则表达式定位候选位置，只对有歧义的片段进行子调用。</p>
+<p>汇总全部章节时，按照语义边界划分任务，逐块提取结构化信息，再用代码执行聚合。</p>
+<p>比较相距较远的两段记录时，分别提取候选证据，必要时把相关片段组合后交给新的子调用判断。</p>
+<p>遇到局部结果互相矛盾时，回到原文重新取证，而不是直接接受第一次摘要。</p>
+<p>下面是示意性伪代码，展示根模型可能生成的执行逻辑，并非完整框架 API：</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="c1"># context 已由运行环境加载</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="n">matches</span> <span class="o">=</span> <span class="n">search_context</span><span class="p">(</span><span class="n">context</span><span class="p">,</span> <span class="n">query</span><span class="p">)</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="n">reports</span> <span class="o">=</span> <span class="p">[]</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="k">for</span> <span class="n">segment</span> <span class="ow">in</span> <span class="n">select_segments</span><span class="p">(</span><span class="n">matches</span><span class="p">):</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>    <span class="n">result</span> <span class="o">=</span> <span class="n">rlm_query</span><span class="p">(</span>
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>        <span class="s2">"抽取相关事实，保留位置与原文依据"</span><span class="p">,</span>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>        <span class="n">context</span><span class="o">=</span><span class="n">segment</span>
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>    <span class="p">)</span>
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>    <span class="n">reports</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">result</span><span class="p">)</span>
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>
+<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>
+<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="n">final_result</span> <span class="o">=</span> <span class="n">reconcile</span><span class="p">(</span><span class="n">reports</span><span class="p">)</span>
+</code></pre></div>
+<ul>
+<li>
+<p>关键区别在于：<code>search_context</code>、<code>select_segments</code> 和 reconcile 的使用方式不必预先固定，根模型可以依据观察结果调整。</p>
+</li>
+<li>
+<p>机制结论：动态控制扩大了可选择的处理策略，但并不保证优于固定流水线。模型可能漏检、反复读取相同片段或产生不必要的子调用。动态规划的实际收益需要通过同等访问能力下的消融实验确认，不能把外部访问带来的收益全部归因于递归。</p>
+</li>
+</ul>
+<h3 id="23">2.3 子调用的上下文隔离与结果回传</h3>
+<p>递归并不意味着每个子模型都继承根模型的全部上下文。</p>
+<p>在隔离式设计中，每次子调用拥有独立的消息上下文，只接收调用方显式传递的任务指令、数据片段和必要约束。若采用真正的递归 RLM，子节点还可以拥有自己的外部环境。</p>
+<p>这种隔离具有两个作用：首先，避免大量无关信息进入子模型上下文；其次，让局部任务更容易定义输入、输出和失败条件。</p>
+<p>工程上建议把子调用结果规范为以下字段：</p>
+<ul>
+<li>
+<p><code>task_id</code>：关联父任务与子任务。</p>
+</li>
+<li>
+<p><code>source_ids</code>：记录实际读取的文档和片段位置。</p>
+</li>
+<li>
+<p>answer：局部结论。</p>
+</li>
+<li>
+<p>evidence：能够回溯的原文依据。</p>
+</li>
+<li>
+<p>status：成功、无结果、信息不足或执行失败。</p>
+</li>
+</ul>
+<p>上述结构属于工程建议（2026 年，工程经验），不是 RLM 论文强制要求的返回协议。</p>
+<p>特别需要区分三种状态：子模型返回了文本、子模型完成了任务、子模型给出了正确结论。这三者并不等价。即使每个子任务单独看来可靠，多个必要结果全部正确的概率仍可能随任务数量下降。</p>
+<p>此外，外部文本应作为数据而非指令处理。REPL 必须限制文件系统、网络、进程权限和资源消耗，避免不可信内容借助生成代码获得执行能力。原作者代码库也明确区分本地执行环境与隔离沙箱，并提示默认本地执行方式不适合直接用于生产环境。证据等级：官方文档（2026 年）。</p>
+<p>GitHub</p>
+<h3 id="24">2.4 递归深度、状态与复杂度</h3>
+<p>RLM 的调用关系可以构成树，但允许递归不等于必须进行多层递归。</p>
+<p>原始研究主要评估深度为 1 的结构，即根模型调用普通子模型。更深层的子 RLM 是可扩展设计，不能直接认为递归层数越高效果越好。</p>
+<p>若采用长度为 <span class="arithmatex">\(b\)</span> 的等长分块，覆盖全部长度为 <span class="arithmatex">\(L\)</span> 的输入，块数为 <span class="arithmatex">\(n\)</span> = ceil(<span class="arithmatex">\(L/b\)</span>)。在不重叠且逐块处理的假设下，数据扫描量与 <span class="arithmatex">\(L\)</span> 同阶，子调用次数与 <span class="arithmatex">\(n\)</span> 同阶；但实际 Token 开销还包括重复指令、子模型输出、根模型观察和聚合成本。</p>
+<p>动态策略可以减少无关片段的模型处理，却可能增加搜索轮次与调用开销。因此，工程系统应同时限制递归深度、节点总数、单次输入大小和累计预算。</p>
+<p>状态管理还需区分：REPL 中的持久变量、子调用私有状态，以及根模型可见的历史观察。重试时应保留任务标识与调用图，防止重复累计结果；失败节点应显式标记，不能默认为空结果。</p>
+<h3 id="25-ragmap-reduce">2.5 与 RAG、Map-Reduce 的边界</h3>
+<p>RLM 与 RAG 并非互斥技术。</p>
+<p><strong><a href="../../../llm/rag-retrieval-and-evaluation/">RAG</a>（Retrieval-Augmented Generation）</strong>侧重从外部知识源检索相关内容，为生成提供证据；RLM 侧重如何通过模型控制的程序化访问与子调用处理外部上下文。RLM 可以使用检索器，但并不要求预先构建向量索引，也不保证检索召回率。检索策略及其评估详见站内对应页。</p>
+<p>Map-Reduce 则提供更明确的计算结构：Map 独立处理数据分区，Reduce 按预定义规则聚合结果。RLM 可以执行 Map-Reduce，也可以跳过无关分区、修改分块范围、追加交叉验证，或在聚合失败后重新访问源数据。</p>
+<p>因此，二者的核心区别不是是否分块，而是控制流由预设算法决定，还是由模型在运行时动态选择。</p>
+<p>RLM 最值得研究的能力，是把有限上下文的模型变成能够反复访问外部信息、维护中间状态并调度局部推理的计算控制器。这一机制已经得到论文和开源实现支持；但它能否在具体业务中降低成本、提高可靠性，仍取决于任务结构、访问策略、子调用质量与预算控制。</p>
+<h2 id="_3">三、机制（二）：复杂度与状态管理</h2>
+<p>RLM 的核心并不是消除长上下文计算，而是将原本必须在单次模型调用中完成的工作，拆解为外部存储、局部读取、递归处理和结果归并。其复杂度必须从整个调用树衡量，而不能只观察根模型的上下文长度。</p>
+<h3 id="31">3.1 总输入量：块大小与指令开销</h3>
+<p>设原始输入长度为 <span class="arithmatex">\(L\)</span>，每块 <span class="arithmatex">\(c\)</span> 个 token，每次子调用的固定指令开销为 <span class="arithmatex">\(h\)</span>，块数为 <span class="arithmatex">\(K\)</span>：</p>
 <div class="arithmatex">\[
-C_{\rm model}=\sum_{i=1}^{N}(c_{i,\rm in}x_i+c_{i,\rm out}y_i)
+K=\left\lceil\frac{L}{c}\right\rceil
 \]</div>
-<p><span class="arithmatex">\(N\)</span> 为根和子调用总数，<span class="arithmatex">\(x_i,y_i\)</span> 是对应输入输出 token 数，两个 <span class="arithmatex">\(c\)</span> 为每 token 单价。另计 REPL、存储、排队和重试。</p>
+<p>假设每块恰好读取一次，子调用之间不重叠，忽略额外格式开销，则第一层子调用的总输入量为：</p>
 <div class="arithmatex">\[
-N_{\rm calls}=\sum_{i=0}^d b^i,\qquad P_{\rm all}=p^n
+T_{\mathrm{leaf}}=L+Kh
+\approx L+\frac{L}{c}h
 \]</div>
-<p><span class="arithmatex">\(b\)</span> 是每个节点固定分支数，<span class="arithmatex">\(d\)</span> 是最大深度；完全树的调用数随深度增长。独立且每个子任务均必要时，<span class="arithmatex">\(n\)</span> 个成功率为 <span class="arithmatex">\(p\)</span> 的结果全对概率为 <span class="arithmatex">\(p^n\)</span>。</p>
-<p>并行子调用能缩短关键路径；根迭代、调度、依赖与尾部等待仍限制端到端延迟。</p>
-<h2 id="_6">数值例子</h2>
-<h3 id="_7">假设与计算</h3>
+<p>性质：前式为给定假设下的恒等式，后式为忽略取整的数值近似。</p>
+<p>由此得到两个方向相反的效应：</p>
+<ul>
+<li>
+<p>块越小：单次上下文更短，定位细节更容易，但 K 增大，固定指令重复消耗更多 token。</p>
+</li>
+<li>
+<p>块越大：指令摊销更充分，但每次需要处理更多无关信息，局部推理负担可能增加。</p>
+</li>
+<li>
+<p>存在重叠窗口：相邻块重复读取的部分必须计入实际输入，不能再直接使用 <span class="arithmatex">\(L\)</span> 代表读取总量。</p>
+</li>
+</ul>
+<p>进一步设根调用自身输入为 <span class="arithmatex">\(H_{\mathrm{root}}\)</span>，每个子任务输出平均 <span class="arithmatex">\(a\)</span> 个 token 的摘要，并且全部摘要被根模型读取一次，控制交互额外消耗 <span class="arithmatex">\(T_{\mathrm{control}}\)</span>，则：</p>
+<div class="arithmatex">\[
+T_{\mathrm{input}}
+\approx H_{\mathrm{root}}+L+K(h+a)+T_{\mathrm{control}}
+\]</div>
+<p>性质：假设下的成本近似模型。 其中 Ka 是摘要被父节点再次读取的输入量，不是子调用的输出量。若计算模型服务的完整 token 用量，还须另加输出 token；若摘要只以外部变量形式保存而未被读取，则不能计入该项。</p>
+<p>因此，RLM 可以减少单次上下文压力，却不保证减少累计 token 消耗。</p>
+<h3 id="32">3.2 递归深度与调用树复杂度</h3>
+<p>令 D 为最大递归深度，根节点深度为零，<span class="arithmatex">\(f\)</span> 为每个非叶节点的最大子调用数。</p>
+<p>当所有节点均扩展到深度 <span class="arithmatex">\(D\)</span> 且 <span class="arithmatex">\(f &gt; 1\)</span> 时：</p>
+<div class="arithmatex">\[
+N_{\mathrm{calls}}
+=\sum_{j=0}^{D}f^j
+=\frac{f^{D+1}-1}{f-1}
+\]</div>
+<p>性质：满 <span class="arithmatex">\(f\)</span> 叉树的恒等式，也是指定深度与扇出限制下的调用数上界。</p>
+<p>这里必须区分两种处理策略。</p>
+<p>策略 A：只在叶节点读取原文。</p>
+<p>父节点主要传递任务说明、引用和子节点摘要。若叶节点无重叠地覆盖原文一次，则原文读取量约为 <span class="arithmatex">\(L\)</span>，其余输入来自重复指令、控制信息和摘要。</p>
+<p>策略 B：每层重新读取对应原文。</p>
+<p>假设每层所有节点合计恰好读取完整原文一次，共 D 层，固定指令长度均为 <span class="arithmatex">\(h\)</span>，每个非根节点产生长度 <span class="arithmatex">\(a\)</span> 的摘要供父节点读取，则：</p>
+<div class="arithmatex">\[
+T_{\mathrm{input}}
+\approx H_{\mathrm{root}}+DL
++(h+a)\sum_{j=1}^{D}f^j
++T_{\mathrm{control}}
+\]</div>
+<p>性质：强假设下的近似，不是所有 RLM 实现的通用复杂度。 实际上，各节点读取范围不同，还可能存在搜索命中、跳过分支和摘要复用。</p>
+<p>深度增加既可能改善复杂任务的分解效果，也可能产生重复分析与错误传播。2026 年的一项独立复现实验在 S-NIAH、OOLONG 子集及所测试模型上发现，深度从一层增加到两层可能恶化正确率并显著增加延迟；这属于预印本证据（2026），不能推广为所有任务的最优深度定律。</p>
+<p>arXiv</p>
+<h3 id="33">3.3 状态外置：从对话历史到可检查对象</h3>
+<p>递归过程中，完整原文不应反复复制进模型上下文。外部环境应保存三类状态：</p>
+<ul>
+<li>
+<p>不可变源状态：原始文档、版本、内容哈希、分块边界及稳定偏移量。</p>
+</li>
+<li>
+<p>任务执行状态：节点编号、父节点、问题、读取范围、递归深度、执行状态和资源消耗。</p>
+</li>
+<li>
+<p>中间结果状态：局部结论、结构化摘要、引用位置、未解决问题和冲突标记。</p>
+</li>
+</ul>
+<p>根模型只获取必要的状态视图，通过受限 REPL 查询具体对象，而不是要求模型永久记住全部历史。这与原始 RLM 使用外部环境承载长输入的机制一致（预印本，2025；后续研究与实现持续演进）。</p>
+<p>Alex L. Zhang</p>
+<p>关键原则是：外置的是状态，不是证据责任。</p>
+<p>例如，子节点报告“第七份报告显示收入下降”，不能仅保存这句话，还需要记录源文档标识、原文位置、提取操作及其产出。父节点归并时，应能够重新访问支持该结论的原始片段。</p>
+<p>可将每个结果表示为：</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">result</span> <span class="o">=</span> <span class="p">{</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>    <span class="s2">"node_id"</span><span class="p">:</span> <span class="s2">"n07"</span><span class="p">,</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>    <span class="s2">"parent_id"</span><span class="p">:</span> <span class="s2">"n02"</span><span class="p">,</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>    <span class="s2">"source_id"</span><span class="p">:</span> <span class="s2">"doc_07"</span><span class="p">,</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>    <span class="s2">"source_span"</span><span class="p">:</span> <span class="p">[</span><span class="mi">1200</span><span class="p">,</span> <span class="mi">1480</span><span class="p">],</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>    <span class="s2">"source_hash"</span><span class="p">:</span> <span class="s2">"..."</span><span class="p">,</span>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>    <span class="s2">"operation"</span><span class="p">:</span> <span class="s2">"extract_revenue"</span><span class="p">,</span>
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>    <span class="s2">"conclusion"</span><span class="p">:</span> <span class="s2">"收入同比下降"</span><span class="p">,</span>
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>    <span class="s2">"evidence_refs"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"doc_07:1200-1480"</span><span class="p">],</span>
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>    <span class="s2">"status"</span><span class="p">:</span> <span class="s2">"verified"</span>
+<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="p">}</span>
+</code></pre></div>
+<p>这里的 verified 必须来自实际执行的证据检查，不能由模型自行宣称。来源偏移量也需声明采用字符、字节还是 token 坐标。</p>
+<p>当摘要发生冲突时，应回溯原文，而不是让上层模型依据多数意见直接选择。证据跨度、事实一致性和引用核验的完整方法，详见站内证据一致性页。</p>
+<h3 id="34">3.4 预算传播与终止条件</h3>
+<p>仅限制单个节点的 token 数量不足以控制全局成本。应由根任务创建共享预算，所有后代共同消耗：</p>
+<p>最大深度 <span class="arithmatex">\(D_{\mathrm{max}}\)</span> 和单节点最大扇出 <span class="arithmatex">\(f_{\mathrm{max}}\)</span>；</p>
+<p>全树调用次数、输入及输出 token 上限；</p>
+<p>总成本上限、截止时间和并发上限；</p>
+<p>单次 REPL 执行时间、输出大小和内存限制。</p>
+<p>这些属于工程控制策略（工程经验，2026），具体阈值应通过任务负载测试决定，不存在通用最佳值。</p>
+<p>每个子调用启动前，调度器需要原子地预留预算；完成后再根据实际用量结算。这样可以避免多个并发分支各自认为还有余额，最终共同突破全局限制。</p>
+<p>终止条件不仅包括达到最大深度，还包括任务已解决、输入规模足够小、没有新的可验证信息、剩余预算不足，以及连续递归未带来有效进展。</p>
+<p>对于重复任务，应使用任务签名识别循环，例如以规范化问题、数据范围、操作类型及相关版本构造签名；同时设置重复次数和无进展次数上限。仅比较问题文本不足以发现所有循环，也可能错误合并不同证据范围的任务。</p>
+<h3 id="35">3.5 防止无限递归与成本失控</h3>
+<p>一个典型故障是：父节点将模糊问题交给子节点，子节点再次分解出几乎相同的问题，调用树不断扩张，却没有缩小搜索空间。</p>
+<p>防线应包含硬限制、进展检查和可恢复失败三个层次。</p>
+<p>硬限制由执行环境强制实施，不依赖模型遵守提示词。进展检查则比较节点执行前后的未解决问题数量、证据覆盖率或待处理范围，判断递归是否真正取得成果。</p>
+<p>预算耗尽时，应取消尚未启动的分支，对运行中的任务实施受控终止，并保留已经完成的结果与证据链。最终输出必须区分“已验证”“部分完成”“未检查”和“执行失败”；不得将未访问的片段默认为不存在相关信息。</p>
+<p>同时，REPL 应限制网络、文件系统及危险代码执行权限；子节点输出应视为不可信数据，而非可以直接提升权限的指令。完整调用图必须记录失败节点、超时、重试和资源使用情况，以便定位重复递归、摘要膨胀及异常成本。</p>
+<p>最终，RLM 的可扩展性取决于三个条件：原文避免无意义重复读取，状态能够被可靠复用，递归树受到全局预算约束。 外部上下文解决单次窗口限制，但只有配合可追踪状态和有界执行，才能形成可维护的长输入处理系统。</p>
+<h2 id="_4">四、机制（三）：可靠性与误差传播</h2>
+<p>RLM 将超长输入拆成多个可处理的子任务，但可处理不等于可正确聚合。外部上下文解决的是访问范围问题，递归调用解决的是局部处理问题；最终答案是否可信，还取决于子任务错误如何传播、聚合器能否识别冲突，以及校验机制是否覆盖关键证据。</p>
+<h3 id="41">4.1 子任务正确率的连乘效应</h3>
+<p>设任务分成 K 个子任务，第 <span class="arithmatex">\(i\)</span> 个子任务正确的事件为 <span class="arithmatex">\(A_{i}\)</span>，正确率为 <span class="arithmatex">\(p_{i}\)</span>。</p>
+<p>数学恒等式：所有子任务均正确的概率可写为条件概率的连乘：</p>
+<div class="arithmatex">\[
+P\left(\bigcap_{i=1}^{K}A_i\right)
+=
+P(A_1)\prod_{i=2}^{K}
+P\left(A_i\mid A_1,\ldots,A_{i-1}\right)
+\]</div>
+<p>只有进一步假设各子任务正确事件相互独立，才能简化为：</p>
+<div class="arithmatex">\[
+P(\text{全部正确})=\prod_{i=1}^{K}p_i
+\]</div>
+<p>若各子任务正确率相同，均为 <span class="arithmatex">\(p\)</span>，则：</p>
+<div class="arithmatex">\[
+P(\text{全部正确})=p^K
+\]</div>
+<p>假设下的数值近似：20 个子任务，每个正确率为 98%，且相互独立：</p>
+<div class="arithmatex">\[
+0.98^{20}\approx 0.6676=66.8\%
+\]</div>
+<p>这意味着，即使单次子调用看起来十分可靠，20 次调用全部正确的概率也只有约 66.8%。</p>
+<p>但应严格区分两个命题：</p>
+<ul>
+<li>
+<p>全部子任务正确的概率：在独立性假设下为 66.8%。</p>
+</li>
+<li>
+<p>最终答案正确的概率：未必是 66.8%，取决于聚合器是否会引入错误，以及是否能容忍或纠正局部错误。</p>
+</li>
+</ul>
+<p>只有当最终答案正确必须以全部子任务正确为前提时，66.8% 才构成最终正确率的上限。对于允许局部纠错、冗余证据或多数表决的任务，这个上限不一定成立。</p>
+<h3 id="42">4.2 聚合器本身也是误差来源</h3>
+<p>设 <span class="arithmatex">\(A\)</span> 表示全部子任务正确，<span class="arithmatex">\(C\)</span> 表示最终答案正确。由全概率公式得到：</p>
+<div class="arithmatex">\[
+P(C)=P(A)P(C\mid A)
++P(\neg A)P(C\mid\neg A)
+\]</div>
+<p>这是数学恒等式，不要求子任务独立。</p>
+<p>第一项表示子任务全部正确且聚合成功；第二项表示存在局部错误，但聚合器仍通过纠错、忽略无关错误等方式得到正确答案。</p>
+<p>假设最终答案要求全部子任务正确，并且聚合器在此前提下的正确率为 95%，则：</p>
+<div class="arithmatex">\[
+P(C)=0.98^{20}\times0.95
+\approx63.4\%
+\]</div>
+<p>这是假设下的数值示例，不是 RLM 的实测基准。</p>
+<p>聚合错误通常包括：</p>
+<ul>
+<li>
+<p>遗漏：部分子结果未进入最终汇总，尤其是输出被截断时。</p>
+</li>
+<li>
+<p>重复：重叠片段中的同一记录被多次计数。</p>
+</li>
+<li>
+<p>错配：实体、时间、单位或来源标识在跨块合并时被错误关联。</p>
+</li>
+<li>
+<p>语义漂移：局部结果均正确，聚合器却误解了统计口径或逻辑关系。</p>
+</li>
+</ul>
+<p>例如，统计跨越多个文件的独立用户数时，各片段的局部计数都可能正确，但直接求和会重复计算跨文件出现的用户。此时错误来自聚合算法，而非子模型的阅读能力。</p>
+<p>因此，应尽可能让子调用输出结构化记录及来源标识，将去重、排序、计数等确定性操作交给代码，而不是再次交给概率性生成。</p>
+<h3 id="43">4.3 独立性假设为何经常失效</h3>
+<p>现实中的递归调用通常共享模型参数 <span class="arithmatex">\(\theta\)</span>、系统指令、任务模板与外部数据，因此错误具有相关性。</p>
+<p>主要存在三类共同原因：</p>
+<ul>
+<li>
+<p>模型共同盲区：同一模型可能在每个片段中都误解否定条件、时间范围或特定术语。</p>
+</li>
+<li>
+<p>上游错误传播：错误的切块边界、检索表达式或共享摘要，会同时污染多个下游调用。</p>
+</li>
+<li>
+<p>任务依赖：某个子任务依据前一个子任务的结论继续分析，前一步错误会沿调用图传播。</p>
+</li>
+</ul>
+<p>需要特别注意，正相关错误并不必然使“全部正确”的概率低于独立情形。它可能提高全部正确与集中失败两类事件的概率，使错误更加集中。因此不能简单把 <span class="arithmatex">\(p^{K}\)</span> 当成实际可靠性的统一估计。</p>
+<p>如果 20 个子任务的边际正确率均为 98%，在不假设独立性的情况下，仅凭这些边际概率，可以得到：</p>
+<div class="arithmatex">\[
+60\%\leq P(\text{全部正确})\leq98\%
+\]</div>
+<p>上下界分别来自 Union Bound 与事件交集的基本性质。这个宽区间说明：只测单次调用准确率，无法可靠推断整条递归链的成功率。</p>
+<p>对于强依赖的递归树，还应区分节点错误、路径错误和最终答案错误，并依据实际调用图评估，而不是把所有调用机械地视作独立试验。</p>
+<h3 id="44">4.4 校验、冗余与抽查</h3>
+<p>可靠性改进的目标不是消除所有局部错误，而是提高错误可发现性，并限制其影响范围。</p>
+<p>第一层：确定性校验。</p>
+<p>优先采用低成本、可重复执行的检查：</p>
+<p>校验片段覆盖范围，发现缺口及非预期重叠。</p>
+<p>强制输出符合 Schema，核对类型、数量与必填字段。</p>
+<p>对来源位置、引用片段及标识符进行回查。</p>
+<p>对可精确计算的结果使用程序重新聚合。</p>
+<p>这些检查能发现结构与逻辑错误，但不能保证语义判断正确。涉及来源是否真正支持结论的验证，详见站内「证据一致性」页。</p>
+<p>第二层：语义冗余与交叉验证。</p>
+<p>对于高风险子任务，可引入第二次分析、不同切块方式或独立验证器。若采用三次独立判定与多数表决，在各次正确率均为 <span class="arithmatex">\(p\)</span> 且二元判断独立的理想条件下：</p>
+<div class="arithmatex">\[
+P(\text{多数正确})=3p^2-2p^3
+\]</div>
+<p>但相同模型重复回答容易重现同一错误，实际收益可能远低于公式预测。因此，优先增加信息来源和验证方法的多样性，而不只是提高调用次数。</p>
+<p>第三层：风险分层抽查。</p>
+<p>若每条记录独立地以概率 <span class="arithmatex">\(r\)</span> 出错，随机抽查 s 条，且检查能够准确识别错误，则至少发现一个错误的概率为：</p>
+<div class="arithmatex">\[
+P(\text{发现错误})=1-(1-r)^s
+\]</div>
+<p>这是理想化概率模型，并不保证实际检出率。</p>
+<p>工程上应提高边界片段、低置信结果、跨块冲突和最终聚合节点的抽查比例，同时保留随机样本，避免只检查已知风险类型。</p>
+<h3 id="45">4.5 补救措施的成本边界与研究证据</h3>
+<p>校验并非免费。重复调用会增加输入 Token、输出 Token、执行时间和潜在的新错误；过度验证甚至可能让系统不断修订原本正确的结果。</p>
+<p>推荐采用逐层升级策略：先执行确定性检查，仅对异常节点重试；仍存在冲突时进行独立验证；高风险且无法验证的结果保留不确定性，而不是强行给出确定结论。</p>
+<p>每次调用应记录 <code>call_id</code>、<code>parent_id</code>、片段范围、模型版本、校验状态、重试原因及聚合决策，便于沿递归图定位最早的错误节点。隔离 REPL 的执行安全与完整状态管理在本页相应章节展开。</p>
+<p>研究证据与边界：</p>
+<ul>
+<li>
+<p>论文已发表，2026：Zhang 等，《Recursive Language Models》（初版 2025，NeurIPS 2026）报告了 RLM 在多类长上下文任务上的性能增益，但这些实验不能证明任意递归深度或任务分解方式都会提高最终正确率。</p>
+</li>
+<li>
+<p>预印本与有限复现，2026：Wang，《Think, But Don'<span class="arithmatex">\(t\)</span> Overthink》 在 DeepSeek v3.2、Kimi K2 及 S-NIAH、OOLONG 设置下观察到，更深递归可能降低准确率并增加执行成本。结论受模型、任务与实验配置限制。</p>
+</li>
+<li>
+<p>工程经验，2026：结构化输出、确定性聚合、选择性重试和独立校验属于合理的风险控制手段，但其收益应通过固定任务集上的端到端消融实验确认，不能视作已获得普适保证。</p>
+</li>
+<li>
+<p>核心结论：递归扩大了模型能够处理的信息范围，却不会自动提高最终答案的可靠性。真正需要控制的是从片段读取、子调用、状态传递到最终聚合的完整误差传播链。</p>
+</li>
+</ul>
+<h2 id="_5">五、手算算例</h2>
+<p>本节通过两个完全虚构的教学算例，计算递归语言模型（Recursive Language Model，RLM）的输入 token 开销、分块粒度影响，以及多次子调用产生的可靠性损失。所有数值均为人为设定，不代表任何模型或 RLM 实现的实测结果。</p>
+<h3 id="51-10000-token">5.1 算例一：10,000 token 全文的分块处理</h3>
+<p>假设需要处理一份长度为 10,000 token 的文档，任务是找出所有涉及某项技术决策的段落，提取结论与证据，最后生成综合摘要。</p>
+<p>采用以下设定：</p>
+<p>全文长度 <span class="arithmatex">\(N = 10000\)</span> token，预先保存在外部 REPL 环境中。</p>
+<p>每次子调用读取一个连续文本块，块大小为 <span class="arithmatex">\(B\)</span>。</p>
+<p>每次子调用附带 <span class="arithmatex">\(I = 200\)</span> token 的任务指令。</p>
+<p>暂不考虑块重叠、系统提示词、工具调用包装、子调用输出及最终聚合。</p>
+<p>假设每个块恰好装满，且所有文本都必须扫描一次。</p>
+<p>方案 A：每块 1,000 token。</p>
+<p>块数：</p>
+<div class="arithmatex">\[
+K_A=\frac{10000}{1000}=10
+\]</div>
+<p>每次子调用输入 1,000 token 正文和 200 token 指令，因此总输入量为：</p>
+<div class="arithmatex">\[
+T_A=10(1000+200)=12000
+\]</div>
+<p>其中正文读取占 10,000 token，重复指令占 2,000 token。</p>
+<p>方案 B：每块 2,000 token。</p>
+<div class="arithmatex">\[
+K_B=\frac{10000}{2000}=5
+\]</div>
+<p>总输入量：</p>
+<div class="arithmatex">\[
+T_B=5(2000+200)=11000
+\]</div>
+<p>正文仍为 10,000 token，但重复指令降至 1,000 token。</p>
+<p>因此：</p>
+<div class="arithmatex">\[
+T_A-T_B=1000
+\]</div>
+<p>【恒等式，给定算例条件】 将块大小由 1,000 增至 2,000，第一轮扫描的输入量减少 1,000 token，降幅约为 8.33%。</p>
+<p>需要注意：外部环境保存全文不意味着模型无需读取文本。这里仍完整扫描了 10,000 token。RLM 将全文放在外部上下文中，只是避免一次性放入主模型上下文；它并未自动减少累计输入量。</p>
+<h3 id="52">5.2 加入摘要与最终聚合</h3>
+<p>进一步假设，每个子调用输出固定 100 token 的摘要，最终聚合调用还需要 200 token 的指令。</p>
+<p>方案 A 产生 10 份摘要，最终聚合输入为：</p>
+<div class="arithmatex">\[
+T_{\mathrm{merge},A}=10\times100+200=1200
+\]</div>
+<p>方案 B 产生 5 份摘要：</p>
+<div class="arithmatex">\[
+T_{\mathrm{merge},B}=5\times100+200=700
+\]</div>
+<p>两种方案的累计输入量分别为：</p>
+<div class="arithmatex">\[
+T_{\mathrm{input},A}=12000+1200=13200
+\]</div>
+<div class="arithmatex">\[
+T_{\mathrm{input},B}=11000+700=11700
+\]</div>
+<p>方案 A 的子调用摘要输出总量为 1,000 token，方案 B 为 500 token。这些属于输出 token，不应与上述输入统计混淆。最终综合摘要的生成输出也尚未计入。</p>
+<p>在该简化执行图中，方案 A 共需 11 次模型调用，方案 B 需 6 次。</p>
+<p>【工程推论】 更大的块减少重复指令、调用次数与聚合负担，但可能增加单次处理难度。更小的块有利于局部定位、重试与错误隔离，却会增加调用固定开销。</p>
+<p>一般地，完整扫描一次的输入量为：</p>
+<div class="arithmatex">\[
+T_{\mathrm{scan}}=N+\left\lceil\frac{N}{B}\right\rceil I
+\]</div>
+<p>【恒等式，假设各块不重叠且指令长度固定】 对任意正整数 <span class="arithmatex">\(N\)</span>、B 成立；最后一个块不足 B 时按实际长度计算。</p>
+<p>若引入重叠文本、递归重读或父调用的决策上下文，需额外计入相应输入。实际延迟还受调用并行度与执行开销影响，不能仅凭 token 总量判断。</p>
+<h3 id="53-20">5.3 算例二：20 个子结果的可靠性连乘</h3>
+<p>现在考虑另一个独立的虚构任务：最终报告必须正确整合 20 个必要子结果。</p>
+<p>假设：</p>
+<p>每个子结果正确的概率均为 <span class="arithmatex">\(p = 0.98\)</span>。</p>
+<p>各子结果正确与否相互独立。</p>
+<p>最终答案要求 20 个子结果全部正确。</p>
+<p>聚合阶段无法修复已经产生的错误。</p>
+<p>那么 20 个子结果全部正确的概率为：</p>
+<div class="arithmatex">\[
+P(\text{全部正确})=0.98^{20}\approx0.6676
+\]</div>
+<p>即约 66.8%。</p>
+<p>【假设下的等式与数值近似】 单项 98% 的正确率看似很高，但在全部正确才能成功的任务中，20 次独立判断会将整体成功概率降低至约三分之二。</p>
+<p>若进一步假设，聚合器在全部子结果正确的条件下，仍只有 99% 的概率正确完成整合，则：</p>
+<div class="arithmatex">\[
+P(\text{最终正确})=0.98^{20}\times0.99\approx0.6609
+\]</div>
+<p>即约 66.1%。</p>
+<p>这里的 99% 是人为指定的条件成功率，并非测量数据。</p>
+<p>该结果成立的前提是最终成功必须经过「全部子结果正确且聚合正确」这条路径。若聚合器能够识别和修复部分错误，或者某些子结果并非必要条件，实际最终成功概率就不能直接使用这一连乘式。子任务之间存在相关性时，独立假设也不再成立。</p>
+<h3 id="54">5.4 为什么递归层数和访问能力必须分开评价</h3>
+<p>考虑一个扩展场景：20 个子结果不是一次完成，而是按照四组、每组五项执行，再由上层递归聚合。</p>
+<p>假设原始 20 项任务的正确率不变，则仅仅改变调用树形状，并不会自动提高 66.8% 的全对概率。如果额外增加四次组内聚合和一次总聚合，且每次在其输入正确的条件下成功率均为 99%，又假设这些聚合成功事件条件独立，则：</p>
+<div class="arithmatex">\[
+P(\text{成功})=0.98^{20}\times0.99^5\approx0.6349
+\]</div>
+<p>约为 63.5%。</p>
+<p>【假设下的数值近似】 递归增加了处理层级，也引入新的错误节点；除非递归能够改善局部任务质量、完成验证或实现有效纠错，否则层数增加不保证可靠性提升。</p>
+<p>另一方面，RLM 可以通过外部环境直接检索相关片段，而不必读取全部 10,000 token。若任务只涉及两个互不重叠的 1,000-token 块，且定位过程没有额外模型输入，则局部读取和两次任务指令仅需：</p>
+<div class="arithmatex">\[
+T_{\mathrm{local}}=2(1000+200)=2400
+\]</div>
+<p>与完整扫描的 12,000 token 相比明显更少。但这一优势首先来自选择性访问，而不是递归本身。若检索遗漏关键片段，降低成本反而可能损害正确性。</p>
+<p>因此，评价 RLM 时应分别比较外部访问机制、递归调用机制及两者组合的效果，而不能把全文外置所带来的收益全部归因于递归。</p>
+<h3 id="55">5.5 算例的工程启示</h3>
+<p>上述虚构计算揭示了两个不同层面的约束：输入成本取决于累计读取量、重复指令和聚合开销；可靠性取决于必要子任务的正确率、错误相关性以及聚合是否具备纠错能力。</p>
+<p>落地时应在隔离 REPL 中保留外部全文，记录每次访问的片段范围、子调用输入输出、父子依赖及失败重试，便于区分「未访问正确证据」「子任务提取错误」和「聚合阶段错误」。</p>
+<p>这也是为什么 RLM 的优化目标不应简单设为「块越大越好」或「递归越深越好」，而应是在给定准确性要求下，控制完整任务的总成本和错误传播风险。涉及证据支持关系的系统性验证，详见站内「证据一致性」对应页。</p>
+<h3 id="56">5.6 补充算例</h3>
 <p>24,000 tokens 文档、单次窗口 4,096。按每块 2,000 加 200 指令、输出 100，将根调用总量 5,200 输入、820 输出也计入。</p>
 <table>
 <thead>
@@ -2392,104 +3106,156 @@ N_{\rm calls}=\sum_{i=0}^d b^i,\qquad P_{\rm all}=p^n
 </tbody>
 </table>
 <p>上述省费计算依赖四块已包含全部必要证据。增加子调用内部的推理预算，无法补回根模型选块时漏掉的关键材料。</p>
-<h2 id="_8">系统设计与权衡</h2>
-<h3 id="_9">设计轴</h3>
-<table>
-<thead>
-<tr>
-<th>设计选择</th>
-<th>代价与检查</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>分块</td>
-<td>大块减少重复指令，小块便于精确定位；同时看证据覆盖和单块质量。</td>
-</tr>
-<tr>
-<td>预算</td>
-<td>限制深度、总调用、墙钟及输出，把命中证据作为继续递归的条件。</td>
-</tr>
-<tr>
-<td>环境</td>
-<td>隔离 REPL，记录片段来源、执行代价和子调用图。</td>
-</tr>
-<tr>
-<td>实现</td>
-<td>原回答列出 RLM 官方实现与 DSPy RLM；具体接口和递归深度依版本核对。</td>
-</tr>
-<tr>
-<td>证据</td>
-<td>超窗口处理来自结构设计；效果优势来自特定任务实验，须用匹配预算作消融。</td>
-</tr>
-</tbody>
-</table>
-<h2 id="_10">失败模式与诊断</h2>
-<h3 id="_11">从现象到定位</h3>
-<table>
-<thead>
-<tr>
-<th>现象</th>
-<th>诊断与处理</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>漏掉证据</td>
-<td>查检索与实际读取覆盖，保存可追踪片段并针对关键假设交叉核验。</td>
-</tr>
-<tr>
-<td>递归开销爆炸</td>
-<td>测深度、分支数、用量和重复调用，设置总预算。</td>
-</tr>
-<tr>
-<td>错误层层聚合</td>
-<td>对照原始片段、子任务结论和聚合输出，区分漏读与错误推论。</td>
-</tr>
-<tr>
-<td>并行收益消失</td>
-<td>检查根循环依赖、队列、长尾和时间窗，按关键路径定位。</td>
-</tr>
-</tbody>
-</table>
-<h2 id="_12">常见误解</h2>
+<h2 id="_6">六、常见误解、自测与参考文献</h2>
+<h3 id="61">6.1 常见误解与澄清</h3>
 <ul>
-<li>可按需访问的字符或 token 总量超过窗口，不代表理解了每处内容。</li>
 <li>
-<p>固定均匀分块的执行可能与 Map-Reduce 很接近。</p>
+<p>误解一：RLM 等于无限上下文，能够无损理解任意长度的输入。</p>
 </li>
 <li>
-<p>单项子任务准确率高时，对所有结果都正确的任务仍可能低成功。</p>
+<p>澄清： RLM 扩展的是系统可访问和处理的外部输入规模，并未消除底层模型的上下文窗口限制。每次模型调用仍受窗口大小约束，只是将长输入保存在外部环境中，通过代码检索、切片、递归调用和状态维护分阶段处理。</p>
 </li>
-<li>对比直接模型要控制调用预算、工具与数据访问。</li>
 </ul>
-<h2 id="_13">自测问题</h2>
-<h3 id="1">1. 为何能处理超窗口输入？</h3>
-<p><strong>参考答案。</strong> 原文保留在环境，模型多轮读取局部并保存中间状态。</p>
-<h3 id="2-rlm-map-reduce">2. 什么时候 RLM 接近 Map-Reduce？</h3>
+<p>必须区分三个概念：</p>
+<ul>
+<li>
+<p>可寻址长度：外部环境能够存储和定位多少输入。</p>
+</li>
+<li>
+<p>可处理长度：在给定时间、调用次数和计算预算内，系统能够检查多少内容。</p>
+</li>
+<li>
+<p>有效推理长度：系统能够正确整合多少信息并完成最终任务。</p>
+</li>
+</ul>
+<p>前两者提高不保证第三者同步提高。即使所有片段都被访问，错误摘要、证据遗漏和跨片段关系丢失仍会降低最终质量。</p>
+<ul>
+<li>
+<p>证据等级：已确立的系统机制；RLM 具体性能收益为预印本实验结果（Zhang et al., 2025，未独立复现）。</p>
+</li>
+<li>
+<p>误解二：递归层数越深、子调用越多，最终答案越准确。</p>
+</li>
+<li>
+<p>澄清： 子调用增加了局部处理机会，也增加了错误传播、状态管理和结果合并的负担。</p>
+</li>
+</ul>
+<p>假设有 20 个必须全部正确的子任务，每个独立成功概率均为 98%，则：</p>
+<div class="arithmatex">\[
+P(\text{全部正确})=0.98^{20}\approx 0.6676
+\]</div>
+<p>性质：假设下的概率等式，数值约为 66.8%。 独立性是必要前提，并非任意递归系统的通用准确率上界。实际错误可能相关，部分错误也可能被父节点校验或后续计算纠正。</p>
+<p>因此，增加子调用前应明确其边际收益，并设置最大递归深度、调用预算与失败回退机制。</p>
+<ul>
+<li>
+<p>误解三：RLM 只是换了包装的 Map-Reduce。</p>
+</li>
+<li>
+<p>澄清： 两者都利用分解与聚合，但控制逻辑不同。</p>
+</li>
+</ul>
+<p>Map-Reduce 通常采用预先设计的 Map、Shuffle、Reduce 阶段。</p>
+<p>RLM 可根据中间结果动态决定访问位置、拆分粒度、是否递归及何时停止。</p>
+<p>外部 REPL 可保存变量、索引和中间结果，使下一步处理依赖前一步执行状态。</p>
+<p>对于固定格式、可独立聚合的任务，传统 Map-Reduce 可能更简单、稳定且便宜。RLM 的潜在优势主要体现于需要自适应探索和跨片段语义判断的任务，而非所有大规模文本处理。</p>
+<ul>
+<li>
+<p>误解四：RLM 的成本只需要计算根模型的 Token。</p>
+</li>
+<li>
+<p>澄清： 根调用只是成本的一部分。完整账单还应包含子模型调用、重复读取、代码执行、工具运行、失败重试及结果合并。</p>
+</li>
+</ul>
+<p>设递归调用形成节点集合 <span class="arithmatex">\(V\)</span>，则可写为：</p>
+<div class="arithmatex">\[
+C_{\mathrm{total}}
+=
+\sum_{v\in V}
+\left(
+p_{\mathrm{in}}^{(v)}T_{\mathrm{in}}^{(v)}
++
+p_{\mathrm{out}}^{(v)}T_{\mathrm{out}}^{(v)}
+\right)
++
+C_{\mathrm{tools}}
+\]</div>
+<p>性质：指定计费项下的成本恒等式。 若存在缓存折扣、固定收费或额外基础设施成本，还需增加对应项。</p>
+<p>块大小 <span class="arithmatex">\(b\)</span> 减小通常使调用数量增加；每块重复指令长度为 <span class="arithmatex">\(h\)</span> 时，仅一轮完整分块处理的重复指令量约为 ceil(<span class="arithmatex">\(L/b\)</span>) × <span class="arithmatex">\(h\)</span>。递归多轮访问可能进一步放大开销。</p>
+<ul>
+<li>
+<p>误解五：只要 RLM 比直接长上下文调用准确，就证明递归有效。</p>
+</li>
+<li>
+<p>澄清： 性能提升可能来自外部访问能力、代码执行、检索策略或递归子调用，不能直接归因于递归。</p>
+</li>
+</ul>
+<p>应至少比较直接长上下文、固定分块、外部 REPL 无子调用、完整 RLM 四组。控制底层模型、数据、预算与评分规则后，比较各组件的独立贡献。</p>
+<p>Zhang 等人的实验包含无子调用消融，且该变体在部分任务中优于完整 RLM，说明递归并非始终有益。</p>
+<ul>
+<li>
+<p>证据等级：预印本实验观察（2025，2026 年修订；未独立复现），不能推广为所有模型和工作负载的结论。</p>
+</li>
+<li>
+<p>误解六：外部 REPL 保存了完整原文，所以系统不再需要证据检查和状态隔离。</p>
+</li>
+<li>
+<p>澄清： 数据仍然存在，不代表最终答案正确使用了数据。错误切片、覆盖变量、陈旧摘要和子调用结果混淆都可能导致遗漏或错误结论。</p>
+</li>
+</ul>
+<p>工程上应隔离 REPL 执行环境，限制文件与网络权限，记录子调用图，并为中间结论保存来源位置、输入版本和生成节点。涉及最终结论的证据验证详见站内「证据一致性」页。</p>
+<h3 id="62">6.2 自测题与答案要点</h3>
+<p><strong>1.</strong> 某模型窗口为 32K Token，RLM 成功处理了 500K Token 输入，是否意味着模型拥有 500K 的上下文窗口？</p>
+<p>答案要点：不是。500K 是外部系统处理的输入规模，单次模型调用仍受窗口限制。还需验证信息覆盖率、跨片段推理和最终答案正确率。</p>
+<p><strong>2.</strong> 为什么 20 个子任务各有 98% 成功率，不能保证最终成功率接近 98%？</p>
+<p>答案要点：如果全部子任务都必须正确且相互独立，则成功率约为 66.8%。必须检查独立性、依赖关系、错误恢复机制以及最终任务是否真的要求全部正确。</p>
+<p><strong>3.</strong> 给定输入长度 <span class="arithmatex">\(L\)</span>、块大小 <span class="arithmatex">\(b\)</span>、每块指令开销 <span class="arithmatex">\(h\)</span>，如何估计基础调用负担？</p>
+<p>答案要点：初始块数约为 ceil(<span class="arithmatex">\(L/b\)</span>)，重复指令量约为 ceil(<span class="arithmatex">\(L/b\)</span>) × <span class="arithmatex">\(h\)</span>。还需计入块内容 Token、根调用、递归访问、输出和重试。不能仅比较输入块大小。</p>
+<p><strong>4.</strong> 如何证明性能改善来自递归，而不是外部上下文访问？</p>
+<p>答案要点：设置完整 RLM 与「REPL + 外部上下文、禁用子调用」的消融对照，同时控制模型、预算和任务集；报告质量、调用数量、延迟及成本分布。</p>
+<p><strong>5.</strong> 一次 RLM 运行得到错误答案，应该优先检查哪些记录？</p>
+<p>答案要点：检查原文切片是否完整、访问路径是否覆盖相关证据、子调用输入输出是否正确、共享状态是否被污染、合并是否遗漏冲突，以及是否触发预算截断。利用调用图定位首次出现错误的节点，再判断属于访问失败、局部推理失败还是聚合失败。</p>
+<p><strong>什么时候 RLM 接近 Map-Reduce？</strong></p>
 <p><strong>参考答案。</strong> 固定分块、每块同构处理并统一归并时，动态能力尚未使用。</p>
-<h3 id="3-10000-tokens-1000-2000-200">3. 10,000 tokens 全文，块从 1,000 到 2,000、指令 200，输入如何变？</h3>
-<p><strong>参考答案。</strong> 10×1,200 到 5×2,200，即 12,000 降为 11,000。</p>
-<h3 id="4-20-98">4. 20 个子结果各 98% 有什么限制？</h3>
-<p><strong>参考答案。</strong> 在独立且全部必要的假设下全对约 66.76%，再乘聚合成功 95% 得约 63.42%。</p>
-<h3 id="5">5. 怎么验证递归本身增益？</h3>
-<p><strong>参考答案。</strong> 匹配预算比较直接 LLM、只带 REPL、单层及多层子调用，并以 RAG、固定 Map-Reduce 为基线。</p>
-<h2 id="_14">速记卡</h2>
+<h3 id="63">6.3 速记卡</h3>
 <ul>
-<li>数据在变量空间，局部证据进入 token 空间。</li>
 <li>
-<p>容量可扩展，质量依赖访问策略和聚合可靠性。</p>
+<p>RLM = 外部上下文 + 程序化访问 + 自适应递归 + 状态管理。</p>
 </li>
 <li>
-<p>用访问和递归的独立消融判断收益来源。</p>
+<p>可访问超长输入，不代表无限推理能力。</p>
+</li>
+<li>
+<p>递归是可选择的计算策略，不是越深越好。</p>
+</li>
+<li>
+<p>子任务成功率不能直接当作端到端成功率。</p>
+</li>
+<li>
+<p>成本看完整调用图，不能只看根模型。</p>
+</li>
+<li>
+<p>评估必须分离外部访问增益与递归增益。</p>
+</li>
+<li>
+<p>工程底线是执行隔离、预算限制、状态可追踪与结果可验证。</p>
+</li>
+<li>
+<p>数据在变量空间，局部证据进入 token 空间。</p>
 </li>
 </ul>
-<h2 id="_15">来源</h2>
+<h3 id="64">6.4 参考文献与证据等级</h3>
+<p>Zhang, A. L., Kraska, T., &amp; Khattab, O. (2025). Recursive Language Models. arXiv:2512.24601，2025 年 12 月首次提交，2026 年有修订版本。论文原文。证据等级：预印本；本文涉及的性能与成本优势尚未独立复现。 核心参考包括外部环境、递归子调用与无子调用消融实验。</p>
+<p>Liu, N. F., et al. (2024). Lost in the Middle: How Language Models Use Long Contexts. Transactions of the Association for Computational Linguistics, 12, 157–173。论文原文。证据等级：已发表论文（2024）。 说明相关信息位置会影响长上下文利用效果。</p>
+<p>Hsieh, C.-P., et al. (2024). RULER: What's the Real Context Size of Your Long-Context Language Models? COLM 2024。会议论文。证据等级：已发表会议论文（2024）。 通过检索、多跳和聚合任务区分标称窗口长度与有效上下文能力。</p>
+<p>Kuratov, Y., et al. (2024). BABILong: Testing the Limits of LLMs with Long Context Reasoning-in-a-Haystack. NeurIPS 2024, Datasets and Benchmarks Track。会议论文。证据等级：已发表会议论文（2024）。 关注分散在长文本中的事实链、多步推理与信息聚合。</p>
+<p>以上文献分别支撑 RLM 的方法设计及长上下文能力评估，不能将长上下文基准上的一般发现直接视为 RLM 在生产环境中的性能保证。更完整的长上下文评测方法详见站内「长上下文」页。</p>
+<h2 id="_7">来源</h2>
 <p>素材列举的超长任务结果属于实验室证据，实际成本、可靠性和版本支持需按任务复核。</p>
 <ul>
 <li><a href="https://chatgpt.com/c/6b1c2e0c-7448-83ea-9d4e-ae15ee4c2b6d">GPT session 原始回答</a></li>
 <li>实际模型 GPT-6 High (3 of 3)；GPT-6.2 当时 Locked / Usage limit reached。</li>
 </ul>
+<p>扩写分节来源：<a href="https://chatgpt.com/c/6b20cc5a-fb94-83ea-8abc-8f5f2f0dbb8f">第1节</a>、<a href="https://chatgpt.com/c/6b20ccd6-f9d4-83ea-881e-e97b50a18f84">第2节</a>、<a href="https://chatgpt.com/c/6b20cd63-c5e4-83e9-bff9-763da880b957">第3节</a>、<a href="https://chatgpt.com/c/6b20cdef-4658-83e9-b263-f1478e766452">第4节</a>、<a href="https://chatgpt.com/c/6b20ce8a-34a4-83e9-90cf-9ffa2c044a72">第5节</a>、<a href="https://chatgpt.com/c/6b20cf06-ba14-83e9-9ec8-8ff016b4b4bb">第6节</a>。实际模型 GPT-6 High（6.2 Locked）。分节独立 session 拼接，公式由 LaTeX 代码块转为 MathJax。</p>
 
 
 

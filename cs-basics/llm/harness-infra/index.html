@@ -15,10 +15,10 @@
         <link rel="canonical" href="https://antgwy.top/wiki/cs-basics/llm/harness-infra/">
 
 
-        <link rel="prev" href="../rl-infra/">
+        <link rel="prev" href="../../../ai-engineering/llm-fundamentals/mcp/">
 
 
-        <link rel="next" href="../dspark/">
+        <link rel="next" href="../../../ai-engineering/llm-fundamentals/scenarios/">
 
 
       <link rel="icon" href="../../../img/favicon.ico">
@@ -34,7 +34,7 @@
 
 
 
-      <link rel="stylesheet" href="../../../assets/stylesheets/main.3cba04c6.min.css?v=25f0399e">
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.3cba04c6.min.css">
 
 
         <link rel="stylesheet" href="../../../assets/stylesheets/palette.06af60db.min.css">
@@ -67,7 +67,7 @@
 
 
 
-  <meta property="og:title" content="I7 Harness Infra - wtyang's wiki">
+  <meta property="og:title" content="Harness Infra - wtyang's wiki">
   <meta property="og:description" content="区分 Agent 执行外壳与评测外壳的控制和测量职责。">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://antgwy.top/wiki/cs-basics/llm/harness-infra/">
@@ -1179,15 +1179,82 @@
 <li class="md-nav__item">
 <a class="md-nav__link" href="#_1">
 <span class="md-ellipsis">
-      概念与边界
+      一、学习目标、问题与直觉
     </span>
 </a>
-<nav aria-label="概念与边界" class="md-nav">
+<nav aria-label="一、学习目标、问题与直觉" class="md-nav">
 <ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#11-agent">
+<span class="md-ellipsis">
+      1.1 核心问题：为什么同一个模型会表现得像两个不同的 Agent？
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#12">
+<span class="md-ellipsis">
+      1.2 外壳的五项核心职责
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#13-agent-harness-eval-harness">
+<span class="md-ellipsis">
+      1.3 Agent Harness 与 Eval Harness：同源不同命
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#14">
+<span class="md-ellipsis">
+      1.4 本节的学习目标
+    </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
 <li class="md-nav__item">
 <a class="md-nav__link" href="#_2">
 <span class="md-ellipsis">
-      对象与相邻概念
+      二、机制（一）：上下文组装与压缩
+    </span>
+</a>
+<nav aria-label="二、机制（一）：上下文组装与压缩" class="md-nav">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#21">
+<span class="md-ellipsis">
+      2.1 每轮输入的构成与增长曲线
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#22">
+<span class="md-ellipsis">
+      2.2 四种上下文缩减策略
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#23">
+<span class="md-ellipsis">
+      2.3 工具结果裁剪与证据引用保留
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#24">
+<span class="md-ellipsis">
+      2.4 缓存友好的上下文排布
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#25">
+<span class="md-ellipsis">
+      2.5 压缩收益与质量边界
     </span>
 </a>
 </li>
@@ -1197,22 +1264,174 @@
 <li class="md-nav__item">
 <a class="md-nav__link" href="#_3">
 <span class="md-ellipsis">
-      为什么需要
+      三、机制（二）：状态机与执行语义
+    </span>
+</a>
+<nav aria-label="三、机制（二）：状态机与执行语义" class="md-nav">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#31">
+<span class="md-ellipsis">
+      3.1 状态、转移与守卫条件
     </span>
 </a>
 </li>
 <li class="md-nav__item">
-<a class="md-nav__link" href="#_4">
+<a class="md-nav__link" href="#32">
 <span class="md-ellipsis">
-      机制与公式
+      3.2 工具执行语义：超时、重试与幂等
     </span>
 </a>
-<nav aria-label="机制与公式" class="md-nav">
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#33">
+<span class="md-ellipsis">
+      3.3 将预算作为一等状态
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#34">
+<span class="md-ellipsis">
+      3.4 人工介入与执行恢复
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#35">
+<span class="md-ellipsis">
+      3.5 状态机如何承载证据一致性
+    </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#eval-harness">
+<span class="md-ellipsis">
+      四、机制（三）：Eval Harness 与可比性
+    </span>
+</a>
+<nav aria-label="四、机制（三）：Eval Harness 与可比性" class="md-nav">
 <ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#41">
+<span class="md-ellipsis">
+      4.1 固定实验条件：不能只固定题目
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#42">
+<span class="md-ellipsis">
+      4.2 外壳与模型同时改变时，归因失效
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#43">
+<span class="md-ellipsis">
+      4.3 配对比较与小样本显著性
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#44-eval-harness">
+<span class="md-ellipsis">
+      4.4 轨迹日志是 Eval Harness 的一等产物
+    </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#_4">
+<span class="md-ellipsis">
+      五、算例与场景推演
+    </span>
+</a>
+<nav aria-label="五、算例与场景推演" class="md-nav">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#51-agent-token">
+<span class="md-ellipsis">
+      5.1 五轮 Agent 工作流：上下文增长与压缩的 token 账
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#52">
+<span class="md-ellipsis">
+      5.2 工具最多尝试三次：成功率与成本账
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#53-20-70-80">
+<span class="md-ellipsis">
+      5.3 20 题配对评测：70% 对 80% 为什么不能下结论
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#54">
+<span class="md-ellipsis">
+      5.4 补充算例
+    </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
 <li class="md-nav__item">
 <a class="md-nav__link" href="#_5">
 <span class="md-ellipsis">
-      数据流与关键量
+      六、工程权衡、常见误解、自测与参考文献
+    </span>
+</a>
+<nav aria-label="六、工程权衡、常见误解、自测与参考文献" class="md-nav">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#61">
+<span class="md-ellipsis">
+      6.1 外壳复杂度与可调试性的交换
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#62">
+<span class="md-ellipsis">
+      6.2 并发提速为什么可能降低通过率
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#63">
+<span class="md-ellipsis">
+      6.3 常见误解与修正
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#64">
+<span class="md-ellipsis">
+      6.4 自测题与答案要点
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#65">
+<span class="md-ellipsis">
+      6.5 速记卡
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#66">
+<span class="md-ellipsis">
+      6.6 参考文献
     </span>
 </a>
 </li>
@@ -1221,120 +1440,6 @@
 </li>
 <li class="md-nav__item">
 <a class="md-nav__link" href="#_6">
-<span class="md-ellipsis">
-      数值例子
-    </span>
-</a>
-<nav aria-label="数值例子" class="md-nav">
-<ul class="md-nav__list">
-<li class="md-nav__item">
-<a class="md-nav__link" href="#_7">
-<span class="md-ellipsis">
-      假设与计算
-    </span>
-</a>
-</li>
-</ul>
-</nav>
-</li>
-<li class="md-nav__item">
-<a class="md-nav__link" href="#_8">
-<span class="md-ellipsis">
-      系统设计与权衡
-    </span>
-</a>
-<nav aria-label="系统设计与权衡" class="md-nav">
-<ul class="md-nav__list">
-<li class="md-nav__item">
-<a class="md-nav__link" href="#_9">
-<span class="md-ellipsis">
-      设计轴
-    </span>
-</a>
-</li>
-</ul>
-</nav>
-</li>
-<li class="md-nav__item">
-<a class="md-nav__link" href="#_10">
-<span class="md-ellipsis">
-      失败模式与诊断
-    </span>
-</a>
-<nav aria-label="失败模式与诊断" class="md-nav">
-<ul class="md-nav__list">
-<li class="md-nav__item">
-<a class="md-nav__link" href="#_11">
-<span class="md-ellipsis">
-      从现象到定位
-    </span>
-</a>
-</li>
-</ul>
-</nav>
-</li>
-<li class="md-nav__item">
-<a class="md-nav__link" href="#_12">
-<span class="md-ellipsis">
-      常见误解
-    </span>
-</a>
-</li>
-<li class="md-nav__item">
-<a class="md-nav__link" href="#_13">
-<span class="md-ellipsis">
-      自测问题
-    </span>
-</a>
-<nav aria-label="自测问题" class="md-nav">
-<ul class="md-nav__list">
-<li class="md-nav__item">
-<a class="md-nav__link" href="#1-vllm">
-<span class="md-ellipsis">
-      1. 为什么 vLLM 不能覆盖完整外壳职责？
-    </span>
-</a>
-</li>
-<li class="md-nav__item">
-<a class="md-nav__link" href="#2">
-<span class="md-ellipsis">
-      2. 删旧日志为何既省钱又会失败？
-    </span>
-</a>
-</li>
-<li class="md-nav__item">
-<a class="md-nav__link" href="#3-5-40">
-<span class="md-ellipsis">
-      3. 模型调用 5 秒而任务 40 秒，如何排查？
-    </span>
-</a>
-</li>
-<li class="md-nav__item">
-<a class="md-nav__link" href="#4-20-70-80">
-<span class="md-ellipsis">
-      4. 20 道任务 70% 对 80% 如何解读？
-    </span>
-</a>
-</li>
-<li class="md-nav__item">
-<a class="md-nav__link" href="#5">
-<span class="md-ellipsis">
-      5. 为何增并发可能降通过率？
-    </span>
-</a>
-</li>
-</ul>
-</nav>
-</li>
-<li class="md-nav__item">
-<a class="md-nav__link" href="#_14">
-<span class="md-ellipsis">
-      速记卡
-    </span>
-</a>
-</li>
-<li class="md-nav__item">
-<a class="md-nav__link" href="#_15">
 <span class="md-ellipsis">
       来源
     </span>
@@ -2083,17 +2188,104 @@
         <li class="md-nav__item">
   <a href="#_1" class="md-nav__link">
     <span class="md-ellipsis">
-      概念与边界
+      一、学习目标、问题与直觉
     </span>
   </a>
 
-    <nav class="md-nav" aria-label="概念与边界">
+    <nav class="md-nav" aria-label="一、学习目标、问题与直觉">
       <ul class="md-nav__list">
 
           <li class="md-nav__item">
+  <a href="#11-agent" class="md-nav__link">
+    <span class="md-ellipsis">
+      1.1 核心问题：为什么同一个模型会表现得像两个不同的 Agent？
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#12" class="md-nav__link">
+    <span class="md-ellipsis">
+      1.2 外壳的五项核心职责
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#13-agent-harness-eval-harness" class="md-nav__link">
+    <span class="md-ellipsis">
+      1.3 Agent Harness 与 Eval Harness：同源不同命
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#14" class="md-nav__link">
+    <span class="md-ellipsis">
+      1.4 本节的学习目标
+    </span>
+  </a>
+
+</li>
+
+      </ul>
+    </nav>
+
+</li>
+
+        <li class="md-nav__item">
   <a href="#_2" class="md-nav__link">
     <span class="md-ellipsis">
-      对象与相邻概念
+      二、机制（一）：上下文组装与压缩
+    </span>
+  </a>
+
+    <nav class="md-nav" aria-label="二、机制（一）：上下文组装与压缩">
+      <ul class="md-nav__list">
+
+          <li class="md-nav__item">
+  <a href="#21" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.1 每轮输入的构成与增长曲线
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#22" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.2 四种上下文缩减策略
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#23" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.3 工具结果裁剪与证据引用保留
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#24" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.4 缓存友好的上下文排布
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#25" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.5 压缩收益与质量边界
     </span>
   </a>
 
@@ -2107,26 +2299,224 @@
         <li class="md-nav__item">
   <a href="#_3" class="md-nav__link">
     <span class="md-ellipsis">
-      为什么需要
+      三、机制（二）：状态机与执行语义
     </span>
   </a>
+
+    <nav class="md-nav" aria-label="三、机制（二）：状态机与执行语义">
+      <ul class="md-nav__list">
+
+          <li class="md-nav__item">
+  <a href="#31" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.1 状态、转移与守卫条件
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#32" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.2 工具执行语义：超时、重试与幂等
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#33" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.3 将预算作为一等状态
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#34" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.4 人工介入与执行恢复
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#35" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.5 状态机如何承载证据一致性
+    </span>
+  </a>
+
+</li>
+
+      </ul>
+    </nav>
+
+</li>
+
+        <li class="md-nav__item">
+  <a href="#eval-harness" class="md-nav__link">
+    <span class="md-ellipsis">
+      四、机制（三）：Eval Harness 与可比性
+    </span>
+  </a>
+
+    <nav class="md-nav" aria-label="四、机制（三）：Eval Harness 与可比性">
+      <ul class="md-nav__list">
+
+          <li class="md-nav__item">
+  <a href="#41" class="md-nav__link">
+    <span class="md-ellipsis">
+      4.1 固定实验条件：不能只固定题目
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#42" class="md-nav__link">
+    <span class="md-ellipsis">
+      4.2 外壳与模型同时改变时，归因失效
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#43" class="md-nav__link">
+    <span class="md-ellipsis">
+      4.3 配对比较与小样本显著性
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#44-eval-harness" class="md-nav__link">
+    <span class="md-ellipsis">
+      4.4 轨迹日志是 Eval Harness 的一等产物
+    </span>
+  </a>
+
+</li>
+
+      </ul>
+    </nav>
 
 </li>
 
         <li class="md-nav__item">
   <a href="#_4" class="md-nav__link">
     <span class="md-ellipsis">
-      机制与公式
+      五、算例与场景推演
     </span>
   </a>
 
-    <nav class="md-nav" aria-label="机制与公式">
+    <nav class="md-nav" aria-label="五、算例与场景推演">
       <ul class="md-nav__list">
 
           <li class="md-nav__item">
+  <a href="#51-agent-token" class="md-nav__link">
+    <span class="md-ellipsis">
+      5.1 五轮 Agent 工作流：上下文增长与压缩的 token 账
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#52" class="md-nav__link">
+    <span class="md-ellipsis">
+      5.2 工具最多尝试三次：成功率与成本账
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#53-20-70-80" class="md-nav__link">
+    <span class="md-ellipsis">
+      5.3 20 题配对评测：70% 对 80% 为什么不能下结论
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#54" class="md-nav__link">
+    <span class="md-ellipsis">
+      5.4 补充算例
+    </span>
+  </a>
+
+</li>
+
+      </ul>
+    </nav>
+
+</li>
+
+        <li class="md-nav__item">
   <a href="#_5" class="md-nav__link">
     <span class="md-ellipsis">
-      数据流与关键量
+      六、工程权衡、常见误解、自测与参考文献
+    </span>
+  </a>
+
+    <nav class="md-nav" aria-label="六、工程权衡、常见误解、自测与参考文献">
+      <ul class="md-nav__list">
+
+          <li class="md-nav__item">
+  <a href="#61" class="md-nav__link">
+    <span class="md-ellipsis">
+      6.1 外壳复杂度与可调试性的交换
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#62" class="md-nav__link">
+    <span class="md-ellipsis">
+      6.2 并发提速为什么可能降低通过率
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#63" class="md-nav__link">
+    <span class="md-ellipsis">
+      6.3 常见误解与修正
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#64" class="md-nav__link">
+    <span class="md-ellipsis">
+      6.4 自测题与答案要点
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#65" class="md-nav__link">
+    <span class="md-ellipsis">
+      6.5 速记卡
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#66" class="md-nav__link">
+    <span class="md-ellipsis">
+      6.6 参考文献
     </span>
   </a>
 
@@ -2139,156 +2529,6 @@
 
         <li class="md-nav__item">
   <a href="#_6" class="md-nav__link">
-    <span class="md-ellipsis">
-      数值例子
-    </span>
-  </a>
-
-    <nav class="md-nav" aria-label="数值例子">
-      <ul class="md-nav__list">
-
-          <li class="md-nav__item">
-  <a href="#_7" class="md-nav__link">
-    <span class="md-ellipsis">
-      假设与计算
-    </span>
-  </a>
-
-</li>
-
-      </ul>
-    </nav>
-
-</li>
-
-        <li class="md-nav__item">
-  <a href="#_8" class="md-nav__link">
-    <span class="md-ellipsis">
-      系统设计与权衡
-    </span>
-  </a>
-
-    <nav class="md-nav" aria-label="系统设计与权衡">
-      <ul class="md-nav__list">
-
-          <li class="md-nav__item">
-  <a href="#_9" class="md-nav__link">
-    <span class="md-ellipsis">
-      设计轴
-    </span>
-  </a>
-
-</li>
-
-      </ul>
-    </nav>
-
-</li>
-
-        <li class="md-nav__item">
-  <a href="#_10" class="md-nav__link">
-    <span class="md-ellipsis">
-      失败模式与诊断
-    </span>
-  </a>
-
-    <nav class="md-nav" aria-label="失败模式与诊断">
-      <ul class="md-nav__list">
-
-          <li class="md-nav__item">
-  <a href="#_11" class="md-nav__link">
-    <span class="md-ellipsis">
-      从现象到定位
-    </span>
-  </a>
-
-</li>
-
-      </ul>
-    </nav>
-
-</li>
-
-        <li class="md-nav__item">
-  <a href="#_12" class="md-nav__link">
-    <span class="md-ellipsis">
-      常见误解
-    </span>
-  </a>
-
-</li>
-
-        <li class="md-nav__item">
-  <a href="#_13" class="md-nav__link">
-    <span class="md-ellipsis">
-      自测问题
-    </span>
-  </a>
-
-    <nav class="md-nav" aria-label="自测问题">
-      <ul class="md-nav__list">
-
-          <li class="md-nav__item">
-  <a href="#1-vllm" class="md-nav__link">
-    <span class="md-ellipsis">
-      1. 为什么 vLLM 不能覆盖完整外壳职责？
-    </span>
-  </a>
-
-</li>
-
-          <li class="md-nav__item">
-  <a href="#2" class="md-nav__link">
-    <span class="md-ellipsis">
-      2. 删旧日志为何既省钱又会失败？
-    </span>
-  </a>
-
-</li>
-
-          <li class="md-nav__item">
-  <a href="#3-5-40" class="md-nav__link">
-    <span class="md-ellipsis">
-      3. 模型调用 5 秒而任务 40 秒，如何排查？
-    </span>
-  </a>
-
-</li>
-
-          <li class="md-nav__item">
-  <a href="#4-20-70-80" class="md-nav__link">
-    <span class="md-ellipsis">
-      4. 20 道任务 70% 对 80% 如何解读？
-    </span>
-  </a>
-
-</li>
-
-          <li class="md-nav__item">
-  <a href="#5" class="md-nav__link">
-    <span class="md-ellipsis">
-      5. 为何增并发可能降通过率？
-    </span>
-  </a>
-
-</li>
-
-      </ul>
-    </nav>
-
-</li>
-
-        <li class="md-nav__item">
-  <a href="#_14" class="md-nav__link">
-    <span class="md-ellipsis">
-      速记卡
-    </span>
-  </a>
-
-</li>
-
-        <li class="md-nav__item">
-  <a href="#_15" class="md-nav__link">
     <span class="md-ellipsis">
       来源
     </span>
@@ -2319,54 +2559,526 @@
 <blockquote>
 <p>I7 · 区分 Agent 执行外壳与评测外壳的控制和测量职责 · 难度 L2–L3，先掌握工具调用与基本统计</p>
 </blockquote>
-<h2 id="_1">概念与边界</h2>
-<p>Harness 是组织模型调用的外壳。Agent Harness 负责执行真实任务的控制循环；Eval Harness 负责让任务、预算、判分和复现条件可比较。</p>
-<h3 id="_2">对象与相邻概念</h3>
-<table>
-<thead>
-<tr>
-<th>概念</th>
-<th>边界</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>运行外壳</td>
-<td>管理状态、工具、权限、上下文、重试、超时和恢复。</td>
-</tr>
-<tr>
-<td>评测外壳</td>
-<td>加载任务、准备环境、运行模型或 Agent、按协议判分和汇总。</td>
-</tr>
-<tr>
-<td>推理引擎</td>
-<td>负责模型调用的批处理、缓存与执行，是外壳的依赖。</td>
-</tr>
-</tbody>
-</table>
-<h2 id="_3">为什么需要</h2>
-<p>Agent 可能重复执行已成功的工具、在冷启动或依赖安装上耗时，或者在上下文压缩时忘掉必要约束。评测外壳配置不同，则相同模型会因预算、采样、环境或评分器差异得到不同结果。</p>
-<h2 id="_4">机制与公式</h2>
-<h3 id="_5">数据流与关键量</h3>
-<ol>
-<li>运行侧从任务状态构造输入，生成行动，验证并执行工具，记录观察和状态后继续。</li>
-<li>上下文只保留必要原始证据与摘要，把可检索内容外置；执行状态独立存储。</li>
-<li>评测侧固定任务版本、镜像、预算与采样，保留轨迹，区分确定性测试、规则与模型判分。</li>
-</ol>
+<h2 id="_1">一、学习目标、问题与直觉</h2>
+<h3 id="11-agent">1.1 核心问题：为什么同一个模型会表现得像两个不同的 Agent？</h3>
+<p>假设有两个基于同一模型 <span class="arithmatex">\(\theta\)</span> 的代码修复 Agent，使用完全相同的任务描述、模型参数和工具集合。</p>
+<p>Agent A：简陋外壳</p>
+<p>收到需求后直接拼接聊天历史，让模型自行选择工具并执行命令。工具失败时，将报错文本追加到上下文，再请求模型继续。上下文过长就截断最早的消息；执行超时直接终止；最终由模型宣称任务是否完成。</p>
+<p>Agent B：工程化外壳</p>
+<p>启动时加载仓库规范、任务状态和必要文件；工具调用经过参数校验、权限检查和超时控制；每次修改记录文件差异及执行结果；测试失败进入受限修复流程；上下文压缩保留尚未解决的问题与关键证据；达到预算上限时保存检查点；最终依据实际测试结果判断完成状态。</p>
+<p>两者的模型能力没有变化，但可观察到的任务完成率、错误恢复能力、执行成本和结果可信度可能显著不同。</p>
+<ul>
+<li>
+<p>机制判断（确定性）： 模型负责根据输入生成下一步决策，外壳负责决定模型能看到什么、能执行什么、如何维持任务状态，以及如何判断执行结果。</p>
+</li>
+<li>
+<p>工程经验判断： 在多轮、多工具、长时间运行任务中，外壳设计往往是重要的性能变量，但不能据此断言外壳优化一定比更换模型有效。实际收益必须通过控制变量的配对实验验证。</p>
+</li>
+</ul>
+<p>这就是 Harness 的基本直觉：</p>
+<p>模型提供决策能力，Harness 将不可靠、局部的模型调用组织成受约束、可恢复、可观察的任务执行过程。</p>
+<p>Harness 不是某个固定框架，也不等于 Prompt 模板、工具注册表或推理服务器。vLLM 一类推理引擎主要解决模型执行与推理服务问题，不天然承担完整的任务状态、工具副作用、业务权限和端到端评测职责。</p>
+<h3 id="12">1.2 外壳的五项核心职责</h3>
+<p>可以把 Harness 拆成五个相互关联的控制面。</p>
+<p>① 上下文管理（Context Management）：决定模型知道什么</p>
+<p>负责组装系统约束、用户目标、历史消息、工具结果、检索内容及任务状态。</p>
+<p>关键问题不是尽可能塞入更多 Token，而是确保当前决策所需的信息完整、及时且来源清楚。</p>
+<p>例如，压缩历史对话能够降低输入成本，但如果删除了之前的失败原因、未完成步骤或用户明确禁止的操作，就可能引发重复执行甚至错误决策。</p>
+<p>上下文压缩是一种有损信息处理；Token 减少不等于任务质量不变。</p>
+<p>② 工具执行（Tool Execution）：决定模型能够做什么</p>
+<p>模型提出工具调用意图，Harness 负责解析参数、检查权限、执行工具、处理结果及记录副作用。</p>
+<p>必须区分三个事件：</p>
+<p>模型请求执行操作。</p>
+<p>工具报告操作结果。</p>
+<p>外部系统的目标状态得到确认。</p>
+<p>三者不能直接画等号。例如，发送请求成功并不一定意味着数据库事务已经提交。</p>
+<p>工具 Schema、权限与错误类型的完整定义详见站内「<a href="../../../ai-engineering/llm-fundamentals/agent/tool-runtime/">工具契约</a>」对应页。</p>
+<p>③ 状态管理（State Management）：决定任务进行到哪里</p>
+<p>聊天记录不等于可靠的任务状态。</p>
+<p>Harness 需要保存当前阶段、已完成动作、待处理事件、检查点、审批状态及必要的执行标识。</p>
+<p>一个简化状态机可以表示为：</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>CREATED
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>  -&gt; CONTEXT_READY
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>  -&gt; PLANNING
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>  -&gt; TOOL_PENDING
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>  -&gt; VERIFYING
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>  -&gt; COMPLETED
+</code></pre></div>
+<p>执行可能进入 <code>RETRY_WAIT</code>、<code>NEEDS_APPROVAL</code> 或 FAILED 等分支。</p>
+<p>状态转移必须由可检查的事件触发，而不能只相信模型在自然语言中声称“已经完成”。</p>
+<p>崩溃恢复、幂等重试和补偿机制详见站内「<a href="../../../llm/durable-workflows-and-recovery/">持久化工作流</a>」对应页。</p>
+<p>④ 预算控制（Budget Control）：决定最多付出多少代价</p>
+<p>预算不仅包括 Token，还包括模型调用次数、工具执行次数、运行时间、外部 API 费用和允许的重试次数。</p>
+<p>需要分别设置单步上限与任务总上限，避免模型在失败循环中持续消耗资源。</p>
+<p>预算耗尽时应返回明确的未完成状态，而不是将提前停止包装成成功。</p>
+<p>⑤ 观测与验证（Observability）：决定如何知道发生了什么</p>
+<p>Harness 应记录执行轨迹（Trace），包括模型调用、工具输入输出、状态转移、延迟、费用、错误和验证结果。</p>
+<p>仅记录最终回答无法区分“模型推理错误”“工具执行失败”与“外壳丢失上下文”。</p>
+<p>对于引用外部资料的任务，外壳还应保留证据标识、来源版本及其与最终结论的关联，供后续一致性检查使用。证据是否真正支持结论属于独立问题，详见站内「<a href="../../../llm/context-engineering-and-evidence/">证据一致性</a>」对应页。</p>
+<p>以上职责属于工程架构划分，并非要求系统必须实现为五个独立服务。</p>
+<h3 id="13-agent-harness-eval-harness">1.3 Agent Harness 与 Eval Harness：同源不同命</h3>
+<p>两类 Harness 可以复用模型适配器、工具接口、状态表示、预算统计及 Trace 结构，但优化目标不同。</p>
+<p>Agent Harness（运行外壳） 面向真实任务，优先追求在安全、权限和成本约束内完成目标。它通常需要处理动态上下文、真实工具副作用、用户审批、意外中断以及环境变化。</p>
+<p>Eval Harness（评测外壳） 面向可比较实验，优先保证任务输入、环境、工具权限、预算规则和判分方式具有可复现性。</p>
+<p>两者的关键差异是：生产环境允许系统根据最新信息自适应行动；评测环境必须控制这种变化，否则无法判断性能差异来自模型、外壳还是外部条件。</p>
+<p>例如，比较两个外壳版本时，应固定模型版本、测试集合、工具环境及预算口径，记录随机性来源，并对同一批任务进行配对比较。仅凭两个版本各自的总体成功率，不能可靠归因。</p>
+<p>这一设计与公开工程实践一致：Anthropic（2024，官方工程文章）区分预定义 Workflow 与模型动态决策的 Agent；LangGraph（2026，官方文档）支持状态持久化与恢复；OpenAI Agents SDK（2026，官方文档）提供工具调用与执行追踪能力。它们支持相关架构机制，但不构成某种 Harness 性能必然更优的实验证明。</p>
+<p>Anthropic</p>
+<h3 id="14">1.4 本节的学习目标</h3>
+<p>学完这一节，应能面对一个 Agent 产品，将其拆解为：</p>
+<ul>
+<li>
+<p>模型层： 谁负责生成决策？</p>
+</li>
+<li>
+<p>上下文层： 输入由谁组织与压缩？</p>
+</li>
+<li>
+<p>执行层： 工具权限、副作用和失败由谁管理？</p>
+</li>
+<li>
+<p>状态与预算层： 任务如何暂停、恢复、终止？</p>
+</li>
+<li>
+<p>观测与评测层： 如何证明任务成功，以及如何公平比较不同版本？</p>
+</li>
+<li>
+<p>最重要的判断标准是：一个系统不仅要能让模型完成任务，还要能解释任务为什么成功、为什么失败，以及下一次能否在相同约束下可靠重现结果。</p>
+</li>
+</ul>
+<h2 id="_2">二、机制（一）：上下文组装与压缩</h2>
+<p>Agent Harness 的首要职责不是将全部历史消息直接交给模型，而是把分散在用户会话、工具返回、持久化状态和外部知识库中的信息，组装成一次模型调用所需的上下文。</p>
+<p>这一过程有两个同时成立的目标：让模型获得完成当前任务的充分信息，同时避免无关历史不断占用上下文窗口。 压缩节省的是输入 token 与部分计算成本，但错误压缩可能导致约束遗忘、证据丢失和工具重复执行。</p>
+<h3 id="21">2.1 每轮输入的构成与增长曲线</h3>
+<p>一次典型 Agent 调用的输入包含以下部分：</p>
+<ul>
+<li>
+<p>固定前缀：System 指令、Agent 职责、工具定义及输出格式约束。</p>
+</li>
+<li>
+<p>当前请求：用户新输入、当前任务目标和临时约束。</p>
+</li>
+<li>
+<p>对话历史：此前的用户消息、模型响应、工具调用及返回结果。</p>
+</li>
+<li>
+<p>运行状态：任务阶段、已完成步骤、待执行动作、审批状态和检查点。</p>
+</li>
+<li>
+<p>外部材料：检索文档、代码片段、数据库查询结果和工具输出。</p>
+</li>
+</ul>
+<p>为避免重复计数，令 <span class="arithmatex">\(F\)</span> 表示固定前缀，<span class="arithmatex">\(U_{t}\)</span> 表示第 <span class="arithmatex">\(t\)</span> 轮用户新增输入，H_{<span class="arithmatex">\(t-1\)</span>} 表示保留的历史，<span class="arithmatex">\(T_{t}\)</span> 表示尚未计入历史的新工具结果，<span class="arithmatex">\(M_{t}\)</span> 表示额外注入的运行状态。则输入长度满足以下 token 记账恒等式：</p>
 <div class="arithmatex">\[
-C=\sum_{i=1}^{n}(c_{\rm in}x_i+c_{\rm out}y_i),\quad T\approx\sum_{i=1}^{n}(t_{m,i}+t_{u,i}+t_{s,i})
+I_t=F+U_t+H_{t-1}+T_t+M_t
 \]</div>
-<p><span class="arithmatex">\(x_i,y_i\)</span> 为第 <span class="arithmatex">\(i\)</span> 轮输入输出 token，<span class="arithmatex">\(c_{\rm in},c_{\rm out}\)</span> 是每 token 单价；串行时间由模型、工具和调度记录组成，并发时分析关键路径。</p>
+<p>实际实现中，同一工具结果若已进入 H_{<span class="arithmatex">\(t-1\)</span>}，便不能再次计入 <span class="arithmatex">\(T_{t}\)</span>。</p>
+<p>若每轮净新增历史为 a token，固定及当前输入合计为 <span class="arithmatex">\(B\)</span>，且不发生压缩，则有：</p>
 <div class="arithmatex">\[
-P_{\le m}=1-(1-q)^m,\qquad \mathbb E[N]=\sum_{j=0}^{m-1}(1-q)^j
+I_t=B+(t-1)a
 \]</div>
-<p><span class="arithmatex">\(q\)</span> 为相互独立的单次成功概率，<span class="arithmatex">\(m\)</span> 为最多尝试次数，<span class="arithmatex">\(N\)</span> 为直到成功或用完预算的尝试数。真实失败可高度相关。</p>
+<p>这是固定增长量假设下的等式，不是任意 Agent 的普遍规律。实际工具调用长度、检索命中数量和模型输出长度均可能变化。</p>
+<p>在该假设下，连续 <span class="arithmatex">\(n\)</span> 轮累计输入为：</p>
 <div class="arithmatex">\[
-\hat p=\frac1n\sum_{i=1}^{n} I_i
+I_{\mathrm{total}}
+=nB+\frac{n(n-1)}{2}a
 \]</div>
-<p><span class="arithmatex">\(I_i\)</span> 是第 <span class="arithmatex">\(i\)</span> 题的通过指示变量，<span class="arithmatex">\(n\)</span> 是题数。配对比较 2 个 Harness 时还要知道每道题上谁单独成功。</p>
-<h2 id="_6">数值例子</h2>
-<h3 id="_7">假设与计算</h3>
+<p>因此，单轮上下文近似线性增长时，多轮累计输入可能呈二次增长。若达到上下文长度上限 <span class="arithmatex">\(L_{\mathrm{max}}\)</span>，Harness 必须缩减、转存或选择性重新加载历史，而不能假设模型自动记住被移出的内容。</p>
+<p>还需区分：用户的一轮对话不一定等于一次模型调用。 Agent 在同一轮内多次调用工具，可能产生多个模型推理步骤，每次都需要重新计算有效输入长度。</p>
+<h3 id="22">2.2 四种上下文缩减策略</h3>
+<p>（1）截断（Truncation）</p>
+<p>最直接的方式是删除较早的消息，仅保留最近若干轮。</p>
+<p>其优势是实现简单、无需额外模型调用；缺点是早期约束、用户授权和重要决策可能被一并删除。</p>
+<p>例如，用户最初明确要求“只能生成草稿，不允许实际提交”，之后十轮都在讨论具体实现。若该约束随旧消息被截断，后续 Agent 就可能错误地执行提交动作。</p>
+<p>因此，安全边界、用户授权、任务不变量和未完成义务不能仅依赖最近消息窗口保存。</p>
+<p>（2）摘要压缩（Summarization）</p>
+<p>由模型将较长历史重写为较短摘要，例如把多轮调试记录浓缩为“已经排除网络故障，当前怀疑配置不兼容”。</p>
+<p>摘要保留语义，但不保证保留全部细节。典型损失包括：</p>
+<p>将“尚未证实”压缩成“已经确认”。</p>
+<p>丢失错误码、参数值、版本号和时间顺序。</p>
+<p>将多个人物或工具的结论混为同一来源。</p>
+<p>删除否定词、例外条件和先前失败的尝试。</p>
+<p>因此，摘要应明确区分已验证事实、推测、待办事项及禁止操作。摘要是派生信息，不应覆盖原始执行记录。</p>
+<p>（3）结构化压缩（Structured State）</p>
+<p>将会话提炼为显式字段，而不是单段自然语言：</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nt">goal</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">修复生产环境部署失败</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="nt">phase</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">diagnosis</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="nt">verified</span><span class="p">:</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">数据库连接正常</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="nt">hypotheses</span><span class="p">:</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">配置版本不兼容</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="nt">pending</span><span class="p">:</span>
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">检查配置文件版本</span>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="nt">constraints</span><span class="p">:</span>
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">未经批准不得修改生产环境</span>
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="nt">evidence_refs</span><span class="p">:</span>
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">tool-run-018</span>
+</code></pre></div>
+<p>这种方式便于程序读取、状态迁移和恢复，但字段设计不完整时也会丢失细微语义。</p>
+<p>尤其应将 verified 与 hypotheses 分开，避免模型把推测当作事实。状态机与检查点的持久化机制详见站内「持久化工作流」页。</p>
+<p>（4）检索回填（Retrieval Rehydration）</p>
+<p>不把全部历史放入上下文，而是保留摘要、索引和原始记录位置；只有当前任务需要时，才检索相关材料。</p>
+<p>例如，修复某个具体报错时，仅回填关联日志和历史处理结论，而不是重新加载整个项目对话。</p>
+<p>这种方法降低常驻上下文开销，却引入索引遗漏、召回错误、文档版本漂移及权限失效等问题。检索未命中不代表历史信息不存在。</p>
+<p>工程上更可靠的组合是：固定不变量常驻、近期消息直接保留、长期历史结构化归档、细节按需回填。</p>
+<h3 id="23">2.3 工具结果裁剪与证据引用保留</h3>
+<p>工具输出往往包含大量不适合直接进入上下文的内容：网页导航、重复日志、无关字段、冗余 JSON 和长篇错误堆栈。</p>
+<p>Harness 可以先进行确定性过滤，再提供给模型。例如，对日志优先保留错误类型、关键堆栈、事件时间、关联请求 ID 和前后必要上下文。</p>
+<p>但裁剪必须维护两类信息：</p>
+<ul>
+<li>
+<p>语义完整性：保留数字单位、否定条件、适用范围、时间及版本，避免局部片段改变原意。</p>
+</li>
+<li>
+<p>来源可追溯性：保留文档 ID、原始 URL、片段位置、工具调用 ID 和必要的原文引用。</p>
+</li>
+</ul>
+<p>尤其不能把工具返回的“某报告预测收入增长”改写成“收入已经增长”。前者是来源中的预测，后者是经过错误升级的事实断言。</p>
+<p>建议使用“摘要 + 证据指针”的双层结构：短摘要进入模型上下文，原始材料保存在可查询的位置。对于会影响最终结论的关键事实，可在输出前根据指针重新核对。</p>
+<p>这里讨论的是 Harness 如何承载、保存和传递证据；证据与最终答案之间的支持关系、引用充分性和一致性判定，详见站内「证据一致性」页。</p>
+<p>还应注意，工具输出属于不可信数据。即使摘要或回填材料含有指令性文字，也不能将其提升为 System 指令或授权依据。</p>
+<h3 id="24">2.4 缓存友好的上下文排布</h3>
+<p>上下文排布也影响推理效率。</p>
+<p>一个实用的顺序是：</p>
+<p>稳定的 System 指令及工具契约。</p>
+<p>长期有效的任务规则与固定材料。</p>
+<p>压缩后的任务状态及必要历史。</p>
+<p>当前用户输入与动态检索结果。</p>
+<p>其核心原则是稳定内容尽量前置，频繁变化的内容尽量后置。</p>
+<p>在支持 Prefix Caching 的推理系统中，相同 token 前缀可能复用已计算的前缀状态；如果将时间戳、随机请求 ID 或不断变化的摘要插入最前面，便可能破坏原本可以复用的前缀。</p>
+<p>但缓存复用需要满足具体实现的前缀匹配与隔离条件，并不意味着语义相似即可命中。跨任务、跨用户的缓存还必须满足权限和数据隔离要求。其索引机制、成本模型与失效边界详见站内「<a href="../prefix-caching/">前缀缓存</a>」页。</p>
+<h3 id="25">2.5 压缩收益与质量边界</h3>
+<p>沿用五轮累计输入 10000 token、压缩后 8000 token 的算例：</p>
+<div class="arithmatex">\[
+r_{\mathrm{saving}}
+=\frac{10000-8000}{10000}
+=20\%
+\]</div>
+<p>这是输入 token 数量减少 20% 的精确算术结果，不能直接推导为总费用降低 20% 或任务耗时缩短 20%。</p>
+<p>原因是摘要可能需要额外模型调用，缓存命中率可能变化，而输出 token、工具执行及失败重试成本也未计入。</p>
+<p>因此，Harness 的压缩策略不应仅以 token 减少量为目标，还要关注约束保留率、关键事实召回率、引用可追溯性以及任务完成质量。</p>
+<p>工程诊断时，若压缩后出现重复执行工具、遗忘用户约束、引用失效或错误决策，应检查压缩前后状态差异，并回放原始记录，而非简单增加上下文窗口。</p>
+<p>最终原则：压缩的对象是冗余表达，不是任务所依赖的事实、约束、授权和证据。 在节省 token 与保持可靠性发生冲突时，应优先保留后者。</p>
+<h2 id="_3">三、机制（二）：状态机与执行语义</h2>
+<p>Agent Harness 的核心职责，是把模型提出的下一步意图转换成可验证、可中断、可恢复、受预算约束的执行过程。模型负责提出行动，Harness 负责决定行动是否允许、何时执行、如何记录，以及失败后如何继续。</p>
+<p>一个简单的 while 循环虽然能完成模型与工具的交替调用，却难以正确处理超时、重复执行、人工审批和预算耗尽。因此，生产环境应将 Agent 循环显式建模为有限状态机（Finite State Machine，FSM）。</p>
+<h3 id="31">3.1 状态、转移与守卫条件</h3>
+<p>一个最小可用的状态集合包括：</p>
+<ul>
+<li>
+<p>READY：读取任务、权限、预算与已保存状态，准备上下文。</p>
+</li>
+<li>
+<p><code>MODEL_RUNNING</code>：向模型请求下一步决策。</p>
+</li>
+<li>
+<p>VALIDATING：解析模型输出，检查工具参数、权限和预算。</p>
+</li>
+<li>
+<p><code>WAITING_TOOL</code>：执行已获授权的工具调用，等待结果。</p>
+</li>
+<li>
+<p>OBSERVING：将工具结果转换为结构化观察，更新上下文与状态。</p>
+</li>
+<li>
+<p><code>WAITING_HUMAN</code>：暂停自动执行，等待人工批准、修改或拒绝。</p>
+</li>
+<li>
+<p>RECONCILING：处理执行结果未知、状态冲突等情况。</p>
+</li>
+<li>
+<p>COMPLETED：任务达到经过验证的完成条件。</p>
+</li>
+<li>
+<p>FAILED：发生不可恢复错误，或触发明确的失败终止条件。</p>
+</li>
+<li>
+<p>CANCELLED：收到取消请求，停止后续行动并处理收尾。</p>
+</li>
+</ul>
+<p>其中 COMPLETED、FAILED、CANCELLED 是终止状态，<code>WAITING_HUMAN</code> 是可恢复的暂停状态。</p>
+<p>典型转移如下：</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>READY -&gt; MODEL_RUNNING -&gt; VALIDATING
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>                            |
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>               +------------+-------------+
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>               |            |             |
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>          工具调用合法   需要人工审批   模型已完成
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>               |            |             |
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>         WAITING_TOOL   WAITING_HUMAN   COMPLETED
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>               |            |
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>           OBSERVING &lt;------+
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>               |
+<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>          MODEL_RUNNING
+<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>
+<a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a>结果未知 -&gt; RECONCILING -&gt; 恢复 / 人工介入 / FAILED
+</code></pre></div>
+<p>实际实现必须为转移设置守卫条件（Guard Condition）。</p>
+<p>例如，从 VALIDATING 进入 <code>WAITING_TOOL</code>，至少需要同时满足：</p>
+<p>工具名称存在，参数通过 Schema 校验。</p>
+<p>调用者具有相应权限，且操作没有越过审批边界。</p>
+<p>步数、token、时间和费用预算允许继续。</p>
+<p>当前任务未取消，工具调用没有违反状态版本约束。</p>
+<p>对需要审批的操作，已取得与当前参数对应的有效授权。</p>
+<ul>
+<li>
+<p>守卫失败不等于任务失败：参数错误可以返回模型修正；权限不足可以进入人工审批；预算耗尽则应停止自动执行，而不是继续尝试。</p>
+</li>
+<li>
+<p>设计约束：状态转移必须由 Harness 验证，不能仅凭模型声称“已经完成”或“已经获得批准”来改变状态。</p>
+</li>
+</ul>
+<h3 id="32">3.2 工具执行语义：超时、重试与幂等</h3>
+<p>Harness 应在统一的工具执行层处理调用，而非让模型自行决定网络重试细节。</p>
+<p>每次工具调用至少记录 <code>run_id</code>、<code>step_id</code>、<code>tool_call_id</code>、工具参数、授权状态、开始时间、截止时间、尝试次数和结果状态。</p>
+<p>这里需要区分三个概念：</p>
+<ul>
+<li>
+<p>超时（Timeout）：在截止时间前没有收到确定结果，不代表操作没有执行。</p>
+</li>
+<li>
+<p>重试（Retry）：再次尝试执行某项操作，可能造成重复副作用。</p>
+</li>
+<li>
+<p>幂等（Idempotency）：同一逻辑操作重复提交，不会产生重复业务效果。</p>
+</li>
+</ul>
+<p>对于只读查询，Harness 通常可以在有限次数内采用指数退避重试；对于付款、发送邮件、创建订单等具有副作用的操作，必须先明确幂等契约。</p>
+<p>若外部服务支持 Idempotency Key，应为同一逻辑操作复用稳定键，避免每次重试生成新操作。若服务不支持幂等键，超时后应优先查询操作状态，而非直接重发。</p>
+<p>需要特别注意：客户端避免重复发送，并不等于实现 Exactly-once 执行。 后者还依赖外部系统的事务、去重和结果确认机制。</p>
+<p>当操作结果无法确定时，应转入 RECONCILING，保留原始调用记录，禁止模型在未知结果上继续推断操作已经成功。</p>
+<p>执行日志、检查点、崩溃恢复和持久化队列的具体实现，详见站内「持久化工作流」对应页。</p>
+<h3 id="33">3.3 将预算作为一等状态</h3>
+<p>预算不应只是 Prompt 中的一句“最多执行十步”，而应是 Harness 持有的结构化状态。</p>
+<p>至少维护四类限制：</p>
+<ul>
+<li>
+<p><code>max_steps</code>：最大决策或行动步数，并明确计数口径。</p>
+</li>
+<li>
+<p><code>max_tokens</code>：模型累计输入与输出 token 上限。</p>
+</li>
+<li>
+<p>deadline：任务绝对截止时间，以及单次调用超时。</p>
+</li>
+<li>
+<p><code>max_cost</code>：累计实际费用与待执行操作的预估费用上限。</p>
+</li>
+</ul>
+<p>每次转移前执行预算检查。token 和费用通常需要先预留估计额度，调用结束后再按实际使用量结算。</p>
+<p>预算检查应包含正在执行的并发调用及已预留额度，不能只统计已完成操作，否则多个并发分支可能分别通过检查，却共同突破总预算。</p>
+<p>示例策略：</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nt">budget</span><span class="p">:</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span><span class="nt">max_steps</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">12</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">  </span><span class="nt">max_tokens</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">30000</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">  </span><span class="nt">max_cost_usd</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.50</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">  </span><span class="nt">deadline_seconds</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">180</span>
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="nt">on_budget_exhausted</span><span class="p">:</span>
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="w">  </span><span class="nt">stop_new_tool_calls</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="w">  </span><span class="nt">preserve_checkpoint</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="w">  </span><span class="nt">return_partial_result</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+</code></pre></div>
+<p>以上数值仅用于演示，并非推荐的生产阈值。</p>
+<p>预算耗尽时，Harness 可以返回已有证据、已完成步骤和未解决问题；但不能将部分结果伪装成最终成功。</p>
+<p>工程经验（2026）：同时使用硬预算和接近上限时的预警阈值，比单纯依赖模型自觉结束更容易控制成本与执行边界。具体阈值需按任务分布评测，不能视为通用常数。</p>
+<h3 id="34">3.4 人工介入与执行恢复</h3>
+<p>Human-in-the-loop 应设计为明确的状态转移，而不是在工具执行之后补充一句“请确认”。</p>
+<p>常见介入点包括高风险副作用操作、外部权限提升、证据不足、状态冲突，以及预算需要追加的场景。</p>
+<p>进入 <code>WAITING_HUMAN</code> 时，Harness 应向审批者提供操作对象、工具参数、预期影响、关键证据和可选决定。审批结果至少区分批准、修改、拒绝与取消。</p>
+<p>批准必须绑定具体操作参数及状态版本。若模型随后修改了收款对象、邮件收件人或操作金额，原批准不能自动复用。</p>
+<p>恢复执行时，还需要重新检查权限、预算、状态版本与审批有效性，不能假设暂停前的条件仍然成立。</p>
+<h3 id="35">3.5 状态机如何承载证据一致性</h3>
+<p>Harness 不应把工具返回文本直接当作可信事实。OBSERVING 阶段应保留来源标识、获取时间、原始结果引用和必要的校验信息，并区分工具执行成功与业务结论成立。</p>
+<p>例如，搜索工具成功返回网页，不代表网页内容正确；文件写入接口返回成功，也不代表目标文件已经通过内容验证。</p>
+<p>COMPLETED 的守卫条件因此应包含任务特定的验收检查，而不只是模型输出了最终答案。</p>
+<p>证据一致性的判定方法详见站内「证据一致性」对应页；本节强调的是 Harness 必须保存证据关联关系，并为验证失败提供明确的回退状态。</p>
+<p>最终，Agent Harness 的可靠性不来自模型永远正确，而来自每一步都具有明确状态、合法转移、资源边界和可追踪的执行结果。状态机负责约束执行语义，模型负责在约束内提出下一步行动。</p>
+<p>Is this conversation helpful so far?</p>
+<h2 id="eval-harness">四、机制（三）：Eval Harness 与可比性</h2>
+<p>Agent Harness 负责让 Agent 在真实任务中运行，Eval Harness 则负责让不同版本的 Agent 在受控条件下接受检验。两者可能复用同一套工具适配器、状态机与日志组件，但目的不同：前者追求任务完成与运行可靠性，后者追求测量有效性、比较公平性与结果可复现性。</p>
+<p>Eval Harness 不只是一个评分脚本，而是将测试样本、执行环境、运行预算、轨迹采集和判分规则连接起来的实验控制层。它必须回答三个问题：被测系统实际执行了什么？两次实验是否具有可比性？观察到的分数差异究竟来自哪里？</p>
+<h3 id="41">4.1 固定实验条件：不能只固定题目</h3>
+<p>比较模型 A 与模型 B 时，若仅使用相同的测试问题，却允许提示模板、工具环境或预算发生变化，就不能把最终分数差异直接归因于模型。</p>
+<p>至少需要固定以下条件：</p>
+<ul>
+<li>
+<p>任务与输入：测试集版本、样本 ID、初始用户请求、附件、参考答案及其生成规则；避免测试集在实验之间悄悄更新。</p>
+</li>
+<li>
+<p>提示与上下文：System Prompt、工具说明、Few-shot 示例、检索语料快照、上下文压缩规则及截断策略。相同的用户问题不意味着相同的模型输入。</p>
+</li>
+<li>
+<p>工具契约与版本：工具名称、参数 Schema、返回格式、错误码、超时与重试策略，以及搜索索引、数据库和外部 API 的版本。</p>
+</li>
+<li>
+<p>环境初态：文件系统、数据库记录、浏览器状态、权限、时钟、随机种子与网络访问范围。具有副作用的工具应在隔离环境中执行。</p>
+</li>
+<li>
+<p>执行预算：最大模型调用次数、工具调用次数、Token 预算、墙钟时间、最大重试次数与并发限制。</p>
+</li>
+<li>
+<p>判分规则：评分器版本、成功条件、部分得分规则、违规惩罚、超时处理和人工裁判流程。</p>
+</li>
+</ul>
+<p>以上是控制变量的工程要求，而不是保证结果完全确定的充分条件。即使设置相同随机种子，远程服务、并发调度与非确定性算子仍可能产生不同轨迹。</p>
+<p>[工程经验，2026] 对具有外部依赖的任务，推荐保存环境快照或使用可重放的工具响应 Fixture。固定动态环境比事后依靠日志推测变化原因更可靠，但模拟环境也可能降低对真实部署行为的代表性。</p>
+<h3 id="42">4.2 外壳与模型同时改变时，归因失效</h3>
+<p>设 <span class="arithmatex">\(S(\theta, H, E)\)</span> 表示模型参数为 <span class="arithmatex">\(\theta\)</span>、运行外壳为 <span class="arithmatex">\(H\)</span>、测试环境为 <span class="arithmatex">\(E\)</span> 时的评测得分。</p>
+<p>若同时把模型 <span class="arithmatex">\(\theta_{A}\)</span> 升级为 <span class="arithmatex">\(\theta_{B}\)</span>，又把外壳 <span class="arithmatex">\(H_{A}\)</span> 升级为 <span class="arithmatex">\(H_{B}\)</span>，观察到的分数变化为：</p>
+<div class="arithmatex">\[
+\Delta S =
+S(\theta_B,H_B,E)-S(\theta_A,H_A,E)
+\]</div>
+<p>性质：得分差的定义式。 它描述的是整个系统升级的效果，并不能单独测量模型进步。</p>
+<p>例如，新版本将最大工具调用次数从 5 次提高到 10 次，同时改进了模型。如果成功率上升，原因可能是模型更强，也可能只是外壳允许了更多尝试。</p>
+<p>可采用二因素对照：</p>
+<ul>
+<li>
+<p><span class="arithmatex">\(\theta_{A} + H_{A}\)</span>：原始基线。</p>
+</li>
+<li>
+<p><span class="arithmatex">\(\theta_{B} + H_{A}\)</span>：只改变模型。</p>
+</li>
+<li>
+<p><span class="arithmatex">\(\theta_{A} + H_{B}\)</span>：只改变外壳。</p>
+</li>
+<li>
+<p><span class="arithmatex">\(\theta_{B} + H_{B}\)</span>：完整升级。</p>
+</li>
+</ul>
+<p>在相同任务与环境下，这四组实验可以分别观察模型效应、外壳效应及二者的交互作用。</p>
+<p>性质：假设下的归因比较。 需要四种组合均可运行、测试环境一致，并明确控制执行随机性。若新版工具接口已不兼容旧模型，就不能假装存在完全公平的交叉实验，应改为报告系统级变化及归因限制。</p>
+<h3 id="43">4.3 配对比较与小样本显著性</h3>
+<p>Agent 评测通常存在明显的任务难度差异。因此，比较两个版本时应优先让它们处理同一批测试样本，并逐题记录结果，而不是仅比较两组总体成功率。</p>
+<p>考虑 20 道题的示例：</p>
+<p>旧系统正确 14 题，成功率 70%。</p>
+<p>新系统正确 16 题，成功率 80%。</p>
+<p>两者都正确 12 题，都错误 2 题。</p>
+<p>新版独自正确 4 题，旧版独自正确 2 题。</p>
+<p>表面提升了 10 个百分点，但真正提供版本差异信息的是 6 道结果不一致的题目。</p>
+<p>在零假设“两个版本在不一致题目上的胜出概率相等”下，采用双侧精确 McNemar 检验：</p>
+<div class="arithmatex">\[
+p=2\sum_{k=0}^{2}\binom{6}{k}
+\left(\frac12\right)^6
+=0.6875
+\]</div>
+<p>性质：在配对独立、零假设及上述不一致计数条件下的精确计算，不是数值近似。</p>
+<p><span class="arithmatex">\(p=0.6875\)</span> 大于常用阈值 0.05，因此不能据此拒绝两个版本成功概率相等的零假设。</p>
+<p>这并不证明两个系统能力相同，也不能否认观察到的提升。它只能说明当前样本不足以提供强统计证据。若 20 道题来自高度相似的模板，样本之间还可能存在相关性，使独立性假设进一步受损。</p>
+<p>[统计方法：已确立] 应同时报告配对胜负计数、效果大小、不确定性及样本来源。多次随机运行应保留题目分组结构；连续得分可考虑按题目配对的 Bootstrap，而不能将同一道题的重复运行简单当作独立新题。</p>
+<p>完整评测协议及统计设计详见站内 <a href="../../../llm/agent-evaluation-protocols/">Agent 评测</a>页。</p>
+<h3 id="44-eval-harness">4.4 轨迹日志是 Eval Harness 的一等产物</h3>
+<p>最终得分回答“是否完成”，轨迹日志则帮助判断“为什么完成或失败”。</p>
+<p>Eval Harness 应记录结构化执行轨迹，至少包括：</p>
+<p><code>run_id</code>、样本 ID、模型与 Harness 版本、环境快照标识。</p>
+<p>每次状态机转移、模型请求、工具调用及返回结果。</p>
+<p>时间戳、耗时、Token 用量、重试次数及预算消耗。</p>
+<p>错误类别、终止原因、最终产物与评分器输出。</p>
+<p>外部证据的来源标识、版本、引用位置及使用时点。</p>
+<p>例如，同样被判为失败的两条轨迹，可能分别是模型选择错误工具，以及工具成功返回后外壳错误解析了结果。若只保留最终答案，两类问题会被错误地合并为“模型失败”。</p>
+<p>外壳还应将回答中引用的证据关联到实际检索结果，供后续验证其来源和版本。这是证据一致性检查的承载机制，不等于完成事实核验；具体判定标准详见站内证据一致性页。</p>
+<p>[工程经验，2026] 建议使用稳定事件 Schema、版本化轨迹存储与可回放执行记录，同时对密钥、个人信息和敏感工具输出进行脱敏。日志越完整不一定越安全，必须明确访问权限与保留周期。</p>
+<p>最终，一份可信的 Eval Harness 报告应让读者能够复原测试了什么、控制了什么、观察到了什么，以及哪些结论仍无法归因。分数是评测结果，轨迹与实验配置才是解释分数的基础。</p>
+<h2 id="_4">五、算例与场景推演</h2>
+<p>以下三个算例均为虚构教学场景，用于展示 Harness 如何同时管理上下文成本、工具执行可靠性与评测结论。所有概率、token 数量和单价均为人为设定，不代表真实模型或框架的基准表现。</p>
+<h3 id="51-agent-token">5.1 五轮 Agent 工作流：上下文增长与压缩的 token 账</h3>
+<p>假设一个 Agent 连续执行五轮任务，每轮都需要读取部分历史对话、工具返回值和任务状态。未经压缩时，历史内容不断累积；启用 Harness 压缩策略后，将早期工具日志替换为结构化摘要，同时保留当前任务所需的原始证据。</p>
+<p>设五轮实际发送给模型的输入 token 如下：</p>
+<ul>
+<li>
+<p>第 1 轮：原始 1200，压缩后 1200，节省 0。</p>
+</li>
+<li>
+<p>第 2 轮：原始 1600，压缩后 1600，节省 0。</p>
+</li>
+<li>
+<p>第 3 轮：原始 2000，压缩后 1600，节省 400。</p>
+</li>
+<li>
+<p>第 4 轮：原始 2400，压缩后 1800，节省 600。</p>
+</li>
+<li>
+<p>第 5 轮：原始 2800，压缩后 1800，节省 1000。</p>
+</li>
+</ul>
+<p>这里的压缩后 token 数已经包含重新组装的系统指令、任务摘要和必要工具结果，但不包含额外摘要生成调用的开销。</p>
+<p>累计输入量：</p>
+<div class="arithmatex">\[
+T_{\mathrm{raw}}=1200+1600+2000+2400+2800=10000
+\]</div>
+<div class="arithmatex">\[
+T_{\mathrm{compressed}}=1200+1600+1600+1800+1800=8000
+\]</div>
+<div class="arithmatex">\[
+r_{\mathrm{save}}=\frac{10000-8000}{10000}=20\%
+\]</div>
+<p>性质：算术恒等式。 在上述虚构数据成立时，五轮累计输入 token 精确减少 20%；这不意味着整个工作流的总费用或端到端延迟也下降 20%。</p>
+<p>假设输入单价为每百万 token 2 元，忽略缓存折扣，则两种方案的模型输入费用分别为 0.020 元和 0.016 元。若压缩额外消耗 1000 个输入 token、300 个输出 token，输出单价为每百万 token 8 元，则压缩调用自身增加 0.0044 元，最终反而多花 0.0004 元。</p>
+<p>性质：给定单价假设下的精确计算。 这一结果说明：只统计主调用输入 token，会高估压缩收益。更合理的核算范围是完整工作流，包括摘要调用、缓存命中、输出生成以及失败后重试。</p>
+<p>压缩还存在语义风险。例如，原始工具结果包含「订单尚未付款，不得发货」，摘要却仅保留「订单已创建」。后续 Agent 可能错误执行发货动作。</p>
+<p>因此，Harness 应区分两类内容：</p>
+<ul>
+<li>
+<p>可压缩内容：重复解释、已完成步骤的冗长日志、无需逐字保留的中间推理结果。</p>
+</li>
+<li>
+<p>必须保真内容：用户约束、订单状态、授权范围、工具调用标识、不可逆操作记录以及证据来源定位符。</p>
+</li>
+</ul>
+<p>压缩后应保留原始证据引用，使关键判断仍能追溯到未压缩的数据。这里讨论的是外壳的保存与传递机制；证据是否真正支持模型结论，详见站内「证据一致性」正本页。</p>
+<h3 id="52">5.2 工具最多尝试三次：成功率与成本账</h3>
+<p>假设 Agent 调用某只读查询工具，每次调用独立成功的概率为 <span class="arithmatex">\(p=0.6\)</span>，失败后最多重试两次，即总计最多尝试三次，成功立即停止。</p>
+<p>性质：独立同分布假设下的概率恒等式。</p>
+<div class="arithmatex">\[
+P_{\mathrm{success}}=1-(1-p)^3
+=1-0.4^3=0.936
+\]</div>
+<p>最多三次尝试将成功概率从 60% 提高到 93.6%。但请求不会全部执行三次：第一次成功的概率为 0.6；第一次失败、第二次成功的概率为 0.24；前两次失败、第三次成功的概率为 0.096；全部失败的概率为 0.064。</p>
+<p>利用尾和公式，平均尝试次数为：</p>
+<div class="arithmatex">\[
+E[N]=1+(1-p)+(1-p)^2
+=1+0.4+0.16=1.56
+\]</div>
+<p>若每次调用成本为 0.02 元，则平均请求成本为 0.0312 元，相比不重试的 0.02 元增加 56%，换来成功率提高 33.6 个百分点。</p>
+<p>性质：假设下的精确结果，不是工程实测。</p>
+<p>真实失败往往不独立。若三次请求都遭遇同一个服务故障、失效凭证或错误参数，重试可能完全无法改善结果。</p>
+<p>Harness 因而需要根据错误类型制定策略：瞬时超时可采用指数退避；参数错误应先修正；鉴权失败应停止并升级处理。对于付款、发送邮件等有副作用的工具，必须结合幂等键、执行状态查询和重放保护，避免将一次操作执行多次。</p>
+<p>状态机可记录 <code>attempt_count</code>、<code>last_error</code>、<code>operation_id</code> 和最终状态，使失败恢复具备可观察性。持久化与状态转换的完整设计详见站内对应页。</p>
+<h3 id="53-20-70-80">5.3 20 题配对评测：70% 对 80% 为什么不能下结论</h3>
+<p>假设 Eval Harness 用相同的 20 道任务比较旧版 A 与新版 B。A 完成 14 题，成功率 70%；B 完成 16 题，成功率 80%。</p>
+<p>只看总分，容易认为 <span class="arithmatex">\(B\)</span> 提升了 10 个百分点。但配对评测还必须检查同一道题上两个版本的结果关系。</p>
+<p>虚构的配对结果如下：</p>
+<ul>
+<li>
+<p>两者都成功：12 题。</p>
+</li>
+<li>
+<p>只有 A 成功：2 题。</p>
+</li>
+<li>
+<p>只有 B 成功：4 题。</p>
+</li>
+<li>
+<p>两者都失败：2 题。</p>
+</li>
+</ul>
+<p>真正提供版本差异信息的是 6 道不一致任务，而不是全部 20 道。</p>
+<p>在零假设「两个版本在不一致任务上的胜出机会相等」且任务对独立的条件下，使用双侧精确 McNemar 检验：</p>
+<div class="arithmatex">\[
+X\sim\operatorname{Binomial}(6,0.5)
+\]</div>
+<div class="arithmatex">\[
+p_{\mathrm{value}}
+=2P(X\leq 2)
+=2\frac{1+6+15}{64}
+=0.6875
+\]</div>
+<p>性质：给定假设与观测计数下的精确检验结果。 <span class="arithmatex">\(p\approx 0.6875\)</span>（此处十进制值实际上精确）远高于常用的 0.05 显著性阈值，不能拒绝两个版本表现无差异的零假设。</p>
+<p>这不证明 A、B 等效，也不证明 B 没有改进。它仅说明当前小样本提供的统计证据不足。</p>
+<p>Eval Harness 应固定任务版本、环境快照、工具权限、判分规则和成本口径，并记录逐题配对结果。若模型执行具有随机性，还应分别控制任务抽样与运行随机性，避免把同题重复运行误认为独立新样本。</p>
+<p>工程决策上，可将 B 标记为「观察到正向差值，尚未确认」，继续扩大有代表性的独立任务样本，报告配对置信区间，并检查是否存在关键任务退化。完整的评测体系详见站内「Agent 评测」正本页。</p>
+<p>三个算例共同说明：Harness 的价值不是单纯减少 token、增加重试或提高分数，而是让成本、执行结果与改进证据都能被准确记录、追溯和比较。</p>
+<h3 id="54">5.4 补充算例</h3>
 <table>
 <thead>
 <tr>
@@ -2387,114 +3099,146 @@ P_{\le m}=1-(1-q)^m,\qquad \mathbb E[N]=\sum_{j=0}^{m-1}(1-q)^j
 <td>重试</td>
 <td>单次 80%、最多 3 次，成功 99.2%，平均尝试 1.24 次。</td>
 </tr>
-<tr>
-<td>配对评测</td>
-<td>20 题通过率 70% 对 80%，6 题不一致，4 题只 B 通过、2 题只 A 通过，精确双侧二项检验约 0.6875。</td>
-</tr>
 </tbody>
 </table>
-<h2 id="_8">系统设计与权衡</h2>
-<h3 id="_9">设计轴</h3>
-<table>
-<thead>
-<tr>
-<th>设计选择</th>
-<th>代价与检查</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>运行控制</td>
-<td>工具具有副作用时以执行 ID 和持久状态识别重试，避免重复操作。</td>
-</tr>
-<tr>
-<td>上下文</td>
-<td>保留约束、已执行事项和证据指针，评估 compaction 对质量、成本和首包的影响。</td>
-</tr>
-<tr>
-<td>资源</td>
-<td>Sandbox、网络和模型队列各有拥塞点；限制并发、重试和工具时间。</td>
-</tr>
-<tr>
-<td>评测</td>
-<td>模型、提示、运行外壳、评测外壳独立记录；用匹配预算的配对实验控制变量。</td>
-</tr>
-<tr>
-<td>轨迹</td>
-<td>统一记录任务版本、工具事件、用量、终止原因和判分，便于复现与归因。</td>
-</tr>
-</tbody>
-</table>
-<h2 id="_10">失败模式与诊断</h2>
-<h3 id="_11">从现象到定位</h3>
-<table>
-<thead>
-<tr>
-<th>现象</th>
-<th>诊断与处理</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>工具重复执行</td>
-<td>对照执行 ID 和中断前状态，确认重试是否重放副作用。</td>
-</tr>
-<tr>
-<td>压缩后重复工作</td>
-<td>检查摘要是否丢失已做决策、约束和测试记录。</td>
-</tr>
-<tr>
-<td>模型快而任务慢</td>
-<td>按 trace 区分调度、网络、工具、冷启动和多轮调用。</td>
-</tr>
-<tr>
-<td>高并发通过率下降</td>
-<td>查 Sandbox 资源争抢、推理排队、限流和超时边界。</td>
-</tr>
-<tr>
-<td>结果波动或评分错位</td>
-<td>核对任务和评测协议，按题重复，审计判分与样本差异。</td>
-</tr>
-</tbody>
-</table>
-<h2 id="_12">常见误解</h2>
+<h2 id="_5">六、工程权衡、常见误解、自测与参考文献</h2>
+<h3 id="61">6.1 外壳复杂度与可调试性的交换</h3>
+<p>Agent Harness 的工程目标不是增加尽可能多的编排层，而是在可靠性、成本、延迟和可观测性之间找到可维护的平衡。</p>
+<p>简单外壳通常只有模型调用、工具分发和结果返回。它的优势是调用链短、故障面小，但面对长任务、部分失败或跨轮恢复时，难以解释执行过程。</p>
+<p>复杂外壳引入状态机、持久化、权限控制、重试策略、Trace 与 Eval Harness，能够定位更多故障，却同时增加状态同步、版本兼容、资源竞争和维护成本。</p>
+<p>工程经验（2026）：外壳复杂度应由可观察的失败模式驱动，而非由框架支持的功能数量驱动。每增加一个组件，都应说明其解决的故障类型、运行成本和验证方法。</p>
+<p>推荐采用渐进式设计：</p>
 <ul>
-<li>接上 vLLM 只完成模型执行的一层，外壳仍须控制任务状态和工具。</li>
 <li>
-<p>省 token 的比例与任务总成本变化不同，还需计压缩过程与成功率。</p>
+<p>单步执行：记录输入、模型版本、工具参数与最终结果。</p>
 </li>
 <li>
-<p>Best-of-N 测量多次尝试的系统结果，与单次能力口径不同。</p>
+<p>多步编排：增加显式状态转换、步骤编号和错误分类。</p>
 </li>
-<li>百分比差异还需要样本量、配对结构及独立复现。</li>
+<li>
+<p>可恢复工作流：增加检查点、幂等键与副作用记录。</p>
+</li>
+<li>
+<p>生产级治理：增加权限边界、资源配额、审计与回归评测。</p>
+</li>
 </ul>
-<h2 id="_13">自测问题</h2>
-<h3 id="1-vllm">1. 为什么 vLLM 不能覆盖完整外壳职责？</h3>
-<p><strong>参考答案。</strong> 模型引擎处理推理资源，任务外壳还控制工具、权限、状态与恢复。</p>
-<h3 id="2">2. 删旧日志为何既省钱又会失败？</h3>
-<p><strong>参考答案。</strong> 输入变短但可能丢失排查证据；重要状态应可追溯。</p>
-<h3 id="3-5-40">3. 模型调用 5 秒而任务 40 秒，如何排查？</h3>
+<p>应避免把可调试性等同于大量日志。真正有用的是能够根据 <code>run_id</code>、<code>step_id</code>、<code>tool_call_id</code> 和状态版本重建执行顺序，区分模型选择错误、工具执行错误及外壳控制错误。</p>
+<p>这里的 Trace 是可观测执行记录，不要求暴露模型内部推理。对于证据一致性，Harness 应保存证据标识、来源版本、检索时间以及答案引用关系；证据是否足以支持结论，则交由专门校验机制处理，详见站内「证据一致性」正本页。</p>
+<h3 id="62">6.2 并发提速为什么可能降低通过率</h3>
+<p>并发并不天然损害正确率。对于无共享状态、无副作用且结果可独立验证的任务，并发通常能够缩短关键路径。</p>
+<p>问题出现在并发任务存在隐含依赖时：</p>
+<ul>
+<li>
+<p>状态竞争：两个执行分支读取同一旧版本，随后覆盖彼此的更新。</p>
+</li>
+<li>
+<p>证据冲突：不同分支使用不同时间点的数据，汇总时没有统一来源版本。</p>
+</li>
+<li>
+<p>资源争用：同时调用工具造成限流、超时和重试风暴。</p>
+</li>
+<li>
+<p>错误传播：聚合节点直接采纳某个分支的错误结论。</p>
+</li>
+<li>
+<p>部分提交：部分工具调用已经产生副作用，其他分支失败后无法整体回滚。</p>
+</li>
+</ul>
+<p>可用一个简化模型解释可靠性变化。</p>
+<p>假设下的等价：若任务必须由 <span class="arithmatex">\(n\)</span> 个相互独立的步骤全部成功才能通过，每步成功概率均为 <span class="arithmatex">\(p\)</span>，则：</p>
+<div class="arithmatex">\[
+P(\text{全部成功})=p^n
+\]</div>
+<p>例如两个必要步骤的成功概率均为 0.9，联合成功率为 0.81。这不是并发本身造成的损失；串行执行同样的两个必要步骤，在相同独立性假设下也得到 0.81。</p>
+<p>并发特有的风险来自共享状态、资源竞争和同步错误，它们会改变独立性假设或单步成功概率。</p>
+<p>工程经验（2026）：优先并发只读、可交换、可独立校验的任务；写操作通过状态版本检查、依赖屏障和幂等机制协调。Eval Harness 应同时测量墙钟时间、最终通过率、冲突率与工具错误率，而非只报告吞吐提升。</p>
+<h3 id="63">6.3 常见误解与修正</h3>
+<ul>
+<li>
+<p>误解一：Harness 只是胶水代码，模型足够强就不重要。</p>
+</li>
+<li>
+<p>修正：Harness 决定模型能够访问什么、何时执行、失败后如何恢复，以及什么结果允许提交。模型能力不能替代持久化、权限边界和确定性控制逻辑。</p>
+</li>
+<li>
+<p>误解二：上下文压缩只减少 Token，不影响任务语义。</p>
+</li>
+<li>
+<p>修正：摘要可能丢失约束、否定条件、工具结果的来源和未完成状态。五轮输入从 10000 Token 减至 8000，输入量下降 20%，但不意味着总费用必然下降 20%，更不保证成功率不变。必须比较压缩前后的任务完成率和关键事实保留情况。</p>
+</li>
+<li>
+<p>误解三：重试次数越多，系统越可靠。</p>
+</li>
+<li>
+<p>修正：独立、无副作用且单次成功概率固定时，更多尝试可以提高至少一次成功的概率；现实中的重试可能重复扣款、发送消息或写入记录。应区分可重试错误与永久性错误，并设置重试预算、退避与幂等保护。成功率和平均尝试次数的理想化公式不应直接推广到有副作用的工具调用。</p>
+</li>
+<li>
+<p>误解四：Eval Harness 的分数只反映模型质量。</p>
+</li>
+<li>
+<p>修正：结果还受到 Prompt、上下文装配、工具版本、超时、状态恢复、判分器和数据集构成影响。比较模型时必须固定外壳配置；比较外壳时则应固定模型及评测协议。</p>
+</li>
+<li>
+<p>误解五：评测分数提高，就说明系统显著变好。</p>
+</li>
+<li>
+<p>修正：20 题从 70% 提升至 80%，仅表示多答对两题。若配对结果中有六道不一致，且新版改善四道、退步两道，双侧精确 McNemar 检验的 <span class="arithmatex">\(p=0.6875\)</span>；仅凭两个总分无法确定这一检验值。小样本不支持轻易宣称显著改进。</p>
+</li>
+</ul>
+<h3 id="64">6.4 自测题与答案要点</h3>
+<p><strong>1.</strong> 什么时候值得引入持久化状态机？</p>
+<p>要点：任务跨多次调用、存在外部副作用、需要人工审批或失败后必须恢复时。状态机应明确转换条件和合法终态；详见站内「持久化工作流」页。</p>
+<p><strong>2.</strong> 为什么并发任务可能更快，却更容易失败？</p>
+<p>要点：关键路径缩短不等于成功概率上升。检查共享写入、数据版本、资源配额和聚合逻辑，并通过串行与并发配对实验定位差异。</p>
+<p><strong>3.</strong> 如何证明上下文压缩没有破坏关键约束？</p>
+<p>要点：构造包含否定条件、未完成任务、工具证据和跨轮依赖的测试集；同时测量 Token、约束保留率、最终正确率及恢复失败率。</p>
+<p><strong>4.</strong> 如何处理工具超时后结果未知的写操作？</p>
+<p>要点：不能立即假定失败并重复执行。先查询操作状态，再依据幂等键、外部事务标识和已提交记录决定重试或补偿。</p>
+<p><strong>5.</strong> 如何判断模型升级与 Harness 修改分别带来多少收益？</p>
+<p>要点：进行固定数据集的配对对照，分别比较旧模型与新模型、旧外壳与新外壳，必要时采用 2×2 因子设计识别交互效应。保留逐题轨迹，报告不一致样本及不确定性，而非只比较总分。</p>
+<p><strong>模型调用 5 秒而任务 40 秒，如何排查？</strong></p>
 <p><strong>参考答案。</strong> 按轮拆 trace，分解工具、冷启动、安装、网络和重试。</p>
-<h3 id="4-20-70-80">4. 20 道任务 70% 对 80% 如何解读？</h3>
-<p><strong>参考答案。</strong> 先对齐预算与题目，做配对检验和重复实验。</p>
-<h3 id="5">5. 为何增并发可能降通过率？</h3>
-<p><strong>参考答案。</strong> 排队与争抢导致资源或时间预算提前耗尽，按错误类型和 trace 归因。</p>
-<h2 id="_14">速记卡</h2>
+<h3 id="65">6.5 速记卡</h3>
 <ul>
-<li>执行协议与评测协议分别定义系统行为和观测量。</li>
 <li>
-<p>持久任务状态与送进模型的上下文分开管理。</p>
+<p>定位：Agent Harness 管执行，Eval Harness 管可重复验证。</p>
 </li>
 <li>
-<p>对齐协议和预算，才能解释分数差异。</p>
+<p>复杂度：增加控制能力，也增加故障面。</p>
+</li>
+<li>
+<p>并发：优化关键路径，必须控制依赖、共享状态和冲突。</p>
+</li>
+<li>
+<p>压缩：节省上下文预算，但可能损失关键语义。</p>
+</li>
+<li>
+<p>重试：提高恢复机会，不等于副作用安全。</p>
+</li>
+<li>
+<p>评测：模型、外壳、环境、判分协议共同决定观测结果。</p>
+</li>
+<li>
+<p>证据：外壳保存来源与引用链，内容真实性另行校验。</p>
 </li>
 </ul>
-<h2 id="_15">来源</h2>
+<h3 id="66">6.6 参考文献</h3>
+<p><strong>1.</strong> Anthropic（2024）. Building Effective Agents. 证据等级：官方工程文档。介绍 Workflow 与 Agent 的架构区别、路由、并行化、评估优化循环和复杂度取舍。属于工程实践总结，不是普适最优性证明。</p>
+<p>原文</p>
+<p>Anthropic</p>
+<p><strong>2.</strong> OpenAI（2025）. A Practical Guide to Building Agents. 证据等级：官方工程文档。讨论 Agent 的工具、指令、编排、Guardrails 和人工介入设计。其建议应结合具体平台能力与任务风险验证。</p>
+<p>原文</p>
+<p>OpenAI</p>
+<p><strong>3.</strong> Yao, S., et al.（2023）. ReAct: Synergizing Reasoning and Acting in Language Models. ICLR 2023. 证据等级：已发表同行评审论文。提出交替生成推理步骤和环境动作的方法，为理解 Agent 的交互执行机制提供基础；不直接证明某种生产级 Harness 架构更优。</p>
+<p>论文</p>
+<p>Princeton University</p>
+<h2 id="_6">来源</h2>
 <p>术语区分与故障排查属于工程经验；统计例子依赖素材给定的采样和配对假设。</p>
 <ul>
 <li><a href="https://chatgpt.com/c/6b1c2a3f-f704-83ea-9b80-c68b19a0a53b">GPT session 原始回答</a></li>
 <li>实际模型 GPT-6 High (3 of 3)；GPT-6.2 当时 Locked / Usage limit reached。</li>
 </ul>
+<p>扩写分节来源：<a href="https://chatgpt.com/c/6b20c2e7-2f98-83ea-b0f4-f89cd70c85b6">第1节</a>、<a href="https://chatgpt.com/c/6b20c363-9f18-83e9-8a99-fd531cefe358">第2节</a>、<a href="https://chatgpt.com/c/6b20c3e0-325c-83ea-86b4-d4b4a5f3620e">第3节</a>、<a href="https://chatgpt.com/c/6b20c46d-287c-83e9-a491-a6bf97a4113d">第4节</a>、<a href="https://chatgpt.com/c/6b20c4ee-6120-83ea-b8a2-de6a9a2c45da">第5节</a>、<a href="https://chatgpt.com/c/6b20c56b-4dc0-83ea-a50d-3be7589d1f2a">第6节</a>。实际模型 GPT-6 High（6.2 Locked）。分节独立 session 拼接，公式由 LaTeX 代码块转为 MathJax。</p>
 
 
 

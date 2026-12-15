@@ -15,10 +15,10 @@
         <link rel="canonical" href="https://antgwy.top/wiki/cs-basics/llm/rl-infra/">
 
 
-        <link rel="prev" href="../distributed-inference-parallelism/">
+        <link rel="prev" href="../../../ai-engineering/llm-fundamentals/opd-grpo-hybrid/">
 
 
-        <link rel="next" href="../harness-infra/">
+        <link rel="next" href="../../../ai-engineering/llm-fundamentals/decoding-and-sampling/">
 
 
       <link rel="icon" href="../../../img/favicon.ico">
@@ -34,7 +34,7 @@
 
 
 
-      <link rel="stylesheet" href="../../../assets/stylesheets/main.3cba04c6.min.css?v=25f0399e">
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.3cba04c6.min.css">
 
 
         <link rel="stylesheet" href="../../../assets/stylesheets/palette.06af60db.min.css">
@@ -67,7 +67,7 @@
 
 
 
-  <meta property="og:title" content="I6 RL Infra - wtyang's wiki">
+  <meta property="og:title" content="RL Infra 强化学习基础设施 - wtyang's wiki">
   <meta property="og:description" content="协调 rollout、奖励、训练与版本发布的闭环。">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://antgwy.top/wiki/cs-basics/llm/rl-infra/">
@@ -918,15 +918,96 @@
 <li class="md-nav__item">
 <a class="md-nav__link" href="#_1">
 <span class="md-ellipsis">
-      概念与边界
+      一、学习目标、问题与直觉
     </span>
 </a>
-<nav aria-label="概念与边界" class="md-nav">
+<nav aria-label="一、学习目标、问题与直觉" class="md-nav">
 <ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#11">
+<span class="md-ellipsis">
+      1.1 为什么强化学习需要专门的训练基础设施
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#12">
+<span class="md-ellipsis">
+      1.2 核心不对称：生成慢，训练相对快
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#13-51">
+<span class="md-ellipsis">
+      1.3 一个 51 秒训练轮次的直觉算例
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#14">
+<span class="md-ellipsis">
+      1.4 从串行执行转向流水线编排
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#15">
+<span class="md-ellipsis">
+      1.5 学完本页应建立的系统视角
+    </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
 <li class="md-nav__item">
 <a class="md-nav__link" href="#_2">
 <span class="md-ellipsis">
-      对象与相邻概念
+      二、机制（一）：角色与流水线
+    </span>
+</a>
+<nav aria-label="二、机制（一）：角色与流水线" class="md-nav">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#21">
+<span class="md-ellipsis">
+      2.1 四类核心角色及其数据契约
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#22-rollout">
+<span class="md-ellipsis">
+      2.2 从一次 Rollout 到策略更新
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#23">
+<span class="md-ellipsis">
+      2.3 共置与分离部署的资源交换
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#24">
+<span class="md-ellipsis">
+      2.4 长尾生成为何拖慢整批训练
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#25-grpo">
+<span class="md-ellipsis">
+      2.5 GRPO 组采样改变了流水形状
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#26">
+<span class="md-ellipsis">
+      2.6 权重同步是流水线的版本边界
     </span>
 </a>
 </li>
@@ -936,22 +1017,142 @@
 <li class="md-nav__item">
 <a class="md-nav__link" href="#_3">
 <span class="md-ellipsis">
-      为什么需要
+      三、机制（二）：权重同步与版本滞后
+    </span>
+</a>
+<nav aria-label="三、机制（二）：权重同步与版本滞后" class="md-nav">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#31">
+<span class="md-ellipsis">
+      3.1 权重同步不等于复制一次模型
     </span>
 </a>
 </li>
 <li class="md-nav__item">
-<a class="md-nav__link" href="#_4">
+<a class="md-nav__link" href="#32-policy-lag">
 <span class="md-ellipsis">
-      机制与公式
+      3.2 同步频率与 Policy Lag 的交换
     </span>
 </a>
-<nav aria-label="机制与公式" class="md-nav">
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#33">
+<span class="md-ellipsis">
+      3.3 重要性采样修正的系统含义
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#34">
+<span class="md-ellipsis">
+      3.4 版本滞后何时成为正确性问题
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#35">
+<span class="md-ellipsis">
+      3.5 工程诊断与控制闭环
+    </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#_4">
+<span class="md-ellipsis">
+      四、机制（三）：异步化与训练稳定性
+    </span>
+</a>
+<nav aria-label="四、机制（三）：异步化与训练稳定性" class="md-nav">
 <ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#41">
+<span class="md-ellipsis">
+      4.1 全异步流水：吞吐收益从哪里来
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#42">
+<span class="md-ellipsis">
+      4.2 策略滞后与陈旧梯度不是同一问题
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#43">
+<span class="md-ellipsis">
+      4.3 奖励服务化：避免判分成为隐形瓶颈
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#44">
+<span class="md-ellipsis">
+      4.4 崩溃恢复：检查点必须覆盖一致性边界
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#45">
+<span class="md-ellipsis">
+      4.5 稳定性监控：指标必须落到具体服务
+    </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
 <li class="md-nav__item">
 <a class="md-nav__link" href="#_5">
 <span class="md-ellipsis">
-      数据流与关键量
+      五、手算算例
+    </span>
+</a>
+<nav aria-label="五、手算算例" class="md-nav">
+<ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#51-rollout">
+<span class="md-ellipsis">
+      5.1 Rollout 生成量与耗时
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#52-trainer">
+<span class="md-ellipsis">
+      5.2 串行训练轮次与 Trainer 利用率
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#53">
+<span class="md-ellipsis">
+      5.3 重叠流水后的吞吐
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#54">
+<span class="md-ellipsis">
+      5.4 吞吐不匹配与版本滞后
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#55">
+<span class="md-ellipsis">
+      5.5 算例结论与适用边界
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#56">
+<span class="md-ellipsis">
+      5.6 补充算例
     </span>
 </a>
 </li>
@@ -961,119 +1162,58 @@
 <li class="md-nav__item">
 <a class="md-nav__link" href="#_6">
 <span class="md-ellipsis">
-      数值例子
+      六、工程权衡、常见误解、自测与参考文献
     </span>
 </a>
-<nav aria-label="数值例子" class="md-nav">
+<nav aria-label="六、工程权衡、常见误解、自测与参考文献" class="md-nav">
 <ul class="md-nav__list">
+<li class="md-nav__item">
+<a class="md-nav__link" href="#61">
+<span class="md-ellipsis">
+      6.1 框架选型：先确定系统约束，再比较功能
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#62">
+<span class="md-ellipsis">
+      6.2 性能、稳定性与恢复的取舍
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#63">
+<span class="md-ellipsis">
+      6.3 常见误解
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#64">
+<span class="md-ellipsis">
+      6.4 自测题（附参考要点）
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#65">
+<span class="md-ellipsis">
+      6.5 速记卡
+    </span>
+</a>
+</li>
+<li class="md-nav__item">
+<a class="md-nav__link" href="#66">
+<span class="md-ellipsis">
+      6.6 参考文献与证据等级
+    </span>
+</a>
+</li>
+</ul>
+</nav>
+</li>
 <li class="md-nav__item">
 <a class="md-nav__link" href="#_7">
-<span class="md-ellipsis">
-      假设与计算
-    </span>
-</a>
-</li>
-</ul>
-</nav>
-</li>
-<li class="md-nav__item">
-<a class="md-nav__link" href="#_8">
-<span class="md-ellipsis">
-      系统设计与权衡
-    </span>
-</a>
-<nav aria-label="系统设计与权衡" class="md-nav">
-<ul class="md-nav__list">
-<li class="md-nav__item">
-<a class="md-nav__link" href="#_9">
-<span class="md-ellipsis">
-      设计轴
-    </span>
-</a>
-</li>
-</ul>
-</nav>
-</li>
-<li class="md-nav__item">
-<a class="md-nav__link" href="#_10">
-<span class="md-ellipsis">
-      失败模式与诊断
-    </span>
-</a>
-<nav aria-label="失败模式与诊断" class="md-nav">
-<ul class="md-nav__list">
-<li class="md-nav__item">
-<a class="md-nav__link" href="#_11">
-<span class="md-ellipsis">
-      从现象到定位
-    </span>
-</a>
-</li>
-</ul>
-</nav>
-</li>
-<li class="md-nav__item">
-<a class="md-nav__link" href="#_12">
-<span class="md-ellipsis">
-      常见误解
-    </span>
-</a>
-</li>
-<li class="md-nav__item">
-<a class="md-nav__link" href="#_13">
-<span class="md-ellipsis">
-      自测问题
-    </span>
-</a>
-<nav aria-label="自测问题" class="md-nav">
-<ul class="md-nav__list">
-<li class="md-nav__item">
-<a class="md-nav__link" href="#1-trainer-20">
-<span class="md-ellipsis">
-      1. Trainer 为什么可能仅在约 20% 的轮次时间工作？
-    </span>
-</a>
-</li>
-<li class="md-nav__item">
-<a class="md-nav__link" href="#2-3281000-token">
-<span class="md-ellipsis">
-      2. 32×8×1,000 输出 token 需要多久？
-    </span>
-</a>
-</li>
-<li class="md-nav__item">
-<a class="md-nav__link" href="#3-7b">
-<span class="md-ellipsis">
-      3. 同一个 7B 模型为什么还要权重转换？
-    </span>
-</a>
-</li>
-<li class="md-nav__item">
-<a class="md-nav__link" href="#4-40-43">
-<span class="md-ellipsis">
-      4. 生成版本 40、训练版本 43 是否必错？
-    </span>
-</a>
-</li>
-<li class="md-nav__item">
-<a class="md-nav__link" href="#5-10000-30000-tokenss-trainer">
-<span class="md-ellipsis">
-      5. 生成 10,000、训练 30,000 tokens/s，为何 Trainer 等待？
-    </span>
-</a>
-</li>
-</ul>
-</nav>
-</li>
-<li class="md-nav__item">
-<a class="md-nav__link" href="#_14">
-<span class="md-ellipsis">
-      速记卡
-    </span>
-</a>
-</li>
-<li class="md-nav__item">
-<a class="md-nav__link" href="#_15">
 <span class="md-ellipsis">
       来源
     </span>
@@ -2083,17 +2223,122 @@
         <li class="md-nav__item">
   <a href="#_1" class="md-nav__link">
     <span class="md-ellipsis">
-      概念与边界
+      一、学习目标、问题与直觉
     </span>
   </a>
 
-    <nav class="md-nav" aria-label="概念与边界">
+    <nav class="md-nav" aria-label="一、学习目标、问题与直觉">
       <ul class="md-nav__list">
 
           <li class="md-nav__item">
+  <a href="#11" class="md-nav__link">
+    <span class="md-ellipsis">
+      1.1 为什么强化学习需要专门的训练基础设施
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#12" class="md-nav__link">
+    <span class="md-ellipsis">
+      1.2 核心不对称：生成慢，训练相对快
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#13-51" class="md-nav__link">
+    <span class="md-ellipsis">
+      1.3 一个 51 秒训练轮次的直觉算例
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#14" class="md-nav__link">
+    <span class="md-ellipsis">
+      1.4 从串行执行转向流水线编排
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#15" class="md-nav__link">
+    <span class="md-ellipsis">
+      1.5 学完本页应建立的系统视角
+    </span>
+  </a>
+
+</li>
+
+      </ul>
+    </nav>
+
+</li>
+
+        <li class="md-nav__item">
   <a href="#_2" class="md-nav__link">
     <span class="md-ellipsis">
-      对象与相邻概念
+      二、机制（一）：角色与流水线
+    </span>
+  </a>
+
+    <nav class="md-nav" aria-label="二、机制（一）：角色与流水线">
+      <ul class="md-nav__list">
+
+          <li class="md-nav__item">
+  <a href="#21" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.1 四类核心角色及其数据契约
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#22-rollout" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.2 从一次 Rollout 到策略更新
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#23" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.3 共置与分离部署的资源交换
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#24" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.4 长尾生成为何拖慢整批训练
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#25-grpo" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.5 GRPO 组采样改变了流水形状
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#26" class="md-nav__link">
+    <span class="md-ellipsis">
+      2.6 权重同步是流水线的版本边界
     </span>
   </a>
 
@@ -2107,26 +2352,182 @@
         <li class="md-nav__item">
   <a href="#_3" class="md-nav__link">
     <span class="md-ellipsis">
-      为什么需要
+      三、机制（二）：权重同步与版本滞后
     </span>
   </a>
+
+    <nav class="md-nav" aria-label="三、机制（二）：权重同步与版本滞后">
+      <ul class="md-nav__list">
+
+          <li class="md-nav__item">
+  <a href="#31" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.1 权重同步不等于复制一次模型
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#32-policy-lag" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.2 同步频率与 Policy Lag 的交换
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#33" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.3 重要性采样修正的系统含义
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#34" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.4 版本滞后何时成为正确性问题
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#35" class="md-nav__link">
+    <span class="md-ellipsis">
+      3.5 工程诊断与控制闭环
+    </span>
+  </a>
+
+</li>
+
+      </ul>
+    </nav>
 
 </li>
 
         <li class="md-nav__item">
   <a href="#_4" class="md-nav__link">
     <span class="md-ellipsis">
-      机制与公式
+      四、机制（三）：异步化与训练稳定性
     </span>
   </a>
 
-    <nav class="md-nav" aria-label="机制与公式">
+    <nav class="md-nav" aria-label="四、机制（三）：异步化与训练稳定性">
       <ul class="md-nav__list">
 
           <li class="md-nav__item">
+  <a href="#41" class="md-nav__link">
+    <span class="md-ellipsis">
+      4.1 全异步流水：吞吐收益从哪里来
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#42" class="md-nav__link">
+    <span class="md-ellipsis">
+      4.2 策略滞后与陈旧梯度不是同一问题
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#43" class="md-nav__link">
+    <span class="md-ellipsis">
+      4.3 奖励服务化：避免判分成为隐形瓶颈
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#44" class="md-nav__link">
+    <span class="md-ellipsis">
+      4.4 崩溃恢复：检查点必须覆盖一致性边界
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#45" class="md-nav__link">
+    <span class="md-ellipsis">
+      4.5 稳定性监控：指标必须落到具体服务
+    </span>
+  </a>
+
+</li>
+
+      </ul>
+    </nav>
+
+</li>
+
+        <li class="md-nav__item">
   <a href="#_5" class="md-nav__link">
     <span class="md-ellipsis">
-      数据流与关键量
+      五、手算算例
+    </span>
+  </a>
+
+    <nav class="md-nav" aria-label="五、手算算例">
+      <ul class="md-nav__list">
+
+          <li class="md-nav__item">
+  <a href="#51-rollout" class="md-nav__link">
+    <span class="md-ellipsis">
+      5.1 Rollout 生成量与耗时
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#52-trainer" class="md-nav__link">
+    <span class="md-ellipsis">
+      5.2 串行训练轮次与 Trainer 利用率
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#53" class="md-nav__link">
+    <span class="md-ellipsis">
+      5.3 重叠流水后的吞吐
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#54" class="md-nav__link">
+    <span class="md-ellipsis">
+      5.4 吞吐不匹配与版本滞后
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#55" class="md-nav__link">
+    <span class="md-ellipsis">
+      5.5 算例结论与适用边界
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#56" class="md-nav__link">
+    <span class="md-ellipsis">
+      5.6 补充算例
     </span>
   </a>
 
@@ -2140,155 +2541,74 @@
         <li class="md-nav__item">
   <a href="#_6" class="md-nav__link">
     <span class="md-ellipsis">
-      数值例子
+      六、工程权衡、常见误解、自测与参考文献
     </span>
   </a>
 
-    <nav class="md-nav" aria-label="数值例子">
+    <nav class="md-nav" aria-label="六、工程权衡、常见误解、自测与参考文献">
       <ul class="md-nav__list">
 
           <li class="md-nav__item">
+  <a href="#61" class="md-nav__link">
+    <span class="md-ellipsis">
+      6.1 框架选型：先确定系统约束，再比较功能
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#62" class="md-nav__link">
+    <span class="md-ellipsis">
+      6.2 性能、稳定性与恢复的取舍
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#63" class="md-nav__link">
+    <span class="md-ellipsis">
+      6.3 常见误解
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#64" class="md-nav__link">
+    <span class="md-ellipsis">
+      6.4 自测题（附参考要点）
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#65" class="md-nav__link">
+    <span class="md-ellipsis">
+      6.5 速记卡
+    </span>
+  </a>
+
+</li>
+
+          <li class="md-nav__item">
+  <a href="#66" class="md-nav__link">
+    <span class="md-ellipsis">
+      6.6 参考文献与证据等级
+    </span>
+  </a>
+
+</li>
+
+      </ul>
+    </nav>
+
+</li>
+
+        <li class="md-nav__item">
   <a href="#_7" class="md-nav__link">
-    <span class="md-ellipsis">
-      假设与计算
-    </span>
-  </a>
-
-</li>
-
-      </ul>
-    </nav>
-
-</li>
-
-        <li class="md-nav__item">
-  <a href="#_8" class="md-nav__link">
-    <span class="md-ellipsis">
-      系统设计与权衡
-    </span>
-  </a>
-
-    <nav class="md-nav" aria-label="系统设计与权衡">
-      <ul class="md-nav__list">
-
-          <li class="md-nav__item">
-  <a href="#_9" class="md-nav__link">
-    <span class="md-ellipsis">
-      设计轴
-    </span>
-  </a>
-
-</li>
-
-      </ul>
-    </nav>
-
-</li>
-
-        <li class="md-nav__item">
-  <a href="#_10" class="md-nav__link">
-    <span class="md-ellipsis">
-      失败模式与诊断
-    </span>
-  </a>
-
-    <nav class="md-nav" aria-label="失败模式与诊断">
-      <ul class="md-nav__list">
-
-          <li class="md-nav__item">
-  <a href="#_11" class="md-nav__link">
-    <span class="md-ellipsis">
-      从现象到定位
-    </span>
-  </a>
-
-</li>
-
-      </ul>
-    </nav>
-
-</li>
-
-        <li class="md-nav__item">
-  <a href="#_12" class="md-nav__link">
-    <span class="md-ellipsis">
-      常见误解
-    </span>
-  </a>
-
-</li>
-
-        <li class="md-nav__item">
-  <a href="#_13" class="md-nav__link">
-    <span class="md-ellipsis">
-      自测问题
-    </span>
-  </a>
-
-    <nav class="md-nav" aria-label="自测问题">
-      <ul class="md-nav__list">
-
-          <li class="md-nav__item">
-  <a href="#1-trainer-20" class="md-nav__link">
-    <span class="md-ellipsis">
-      1. Trainer 为什么可能仅在约 20% 的轮次时间工作？
-    </span>
-  </a>
-
-</li>
-
-          <li class="md-nav__item">
-  <a href="#2-3281000-token" class="md-nav__link">
-    <span class="md-ellipsis">
-      2. 32×8×1,000 输出 token 需要多久？
-    </span>
-  </a>
-
-</li>
-
-          <li class="md-nav__item">
-  <a href="#3-7b" class="md-nav__link">
-    <span class="md-ellipsis">
-      3. 同一个 7B 模型为什么还要权重转换？
-    </span>
-  </a>
-
-</li>
-
-          <li class="md-nav__item">
-  <a href="#4-40-43" class="md-nav__link">
-    <span class="md-ellipsis">
-      4. 生成版本 40、训练版本 43 是否必错？
-    </span>
-  </a>
-
-</li>
-
-          <li class="md-nav__item">
-  <a href="#5-10000-30000-tokenss-trainer" class="md-nav__link">
-    <span class="md-ellipsis">
-      5. 生成 10,000、训练 30,000 tokens/s，为何 Trainer 等待？
-    </span>
-  </a>
-
-</li>
-
-      </ul>
-    </nav>
-
-</li>
-
-        <li class="md-nav__item">
-  <a href="#_14" class="md-nav__link">
-    <span class="md-ellipsis">
-      速记卡
-    </span>
-  </a>
-
-</li>
-
-        <li class="md-nav__item">
-  <a href="#_15" class="md-nav__link">
     <span class="md-ellipsis">
       来源
     </span>
@@ -2319,163 +2639,658 @@
 <blockquote>
 <p>I6 · 协调 rollout、奖励、训练与版本发布的闭环 · 难度 L3，先掌握自回归生成和策略梯度</p>
 </blockquote>
-<h2 id="_1">概念与边界</h2>
-<p>RL Infra 将采样轨迹、奖励、策略更新和新权重分发连成运行闭环。PPO 或 GRPO 定义学习信号，基础设施负责轨迹可用性、资源利用率与一致性。</p>
-<h3 id="_2">对象与相邻概念</h3>
-<table>
-<thead>
-<tr>
-<th>概念</th>
-<th>边界</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>SFT</td>
-<td>主要消费已备好的监督数据；在线 RL 由当前或近代策略持续生成数据。</td>
-</tr>
-<tr>
-<td>Rollout</td>
-<td>生成端提供 token、行为策略概率与版本，供训练端还原采样条件。</td>
-</tr>
-<tr>
-<td>Verifier</td>
-<td>根据可执行检查或模型评分产生信号，可能独立限流与扩容。</td>
-</tr>
-</tbody>
-</table>
-<h2 id="_3">为什么需要</h2>
-<p>生成逐 token 串行，训练集中处理整批序列，两者优化路径不同。若所有阶段按轮串行，Trainer 可能长时间等生成和奖励；若无限异步，生成的数据又容易过时。</p>
-<h2 id="_4">机制与公式</h2>
-<h3 id="_5">数据流与关键量</h3>
-<ol>
-<li>打包 prompts，固定 rollout 策略版本，记录 token、遮罩、行为 logprob 和结束原因。</li>
-<li>按 prompt 分组走验证器，完成奖励、过滤和批处理；Trainer 更新参数。</li>
-<li>训练分片重排、传输、安装并同步提交；切换期间保持请求的权重与 KV 一致。</li>
-</ol>
+<h2 id="_1">一、学习目标、问题与直觉</h2>
+<h3 id="11">1.1 为什么强化学习需要专门的训练基础设施</h3>
+<p>大语言模型的监督微调（Supervised Fine-Tuning，SFT）与强化学习（Reinforcement Learning，RL）都需要执行前向传播、计算损失和反向传播，但两者的数据生产方式存在根本差异。</p>
+<p>SFT 的训练样本通常预先准备，RL 的训练轨迹则需要由策略模型持续生成。</p>
+<p>在典型 SFT 中，训练器读取已有的输入与目标输出，利用 Teacher Forcing 并行计算目标 token 的条件概率。训练系统主要围绕数据加载、批处理、梯度计算和参数更新组织。</p>
+<p>在基于在线采样的 LLM RL 中，训练器首先需要获得当前策略生成的回答，再根据回答计算奖励、构造训练信号并更新参数。参数改变后，后续采样也应相应更新。</p>
+<p>以策略 <span class="arithmatex">\(\pi_{\theta}\)</span> 为例，一次训练迭代可抽象为：</p>
+<ul>
+<li>
+<p>Rollout Generation：使用策略版本 <span class="arithmatex">\(v\)</span> 对提示词采样，生成回答或多轮交互轨迹。</p>
+</li>
+<li>
+<p>Reward Computation：通过奖励模型、规则验证器或环境反馈产生奖励。</p>
+</li>
+<li>
+<p>Trainer Update：使用采样轨迹及相关统计量计算损失，更新策略参数 <span class="arithmatex">\(\theta\)</span>。</p>
+</li>
+<li>
+<p>Weight Synchronization：将更新后的参数发布到推理引擎，使后续 Rollout 使用新策略。</p>
+</li>
+</ul>
+<p>这里的四阶段是逻辑数据流，不意味着必须部署四组独立 GPU，也不意味着所有算法都严格执行一次采样对应一次更新。</p>
+<p>需要修正一个常见的简化表述：在线 RL 的数据并不一定严格来自训练器的最新策略。同步执行可以保持较强的 on-policy 一致性；异步执行允许采样策略滞后，但必须处理由此产生的数据分布偏移。</p>
+<p>RLHF、PPO、DPO、GRPO 的优化目标与算法差异详见站内对应页，本页关注它们如何由分布式系统执行。</p>
+<h3 id="12">1.2 核心不对称：生成慢，训练相对快</h3>
+<p>RL Infra 的第一个系统难题是 Rollout 与 Trainer 的工作负载具有不同的计算特征。</p>
+<p>Rollout 通常执行自回归生成，输出 token 之间存在依赖，难以像 SFT 的 Teacher Forcing 那样对整个目标序列同时完成计算。生成耗时还取决于回答长度、采样数量、推理批大小和外部环境响应。</p>
+<p>Trainer 则对已经采集的轨迹执行相对规则的张量运算。对于某些短轨迹、轻量更新的配置，生成阶段可能明显长于训练阶段。</p>
+<p>这种不对称并非普遍定律：长序列反向传播、多轮优化、复杂奖励模型或大规模参数更新也可能使其他阶段成为瓶颈。因此，生成慢、训练快应作为待测量的工作负载特征，而不是算法必然性质。</p>
+<p>更重要的是，两类工作负载可能使用不同的执行引擎。Rollout 偏向推理吞吐与动态请求管理，Trainer 偏向大批量梯度计算。即便单个引擎性能优秀，阶段切换、数据传输和资源等待仍可能造成整体低效。</p>
+<h3 id="13-51">1.3 一个 51 秒训练轮次的直觉算例</h3>
+<p>假设某同步 RL 系统每轮耗时 51 秒，其中 Trainer 执行参数更新需要 10 秒，其余 41 秒由 Rollout、奖励计算、权重同步及相关开销共同构成。</p>
+<p>【性质：给定假设下的算术结果】</p>
 <div class="arithmatex">\[
-A_i=(r_i-\bar r)/(\sigma_r+\epsilon),\qquad \rho_t=\exp(\log\pi_\theta(a_t|s_t)-\log\pi_b(a_t|s_t))
+T_{\mathrm{round}}=T_{\mathrm{rollout}}
++T_{\mathrm{reward}}
++T_{\mathrm{train}}
++T_{\mathrm{sync}}=51\ \mathrm{s}
 \]</div>
-<p><span class="arithmatex">\(r_i\)</span> 为候选奖励，<span class="arithmatex">\(\bar r,\sigma_r\)</span> 为组均值和标准差，<span class="arithmatex">\(\epsilon\)</span> 为数值稳定项。<span class="arithmatex">\(\rho_t\)</span> 比较当前策略 <span class="arithmatex">\(\pi_\theta\)</span> 与行为策略 <span class="arithmatex">\(\pi_b\)</span> 在状态 <span class="arithmatex">\(s_t\)</span> 下选择动作 <span class="arithmatex">\(a_t\)</span> 的概率；剪裁与失配诊断围绕这个比例。</p>
+<p>Trainer 时间占比为：</p>
 <div class="arithmatex">\[
-N_{\rm out}=PG\bar L,\qquad T_{\rm gen}\approx N_{\rm out}/R+T_{\rm other}
+\frac{T_{\mathrm{train}}}{T_{\mathrm{round}}}
+=\frac{10}{51}\approx19.6\%
 \]</div>
-<p><span class="arithmatex">\(P\)</span> 是 prompt 数，<span class="arithmatex">\(G\)</span> 为每组样本，<span class="arithmatex">\(\bar L\)</span> 为平均输出长度，<span class="arithmatex">\(R\)</span> 为聚合输出速度，<span class="arithmatex">\(T_{\rm other}\)</span> 含 Prefill、调度和长尾。数据消费需另外考虑遮罩和过滤。</p>
-<h2 id="_6">数值例子</h2>
-<h3 id="_7">假设与计算</h3>
+<p>这意味着，即使通过优化算子使 Trainer 的计算时间趋近于零，且其他阶段耗时保持不变，理论加速上限也只有：</p>
+<div class="arithmatex">\[
+S_{\max}=\frac{51}{51-10}
+=\frac{51}{41}\approx1.24
+\]</div>
+<ul>
+<li>
+<p>【性质：Amdahl 定律在固定工作量、其他耗时不变假设下的理论上限，不是实测加速比。】</p>
+</li>
+<li>
+<p>该结果揭示了一个重要的工程事实：局部 GPU 算力提升，不等于训练端到端吞吐同比例提升。</p>
+</li>
+</ul>
+<p>如果 Trainer 在等待生成数据，增加训练 GPU 可能只会增加空闲资源。反过来，如果 Rollout 速度远超训练消费能力，队列会持续积压，样本可能在进入训练器前就已经过时。</p>
+<h3 id="14">1.4 从串行执行转向流水线编排</h3>
+<p>RL Infra 的核心优化方向，是将相互依赖的阶段组织为可协调的数据流水线。</p>
+<p>同步执行强调版本一致性和实现简单，但容易产生阶段间空闲。异步执行允许 Rollout 生产下一批数据时，Trainer 消费上一批数据，从而重叠计算与通信。</p>
+<p>不过，异步不是免费加速。</p>
+<p>例如，使用 v40 生成的轨迹在 v43 下参与训练，行为策略与当前训练策略已不完全相同。这形成 off-policy 偏移，可能影响更新估计与训练稳定性。是否能够使用这些轨迹，取决于具体优化目标、版本差距及纠偏机制，而不能仅凭相差三个版本就判定有效或无效。</p>
+<p>因此，系统设计需要同时控制吞吐、队列深度、权重版本滞后与样本有效性。</p>
+<p>【证据等级：论文已发表，2025】HybridFlow（EuroSys 2025） 研究了 RLHF 训练与生成之间的数据流和资源组织问题。【证据等级：官方文档，2026 年核验】OpenRLHF 异步训练文档 展示了通过异步队列协调采样与训练的工程实现。它们说明了可行的系统设计方向，但不意味着异步配置在任何负载下都更快或更稳定。</p>
+<h3 id="15">1.5 学完本页应建立的系统视角</h3>
+<p>理解 RL Infra，应能够从以下三个层面分析训练任务：</p>
+<ul>
+<li>
+<p>数据流：轨迹由哪个策略版本生成，经过什么奖励处理，何时进入 Trainer。</p>
+</li>
+<li>
+<p>资源流：哪些设备正在生成、训练、同步或等待，瓶颈是否随着阶段重叠而转移。</p>
+</li>
+<li>
+<p>控制流：何时更新权重，允许多少版本滞后，队列积压或训练异常时如何暂停与恢复。</p>
+</li>
+</ul>
+<p>诊断时应优先观察阶段耗时、设备利用率、队列等待时间、轨迹长度分布、策略版本差距与有效样本吞吐，而不是仅查看训练器的 tokens/s。</p>
+<p>【工程经验，2026】一个有效的 RL 基础设施追求的不是单个阶段最快，而是在可接受的策略滞后与训练稳定性约束下，持续产出有效学习信号，并降低单位有效更新的端到端成本。</p>
+<p>这也是 RL Infra 与传统训练加速问题的关键区别：优化对象从单个计算任务，转变为相互反馈、持续演化的训练系统。</p>
+<h2 id="_2">二、机制（一）：角色与流水线</h2>
+<p>RL Infra 的核心不是单个模型的训练速度，而是如何让样本生成、奖励计算、策略更新和权重同步组成持续运行的数据流水线。与监督微调（SFT）直接消费固定数据集不同，在线强化学习需要用当前或近期策略生成新样本，再将反馈转化为训练信号。因此，生成吞吐、训练吞吐、资源分配和策略版本一致性共同决定系统效率。</p>
+<h3 id="21">2.1 四类核心角色及其数据契约</h3>
+<p>典型的在线 RL 系统包含以下角色：</p>
+<p>Actor / Rollout Engine（策略与采样引擎）：Actor 表示被优化的策略模型，参数记为 <span class="arithmatex">\(\theta\)</span>；Rollout Engine 使用该策略的某个权重快照执行推理，生成回答、工具调用或完整交互轨迹。二者逻辑上属于同一策略，但物理上不一定是同一个进程。Rollout 输出不仅包括文本，还应包含 token ID、有效长度、生成掩码、采样时的策略版本，以及算法所需的旧策略 log-probability。后者可在生成时记录，也可由匹配版本的模型重新计算。</p>
+<ul>
+<li>
+<p>Reward（奖励计算器）：接收生成轨迹并输出奖励。奖励可以来自规则校验器、可执行测试、独立 Reward Model，或多种信号的组合。规则奖励不一定需要 GPU，而神经网络奖励模型可能占用独立显存。奖励计算应保留输入样本标识、失败原因和奖励来源，避免超时或校验失败被误当作低质量回答。</p>
+</li>
+<li>
+<p>Trainer（策略训练器）：消费轨迹、奖励和必要的概率信息，构造优化目标，完成反向传播、梯度累积与优化器更新。Trainer 持有可训练参数及优化器状态，而 Rollout Engine 通常只需要推理权重。这是两者显存需求不同的根本原因。</p>
+</li>
+<li>
+<p>Critic（价值估计器，可选）：在使用独立价值函数的 Actor-Critic 或 PPO 配置中，Critic 估计状态价值，辅助构造优势估计，通常需要单独的前向和训练过程。但采用组内相对奖励的 GRPO 类方法时，可以不训练独立 Critic。<strong>没有 Critic 不等于没有优势估计，也不等于没有参考策略或 KL 约束。</strong>算法细节详见站内 <a href="../../../llm/rlhf-dpo-grpo/">RLHF/DPO/GRPO</a> 对应页。</p>
+</li>
+</ul>
+<p>上述角色属于逻辑划分，不必一一对应独立 GPU。参考策略（Reference Policy）也可能作为额外的前向计算角色存在，但通常不需要执行梯度更新。</p>
+<h3 id="22-rollout">2.2 从一次 Rollout 到策略更新</h3>
+<p>同步训练的一轮可以抽象为：</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>Prompt Batch
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    ↓
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>Rollout Engine（策略快照 v40）
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    ↓
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>生成轨迹 + Token Mask + 采样元数据
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    ↓
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>Reward / Critic / Reference（按算法需要）
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    ↓
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>优势与训练样本组装
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    ↓
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>Trainer（计算损失、反传、更新）
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>    ↓
+<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>权重导出与同步
+<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>    ↓
+<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>Rollout Engine（加载新版本）
+</code></pre></div>
+<p>这是一种阶段性同步执行模型，不是所有 RL Infra 必须遵循的唯一执行顺序。奖励模型、参考模型和 Critic 的部分计算可以并行，训练与下一批生成也可以在满足算法约束时重叠。</p>
+<p>每个阶段都应定义明确的数据契约：输入输出形状、版本标识、失败重试规则和完成条件。例如，生成阶段必须区分正常 EOS、长度上限截断和异常中断；训练阶段必须区分真正参与损失计算的响应 token 与仅作为条件的 Prompt token。</p>
+<p>对于多轮 Agent Rollout，还需要保留工具响应、动作边界和环境状态。否则，即使最终文本相同，也未必能够重建原始训练轨迹。</p>
+<h3 id="23">2.3 共置与分离部署的资源交换</h3>
+<p><strong>共置部署（Colocation）</strong>让 Actor Trainer 与 Rollout Engine 共享一组 GPU，在生成和训练之间切换运行模式。</p>
+<p>优势是减少独立 GPU 池需求，并可通过权重重分片、缓存释放或状态卸载复用显存。代价是生成阶段与训练阶段通常不能在共享资源上完全并行，还可能产生权重转换、优化器状态迁移和推理引擎恢复开销。</p>
+<p><strong>分离部署（Disaggregation）</strong>则为 Rollout 和 Trainer 分配不同 GPU 池，使生成下一批样本与训练上一批样本形成流水重叠。</p>
+<p>这种部署提高了并发潜力，但需要承担额外的模型副本、权重传输、网络通信和版本管理成本。若 Rollout 生产速度长期高于 Trainer 消费速度，队列还会不断积累旧策略样本。</p>
+<p>因此，不能简单认为“分离一定更快”或“共置一定更省显存”。前者需要足够的并行工作量抵消通信成本，后者需要合理的卸载与峰值显存控制。</p>
+<p>证据等级：官方文档，2026。 verl Engine Workers 与 OpenRLHF Async Training 均描述了角色共置、独立推理资源及异步执行相关机制。具体支持范围取决于所使用的版本和配置。</p>
+<h3 id="24">2.4 长尾生成为何拖慢整批训练</h3>
+<p>Rollout 的工作量不能只用样本数量衡量，还要考虑生成 token 数量及请求完成时间。</p>
+<p>假设一个批次包含 64 条轨迹，其中 60 条较快完成，另外 4 条生成很长。如果系统设置了严格的整批完成屏障（Batch Barrier），Trainer 就必须等待最后几条轨迹，即使绝大多数 GPU 生成任务已经结束。</p>
+<p><strong>机制结论：</strong>在这种同步屏障下，阶段结束时间由最慢的完成路径决定，而不是平均样本耗时。</p>
+<p>工程上可以采用连续批处理、完成即入队、按长度分桶、动态补充请求，以及设置最大生成长度等措施。不过，长度分桶只是降低负载差异，无法消除生成长度的不确定性。</p>
+<p>部分轨迹提前交付可以改善流水重叠，但必须满足训练样本完整性约束。简单截断长回答可能改变任务成功率、奖励分布及训练目标，不能将其视为纯性能优化。</p>
+<p>建议同时监控生成长度的 P50/P95/P99、完成轨迹数、生成 token/s、屏障等待时间和截断比例。若 token/s 正常但整批耗时持续偏高，应优先检查长尾请求，而不是直接增加 Trainer GPU。</p>
+<h3 id="25-grpo">2.5 GRPO 组采样改变了流水形状</h3>
+<p>GRPO 类方法通常为同一 Prompt 生成 <span class="arithmatex">\(G\)</span> 条回答，再根据组内奖励构造相对学习信号。系统处理单元因此从单条轨迹扩展为带有 Group ID 的轨迹集合。</p>
+<p>例如，32 个 Prompt、每题采样 4 条，会产生 128 条候选轨迹。这是确定的样本数量关系，并不意味着生成成本恰好变为单采样的四倍，因为实际成本还受长度、批处理效率与共享前缀影响。</p>
+<p>组采样引入三个工程约束：</p>
+<p>第一，同组成员应保持正确的 Prompt 和策略版本关联，不能在队列重排后错误混组。</p>
+<p>第二，对于需要完整组统计量的优势计算，即使部分成员已经评分，也必须等待其余有效成员或执行明确的缺失组处理规则。</p>
+<p>第三，超时、拒绝生成及校验失败会造成组不完整。直接删除失败成员可能改变组内奖励分布；补采样则增加延迟，并需要明确采样版本是否允许变化。</p>
+<p><strong>工程经验，2026：</strong>可以采用组级完成队列与长度感知调度，但应同步记录完整组比例、组内奖励方差和超时原因。GRPO 的优势计算及特殊情形处理详见站内对应页。</p>
+<h3 id="26">2.6 权重同步是流水线的版本边界</h3>
+<p>Trainer 完成更新后，Rollout Engine 不会自动获得新参数，必须执行显式权重同步或快照切换。</p>
+<p>同步模式通常在下一轮生成前完成更新；异步模式则允许生成和训练使用不同版本。例如，Rollout 使用 v40 生成样本，而 Trainer 已推进至 v43。</p>
+<p>这种版本滞后不必然导致训练失效，但它改变了数据与当前策略之间的关系，必须按照具体算法的 off-policy 容忍范围处理。不能仅凭版本号差距判断样本是否可用，还应关注策略分布差异、概率记录是否准确及训练目标采用的修正机制。</p>
+<p>工程诊断顺序应是：先检查阶段耗时和队列积压，再检查长尾与组完成率，最后检查权重同步耗时、版本滞后和训练稳定性。原页 51 秒串行轮次中 Trainer 约占 19.6%，说明仅优化训练计算无法消除其余阶段的等待；但异步重叠的实际收益仍需扣除通信、调度和稳定性成本。</p>
+<h2 id="_3">三、机制（二）：权重同步与版本滞后</h2>
+<p>在 RL Infra 中，Trainer 与 Rollout 引擎虽然服务于同一个策略模型，却通常维护两套不同的参数表示。Trainer 持有正在优化的参数 <span class="arithmatex">\(\theta\)</span>、梯度和优化器状态；Rollout 引擎持有用于推理的参数副本。权重同步（Weight Synchronization）负责让生成端追上训练端，而版本滞后（Policy Lag）衡量两端策略的不一致。</p>
+<p>两者共同形成系统级权衡：同步过于频繁，参数搬运与生成暂停会吞噬吞吐收益；同步过于稀疏，Rollout 数据可能逐渐偏离 Trainer 当前策略，增加训练不稳定性。</p>
+<h3 id="31">3.1 权重同步不等于复制一次模型</h3>
+<p>一次完整的 Trainer → Rollout 同步通常包含以下环节：</p>
+<ul>
+<li>
+<p>参数导出：从 FSDP、Tensor Parallel 或其他训练分片布局中提取参数。若目标布局不同，可能需要 All-Gather、重分片或参数重排。</p>
+</li>
+<li>
+<p>格式转换：将训练端张量转换为推理引擎要求的名称、形状、数据类型及布局。训练精度和推理精度不同时，还可能发生类型转换。</p>
+</li>
+<li>
+<p>跨设备传输：通过 GPU 通信、共享内存、主机内存或网络传递权重。传输路径取决于 Trainer 与 Rollout 是否共置。</p>
+</li>
+<li>
+<p>推理端装载：更新运行中模型的参数，必要时暂停新请求、处理正在执行的请求，并校验参数版本。</p>
+</li>
+<li>
+<p>恢复生成：确认所有相关副本使用一致版本后，解除同步屏障。</p>
+</li>
+</ul>
+<p>因此，同步开销不能简单等同于模型参数字节数除以网络带宽。</p>
+<p>在简化假设下，可将同步延迟近似表示为：</p>
+<div class="arithmatex">\[
+T_{\mathrm{sync}}
+\approx
+T_{\mathrm{export}}
++
+T_{\mathrm{convert}}
++
+\frac{S_{\mathrm{transfer}}}{B_{\mathrm{eff}}}
++
+T_{\mathrm{load}}
++
+T_{\mathrm{barrier}}
+\]</div>
+<p>其中 <span class="arithmatex">\(S_{\mathrm{transfer}}\)</span> 为实际传输字节数，<span class="arithmatex">\(B_{\mathrm{eff}}\)</span> 为有效传输带宽。</p>
+<p>性质：数值近似。 该式假设各阶段基本串行；如果导出、转换和传输能够流水重叠，总耗时不等于各项直接相加。多副本广播、通信竞争和跨节点重分片也会改变有效带宽。</p>
+<p>工程优化通常有三条路径：</p>
+<ul>
+<li>
+<p>减少搬运量：使用参数增量同步、适配器同步或合适的分片传输，但必须保证接收端基线正确。</p>
+</li>
+<li>
+<p>降低转换成本：尽量让训练端导出布局与推理端装载布局匹配。</p>
+</li>
+<li>
+<p>隐藏同步延迟：通过双缓冲或异步传输重叠计算，但必须防止正在生成的请求读取混合版本。</p>
+</li>
+</ul>
+<p>例如，verl 的 Worker 设计提供参数导出与独立 Checkpoint Engine 路径；vLLM 提供权重传输及装载接口。具体后端能力随版本变化，不应把某一版本的实现视为框架的永久保证。</p>
+<p>证据等级：官方文档，2026 年在线版本。参见 verl Engine Workers 与 vLLM Weight Updates。</p>
+<h3 id="32-policy-lag">3.2 同步频率与 Policy Lag 的交换</h3>
+<p>设 Trainer 当前参数版本为 v43，某批 Rollout 由 v40 生成，则该批数据相对于当前训练版本滞后三次参数更新。</p>
+<p>这里的版本差只是计数，并不直接表示策略分布差异：三次很小的更新可能影响有限，一次很大的更新也可能造成显著偏移。</p>
+<p>可以区分两类系统：</p>
+<ul>
+<li>
+<p>同步式流水线：固定策略生成一批数据，完成训练更新，再同步新权重。优点是版本关系容易追踪；缺点是同步屏障可能导致资源等待。</p>
+</li>
+<li>
+<p>异步式流水线：Rollout 与 Trainer 并行运行，数据经队列交付。优点是提升设备利用率；缺点是队列积压、生成耗时及同步间隔共同扩大版本滞后。</p>
+</li>
+</ul>
+<p>假设每 K 次优化器更新同步一次，增加 K 通常可以摊薄同步成本，却也可能让更多轨迹由旧策略产生。</p>
+<p>性质：工程经验，而非普适单调定律。 实际滞后还取决于参数更新速度、轨迹生成时长、队列深度及请求调度。</p>
+<p>因此，同步策略不能只记录 K，还应同时监控：</p>
+<p>轨迹生成版本与消费版本的差值；</p>
+<p>Rollout 数据从生成到训练的实际等待时间；</p>
+<p>当前策略与行为策略的分布差异；</p>
+<p>同步耗时、Trainer 空闲时间和 Rollout 吞吐。</p>
+<h3 id="33">3.3 重要性采样修正的系统含义</h3>
+<p>当生成版本为 v40，训练版本为 v43 时，样本来自行为策略 <span class="arithmatex">\(\mu_{\mathrm{v40}}\)</span>，而更新目标可能依赖当前策略 <span class="arithmatex">\(\pi_{\theta}\)</span>。</p>
+<p>这就是典型的 Off-Policy 数据问题。</p>
+<p>在相同 Prompt 分布、相同环境转移机制、完整轨迹概率可计算，且目标策略的概率支持集包含于行为策略支持集的假设下，轨迹重要性权重为：</p>
+<div class="arithmatex">\[
+w(\tau\mid x)
+=
+\frac{\pi_{\theta}(\tau\mid x)}
+{\mu_{v40}(\tau\mid x)}
+=
+\exp\left(
+\sum_{i=1}^{|\tau|}
+\left[
+\log\pi_{\theta}(y_i\mid x,y_{&lt;i})
+-
+\log\mu_{v40}(y_i\mid x,y_{&lt;i})
+\right]
+\right)
+\]</div>
+<p>对满足可积性条件的轨迹函数 <span class="arithmatex">\(f\)</span>，有：</p>
+<div class="arithmatex">\[
+\mathbb{E}_{\tau\sim\pi_{\theta}(\cdot\mid x)}
+[f(\tau)]
+=
+\mathbb{E}_{\tau\sim\mu_{v40}(\cdot\mid x)}
+[w(\tau\mid x)f(\tau)]
+\]</div>
+<p>性质：假设下的数学恒等式。 它不意味着有限样本估计必然稳定，也不意味着直接替换策略梯度中的某个比率即可得到无偏梯度。</p>
+<p>完整轨迹的权重是逐 Token 比率的乘积。随着序列增长，少数极大权重可能主导估计，使方差迅速增加。</p>
+<p>工程中常采用 Token 级裁剪、截断重要性采样（Truncated IS）、异常样本过滤或限制策略滞后来控制风险。</p>
+<p>性质：经验性稳定化方法。 裁剪通常引入偏差，Token 级修正也不自动等价于完整轨迹分布修正；具体目标函数与推导详见站内 RLHF/DPO/GRPO 页。</p>
+<p>系统实现还必须保存或可靠重建真实行为策略的 Log Probability。仅保存模型版本号并不充分：Temperature、Top-p、Top-k、精度和推理后端差异均可能影响实际采样分布。</p>
+<p>尤其不能在 <span class="arithmatex">\(\pi_{\mathrm{old}}\)</span> 与实际 Rollout 行为策略不同的情况下，直接把 <span class="arithmatex">\(\pi_{\mathrm{old}}\)</span> 的概率当作采样分母。</p>
+<h3 id="34">3.4 版本滞后何时成为正确性问题</h3>
+<p>必须区分三个层次：</p>
+<ul>
+<li>
+<p>第一层：效率损失。 Rollout 使用旧版本，但 Trainer 知道样本来源，且采用允许 Off-Policy 数据的更新方法。这时滞后主要表现为样本效率或方差问题。</p>
+</li>
+<li>
+<p>第二层：统计稳定性风险。 策略差异过大，重要性权重高度集中，导致有效样本量下降、梯度噪声增加。此时即使公式正确，有限样本训练也可能失稳。</p>
+</li>
+<li>
+<p>第三层：正确性错误。 以下情况已不只是性能退化：</p>
+</li>
+</ul>
+<p>把旧策略数据误标为当前策略生成的数据；</p>
+<p>用错误的行为概率计算重要性比率；</p>
+<p>参数更新非原子化，单条轨迹读取到不一致的权重状态，却仍被标记为单一版本；</p>
+<p>同步失败后部分 Rollout 副本继续使用旧参数，但版本元数据已前移；</p>
+<p>过滤或截断改变实际采样分布，却仍假设数据来自未修改的原始策略。</p>
+<p>这些错误会破坏算法所依赖的数据分布假设，不能仅靠增加训练轮数弥补。</p>
+<h3 id="35">3.5 工程诊断与控制闭环</h3>
+<p>排查异步训练不稳定时，应先核验数据血缘，再判断是否需要改变同步频率。</p>
+<p>每批轨迹至少记录 <code>rollout_version</code>、<code>trainer_version</code>、生成时间、使用的采样配置及行为 Log Probability；每次同步记录源版本、目标副本、成功状态与装载完成时间。</p>
+<p>如果发现训练吞吐提高但奖励持续恶化，应检查版本滞后分布、重要性比率分位数、裁剪比例和有效样本量，而非立即提高学习率或扩大 Batch。</p>
+<p>可设置版本滞后上限，对超限样本选择等待、丢弃或进入经过验证的 Off-Policy 修正路径。阈值应通过质量与吞吐实验确定，不存在通用的安全版本差。</p>
+<p>最后，权重同步必须具有明确的版本提交点：只有参数装载完成、相关副本校验通过后，才能对新请求宣告新版本生效。否则，控制面记录的版本与数据面实际执行的权重可能分离。</p>
+<p>RL Infra 的核心目标不是让同步次数最少，而是在可追踪的数据来源、可控的策略偏移与足够高的资源利用率之间建立稳定闭环。</p>
+<h2 id="_4">四、机制（三）：异步化与训练稳定性</h2>
+<p>RL Infra 的异步化，本质是将 Rollout、Reward、Trainer、Weight Sync 从严格的轮次屏障改造成可重叠执行的生产者—消费者流水线。目标是减少 GPU 空转，提高单位时间内完成的有效训练更新数。但异步不是免费加速：资源利用率提高的同时，策略版本滞后、样本分布偏移、队列积压和故障恢复复杂度也会增加。</p>
+<h3 id="41">4.1 全异步流水：吞吐收益从哪里来</h3>
+<p>同步模式中，Trainer 必须等待当前批次的 Rollout 和奖励计算结束；更新完成后，Rollouter 才加载新权重并开始下一轮。</p>
+<p>全异步模式则允许：</p>
+<p>Rollouter 持续使用某个已发布的策略版本生成样本。</p>
+<p>Reward Worker 独立消费生成结果并返回奖励。</p>
+<p>Trainer 从缓冲区获取合格样本，持续执行参数更新。</p>
+<p>Parameter Synchronizer 按策略发布新权重，Rollouter 在安全边界切换版本。</p>
+<p>性质：稳态吞吐上界的简化模型。 假设各阶段处理独立、队列容量充足，且忽略同步和调度开销：</p>
+<div class="arithmatex">\[
+T_{\mathrm{async}}
+\approx
+\max(T_{\mathrm{rollout}},T_{\mathrm{reward}},
+T_{\mathrm{train}},T_{\mathrm{sync}})
+\]</div>
+<p>其中各时间必须先换算为处理同等样本量的有效服务时间。若多副本并行，还需考虑各阶段副本数。此式描述稳态瓶颈，不是单批次端到端延迟的恒等式。</p>
+<p>例如原页串行轮次为 51 秒，其中 Trainer 为 10 秒，占约 19.6%。即使完全重叠 Trainer，也不能直接推断获得五倍加速：生成、判分和权重同步仍然消耗资源，最慢阶段决定最终吞吐。</p>
+<p>工程上还必须设置队列背压（Backpressure）。若 Rollouter 长期生产快于 Trainer 消费，无界队列会让样本越来越旧，而不是持续提高有效吞吐。</p>
+<h3 id="42">4.2 策略滞后与陈旧梯度不是同一问题</h3>
+<p>异步系统存在两种需要分别监控的滞后：</p>
+<ul>
+<li>
+<p>Policy Staleness：生成样本时使用 <span class="arithmatex">\(\theta_{\mathrm{v40}}\)</span>，Trainer 消费时已经更新到 <span class="arithmatex">\(\theta_{\mathrm{v43}}\)</span>。样本来自旧行为策略，可能产生 Off-policy 偏移。</p>
+</li>
+<li>
+<p>Gradient Staleness：某个梯度基于较早的参数状态计算，却在参数已经更新后才被应用。这通常发生在进一步异步化的多训练器或参数服务器架构中。</p>
+</li>
+</ul>
+<p>前者不必然意味着后者。单 Trainer 串行更新、Rollouter 异步采样时，可以存在旧策略样本而不存在延迟提交的梯度。</p>
+<p>版本差是可观测代理量，不是策略分布偏移的精确度量。即使只差一次更新，若参数变化很大，分布也可能明显偏移。</p>
+<p>样本应携带 <code>policy_version</code>、生成时的行为策略 Log Probability、采样配置和唯一标识。Trainer 应检查版本差、重要性比率分布、裁剪比例与有效样本量，而不能仅凭队列时间决定样本是否可靠。</p>
+<p>可选控制策略包括：</p>
+<p>限制最大版本滞后，超限样本等待重新匹配或直接丢弃。</p>
+<p>限制 Outstanding Batches，避免生成端无限超前。</p>
+<p>使用适合具体训练目标的 Off-policy 修正，并保留同步训练作为对照基线。</p>
+<p>IMPALA（ICML 2018，论文已发表）通过 V-trace 处理分离式 Actor-Learner 的策略偏移，但不能据此认为 V-trace 能直接适配所有 LLM RL 目标。</p>
+<p>Proceedings of Machine Learning Research</p>
+<p>verl 的 V1 异步训练文档（2026，官方文档）提供异步模式、队列容量和版本滞后控制；这些是具体版本的工程能力，不代表所有框架具有相同语义。</p>
+<p>verl documentation</p>
+<h3 id="43">4.3 奖励服务化：避免判分成为隐形瓶颈</h3>
+<p>Reward 不一定只是一次简单函数调用。规则校验、代码执行、Reward Model 推理和外部 Judge 的成本差异很大。</p>
+<p>服务化后，奖励计算可以独立扩容，但会引入新的限制：</p>
+<ul>
+<li>
+<p>长尾延迟：少数耗时任务阻塞整组样本提交。</p>
+</li>
+<li>
+<p>外部限流：Judge API 的吞吐和并发限制引发队列堆积。</p>
+</li>
+<li>
+<p>结果不一致：Judge 模型或评分规则更新，使同一输入在不同时间获得不同分数。</p>
+</li>
+<li>
+<p>重复执行：超时重试可能重复计费，甚至产生不同的随机判分。</p>
+</li>
+</ul>
+<p>推荐为每个判分任务建立包含样本 ID、Reward 版本、评分配置的幂等键；使用有界并发、超时、重试与失败隔离，并分别记录排队时间和实际执行时间。</p>
+<p>工程经验（2026）：奖励服务扩容前，应先比较 Rollout 产出速率、Reward 完成速率和 Trainer 消费速率。仅增加 GPU 数量无法解决外部 API 限流或执行沙箱拥塞。</p>
+<p>失败判分不能直接填入零奖励，因为零可能是合法结果；应显式标记 failed、timeout 或 invalid，再由训练策略决定是否丢弃或重试。</p>
+<h3 id="44">4.4 崩溃恢复：检查点必须覆盖一致性边界</h3>
+<p>普通模型权重文件不足以完整恢复异步 RL。Trainer 恢复到第 100 步时，Rollouter 可能仍持有第 97 步权重，消息队列还保存着第 95～99 步生成的样本。</p>
+<p>完整恢复至少需要协调：</p>
+<ul>
+<li>
+<p>Trainer 状态：参数、优化器、学习率调度器、训练步数和随机数状态。</p>
+</li>
+<li>
+<p>Rollout 状态：已发布权重版本、生成任务标识和采样配置。</p>
+</li>
+<li>
+<p>队列状态：已提交、处理中、待消费任务及消费偏移。</p>
+</li>
+<li>
+<p>奖励状态：Reward 版本、已完成结果和幂等记录。</p>
+</li>
+<li>
+<p>推荐使用原子发布的检查点 Manifest：先写入状态文件，校验完整性，再提交可见的恢复点。恢复后按照训练步数及策略版本重新协调队列。</p>
+</li>
+</ul>
+<p>检查点越频繁，重复计算损失越小，但 I/O、存储和同步开销越高。</p>
+<p>工程经验（2026）：采用周期性完整检查点，加上较高频率的任务进度日志，是常见折中。队列通常采用至少一次投递配合幂等消费；它不自动保证训练更新恰好执行一次。严格的位级复现还取决于算子确定性及并发执行顺序。</p>
+<h3 id="45">4.5 稳定性监控：指标必须落到具体服务</h3>
+<p>不能只在 Trainer 输出一个平均 Reward，就认为训练稳定。</p>
+<ul>
+<li>
+<p>KL：Trainer 记录策略相对 Reference Policy 的 KL 估计及分位统计；另行监控当前策略与行为策略之间的偏移。两者含义不同，详见站内 RLHF/DPO/GRPO 页。</p>
+</li>
+<li>
+<p>Entropy：Trainer 统计策略 Token 分布熵；Rollouter 记录采样温度、输出长度和终止原因。熵持续下降可能提示策略过度集中，但不是崩溃的充分证据。</p>
+</li>
+<li>
+<p>Reward Drift：Reward Service 按模型版本、任务类别和长度区间记录奖励分布；同时保留固定验证集，用于区分真实能力变化与评分标准变化。</p>
+</li>
+<li>
+<p>系统健康度：Orchestrator 监控队列深度、样本年龄、版本滞后、失败重试率和各阶段空闲比例。</p>
+</li>
+<li>
+<p>建议建立联合诊断：当 Reward 上升但验证成功率不变、KL 或熵出现异常变化时，先检查奖励漂移、长度偏置和旧样本占比，而非直接增加训练步数。</p>
+</li>
+<li>
+<p>工程经验（2026）：异步训练应从同步基线、小容量缓冲区和严格版本约束开始，逐步放宽滞后阈值。每次放宽都同时比较有效样本吞吐、验证表现与稳定性指标。吞吐更高但训练结果持续恶化，不应判定为优化成功。</p>
+</li>
+</ul>
+<p>最终，异步 RL Infra 的目标不是让所有设备始终繁忙，而是在可控策略偏移、可恢复故障和可验证训练质量的约束下，提高有效学习吞吐。</p>
+<h2 id="_5">五、手算算例</h2>
+<p>本节构造一个完全虚构的 RL Infra 训练场景，依次计算 Rollout 生成量、串行训练轮次、异步流水吞吐与 Trainer 利用率，并分析权重版本滞后带来的代价。</p>
+<p>证据性质：教学假设与数学推导。 所有吞吐、延迟和资源配置均为虚构，不代表任何实际模型、GPU 或训练框架的基准性能。</p>
+<h3 id="51-rollout">5.1 Rollout 生成量与耗时</h3>
+<p>假设一次训练迭代包含：</p>
+<p>Prompt 数量：32。</p>
+<p>每个 Prompt 采样 8 条 Response。</p>
+<p>每条 Response 平均生成 1000 个输出 token。</p>
+<p>Rollout 集群有效生成吞吐：10000 token/s。</p>
+<p>暂不考虑输入 Prefill、通信、排队和重试开销。</p>
+<p>首先计算生成轨迹数量：</p>
+<div class="arithmatex">\[
+N_{\text{trajectory}}=32\times8=256
+\]</div>
+<p>再计算输出 token 总量：</p>
+<div class="arithmatex">\[
+N_{\text{token}}=32\times8\times1000
+=256000
+\]</div>
+<p>因此，理想生成耗时为：</p>
+<div class="arithmatex">\[
+T_{\text{rollout}}
+=\frac{256000}{10000}
+=25.6\ \text{s}
+\]</div>
+<p>性质：在给定固定吞吐假设下的数值计算，不是实际系统性能预测。</p>
+<p>这里的 10000 token/s 是整个 Rollout 集群的聚合有效输出吞吐，而不是单卡吞吐。</p>
+<p>真实系统还存在两个偏差：</p>
+<p>第一，1000 token 是平均值。不同 Response 可能提前遇到 EOS，或者达到 <code>max_new_tokens</code> 截断。若使用固定长度代替真实长度分布，容易误判计算需求。</p>
+<p>第二，Prompt 的 Prefill、生成调度和工具执行可能产生额外耗时。尤其在长短序列混合时，实际吞吐不一定保持恒定。</p>
+<p>更完整的工程估算应使用：</p>
+<div class="arithmatex">\[
+T_{\text{rollout}}
+\approx
+T_{\text{prefill}}
++
+\frac{N_{\text{output}}}{Q_{\text{effective}}}
++
+T_{\text{overhead}}
+\]</div>
+<p>该式是简化近似模型：要求各项耗时能够合理拆分，且 <span class="arithmatex">\(Q_{\mathrm{effective}}\)</span> 不重复计入额外开销。若 Prefill 与 Decode 存在重叠，不能直接把各项测量值机械相加。</p>
+<h3 id="52-trainer">5.2 串行训练轮次与 Trainer 利用率</h3>
+<p>假设系统还包含以下阶段：</p>
+<ul>
+<li>
+<p>Rollout：25.6 s。</p>
+</li>
+<li>
+<p>Reward：5.4 s。</p>
+</li>
+<li>
+<p>Trainer：10 s。</p>
+</li>
+<li>
+<p>权重同步：10 s。</p>
+</li>
+</ul>
+<p>各阶段完全串行，没有重叠执行：</p>
+<div class="arithmatex">\[
+T_{\text{serial}}
+=25.6+5.4+10+10
+=51\ \text{s}
+\]</div>
+<p>定义 Trainer 时间利用率为训练计算阶段占整个观察窗口的比例：</p>
+<div class="arithmatex">\[
+U_{\text{trainer}}
+=\frac{T_{\text{trainer}}}{T_{\text{wall}}}
+\]</div>
+<p>于是：</p>
+<div class="arithmatex">\[
+U_{\text{serial}}
+=\frac{10}{51}
+\approx19.6\%
+\]</div>
+<p>这意味着每个 51 s 轮次中，Trainer 只有 10 s 执行训练计算，其余 41 s 处于等待其他阶段完成的状态。</p>
+<p>注意，此处的利用率是Trainer 业务忙碌时间比例，不等同于 GPU SM Utilization，也不等同于训练设备的功耗利用率。</p>
+<p>如果 Rollout 与 Trainer 使用独立 GPU 池，Trainer 等待期间的设备可能空闲；如果共享设备，则其余时间可能正在执行生成任务。两种情况下的资源利用结论完全不同。</p>
+<h3 id="53">5.3 重叠流水后的吞吐</h3>
+<p>现在引入异步流水，假设：</p>
+<p>Rollout、Reward、Trainer 和权重同步使用互不阻塞的执行资源。</p>
+<p>相邻批次允许并行占据不同阶段。</p>
+<p>权重通过备用缓冲区传输，在批次边界安全切换，不中断当前生成。</p>
+<p>队列容量充足，且每批耗时保持不变。</p>
+<p>在这些理想化假设下，流水线稳态批次间隔由最慢阶段决定：</p>
+<div class="arithmatex">\[
+T_{\text{interval}}
+=\max(25.6,5.4,10,10)
+=25.6\ \text{s}
+\]</div>
+<p>首批仍需经历全部四阶段，耗时 51 s。但后续批次可以重叠执行。</p>
+<p>以 4 批为例：</p>
+<ul>
+<li>
+<p>批次 <span class="arithmatex">\(A\)</span>：0–51 s 完成。</p>
+</li>
+<li>
+<p>批次 <span class="arithmatex">\(B\)</span>：25.6–76.6 s 完成。</p>
+</li>
+<li>
+<p>批次 <span class="arithmatex">\(C\)</span>：51.2–102.2 s 完成。</p>
+</li>
+<li>
+<p>批次 <span class="arithmatex">\(D\)</span>：76.8–127.8 s 完成。</p>
+</li>
+</ul>
+<p>因此：</p>
+<div class="arithmatex">\[
+T_{\text{pipeline}}(n)
+=51+(n-1)\times25.6
+\]</div>
+<p>四批总耗时：</p>
+<div class="arithmatex">\[
+T_{\text{pipeline}}(4)
+=51+3\times25.6
+=127.8\ \text{s}
+\]</div>
+<p>串行执行四批需要 204 s，理想加速比：</p>
+<div class="arithmatex">\[
+S=\frac{204}{127.8}\approx1.60
+\]</div>
+<p>若计算整个四批观察窗口的 Trainer 时间利用率：</p>
+<div class="arithmatex">\[
+U_{\text{trainer,4}}
+=\frac{4\times10}{127.8}
+\approx31.3\%
+\]</div>
+<p>当批次数足够大，忽略首尾填充和排空开销时：</p>
+<div class="arithmatex">\[
+U_{\text{trainer,steady}}
+\approx\frac{10}{25.6}
+\approx39.1\%
+\]</div>
+<p>关键区别：31.3% 是四批有限窗口的实际计算结果，39.1% 是理想稳态近似。</p>
+<p>异步流水没有减少单批训练所需的计算量，而是通过阶段重叠减少等待，使批次完成频率提高。</p>
+<h3 id="54">5.4 吞吐不匹配与版本滞后</h3>
+<p>上述流水线中，Rollout 每 25.6 s 产出一批，而 Trainer 每 10 s 就能消费一批，因此生成阶段是瓶颈。</p>
+<p>即使继续把 Trainer 计算耗时从 10 s 缩短到 5 s，只要 Rollout 仍为 25.6 s，稳态批次间隔就不会缩短。</p>
+<p>反过来，若 Rollout 加速至 8 s，但 Trainer 仍需 10 s，权重同步也需 10 s，系统瓶颈便转移到训练或同步阶段。此时如果上游持续按更快速度生产，队列会逐渐积压。</p>
+<p>还需考虑策略版本：</p>
+<p>假设 Rollout 使用 v40 生成样本，而 Trainer 已更新到 v43。这些样本并非自动失效，但也不能直接视为 v43 策略的严格 on-policy 数据。</p>
+<p>版本差距 3 只是参数更新次数差，不等于策略分布距离。是否可以继续使用，取决于目标函数、重要性修正、采样概率记录及策略偏移程度；算法细节详见站内 RLHF、GRPO 对应页。</p>
+<p>工程上至少记录 <code>rollout_version</code>、<code>train_version</code>、队列等待时间、策略偏移指标与样本接受比例。当队列变长、版本差增大或训练异常波动时，应优先检查生成消费速率和样本新鲜度，而不是直接增加 Trainer GPU。</p>
+<h3 id="55">5.5 算例结论与适用边界</h3>
+<p>本算例得出三个结论：</p>
+<p>串行轮次耗时 51 s，Trainer 时间利用率约 19.6%。</p>
+<p>在完全重叠的理想流水中，稳态间隔降至 25.6 s，Trainer 时间利用率约 39.1%。</p>
+<p>流水吞吐改善以允许样本滞后、资源独立和同步不阻塞为前提，不能直接推导训练收敛更快。</p>
+<ul>
+<li>性质区分： 算术结果由假设确定；流水性能属于假设下的理论结果；实际吞吐、稳定性和最终模型质量必须通过端到端实验验证。</li>
+</ul>
+<p>实际部署时，应同时报告批次吞吐、Trainer 忙碌比例、版本滞后分布与训练质量指标。只报告某一阶段的加速比，无法证明 RL Infra 整体效率得到改善。</p>
+<h3 id="56">5.6 补充算例</h3>
 <p>32 个 prompt 各 4 个回答，每个输入 256、输出 512 tokens。128 条轨迹产生 65,536 输出 tokens，输入与输出合计 98,304 tokens。</p>
 <div class="arithmatex">\[
 T_{\rm serial}=65536/2048+4+3+10+2=51\ \mathrm{s}
 \]</div>
 <p>其中生成 36 秒、奖励 3 秒、训练 10 秒、同步 2 秒。充分重叠的理想轮次间隔约 36 秒，吞吐约为串行的 1.42 倍，需要额外资源且同步不一定可隐藏。</p>
 <p>每 token 128 KiB、并发 16、活跃长度 768 时 KV 约 1.5 GiB。若全部 128 条同时活跃，则为 12 GiB。</p>
-<p>在 51 秒串行轮次里，Trainer 阶段占比为 <span class="arithmatex">\(10/51\approx19.6\%\)</span>。这个比例衡量阶段级忙碌时间，需另看训练阶段内部的设备利用率。</p>
-<h2 id="_8">系统设计与权衡</h2>
-<h3 id="_9">设计轴</h3>
-<table>
-<thead>
-<tr>
-<th>设计选择</th>
-<th>代价与检查</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>共置</td>
-<td>共享 GPU 轮流生成与训练，显存重占用和切换时间需要单独预算。</td>
-</tr>
-<tr>
-<td>分离</td>
-<td>生成与训练分别扩缩容，吞吐更易流水化，额外需要通信资源和版本治理。</td>
-</tr>
-<tr>
-<td>同步</td>
-<td>发布边界原子一致；传输耗时取决于参数体量、布局转换与实测带宽。</td>
-</tr>
-<tr>
-<td>异步</td>
-<td>设置队列和滞后上限，监测行为分布偏差、过滤率与有效训练量。</td>
-</tr>
-<tr>
-<td>框架</td>
-<td>素材列举 verl 的 Hybrid Engine 与独立 rollout、OpenRLHF 的分角色部署、TRL 的共置或服务模式，以及 NeMo-RL 的权重重装。2025–2026 的异步与恢复能力依具体版本核对。</td>
-</tr>
-<tr>
-<td>容错</td>
-<td>checkpoint 需能关联模型、优化器与版本；验证器失败和组不完整要有可跟踪状态。</td>
-</tr>
-</tbody>
-</table>
-<h2 id="_10">失败模式与诊断</h2>
-<h3 id="_11">从现象到定位</h3>
-<table>
-<thead>
-<tr>
-<th>现象</th>
-<th>诊断与处理</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>长尾阻塞</td>
-<td>比较长度分位数、组完成时间及空闲 GPU；调整采样预算和分批策略。</td>
-</tr>
-<tr>
-<td>权重同步卡死</td>
-<td>逐 rank 核对通信日志、安装顺序和版本提交边界。</td>
-</tr>
-<tr>
-<td>策略滞后大</td>
-<td>看版本差、importance ratio 及剪裁率；限制旧轨迹使用。</td>
-</tr>
-<tr>
-<td>奖励吞吐不足</td>
-<td>观测验证队列、超时和错误；为验证器分别配额和扩容。</td>
-</tr>
-<tr>
-<td>logprob 不一致或组内奖励齐平</td>
-<td>用同一 token、模板和策略复算；检查采样变换、有效候选比例与任务难度。</td>
-</tr>
-</tbody>
-</table>
-<h2 id="_12">常见误解</h2>
+<h2 id="_6">六、工程权衡、常见误解、自测与参考文献</h2>
+<h3 id="61">6.1 框架选型：先确定系统约束，再比较功能</h3>
+<p>RL Infra 的框架选型不能只看支持多少种强化学习算法，还要看 Rollout、奖励计算、Trainer 与权重同步能否组成可观测、可恢复且语义正确的流水线。</p>
+<p>建议从六个维度评估：</p>
 <ul>
-<li>阶段忙碌时间比例与 GPU SM 利用率衡量不同层面。</li>
 <li>
-<p>版本差可用于队列治理，分布失配需比较概率。</p>
+<p>部署形态（Deployment）：单机还是多机？Rollout 与 Trainer 共享 GPU（Colocation）还是独立部署（Disaggregation）？共享部署节约资源，但需要处理显存切换；分离部署便于并行，却增加权重传输和跨节点通信。</p>
 </li>
 <li>
-<p>7B BF16 约 14 GB 的权重只是训练显存的一部分。</p>
+<p>同步语义（Synchronization）：同步轮次、流水重叠还是异步队列？更新发生在 Rollout 边界还是生成过程中？能否明确记录生成策略版本？</p>
 </li>
-<li>生成与训练的 tokens/s 必须换算到同一有效工作量。</li>
+<li>
+<p>权重更新（Weight Update）：支持全量同步、分片传输还是增量更新？更新期间是否需要暂停请求？失败后能否阻止部分 Worker 使用旧权重继续生成？</p>
+</li>
+<li>
+<p>恢复能力（Recovery）：Checkpoint 是否包含模型、优化器、学习率调度器、数据游标、随机状态和队列消费位置？重启后是否会遗漏或重复消费样本？</p>
+</li>
+<li>
+<p>可观测性（Observability）：能否分别监测 Rollout 吞吐、Trainer 利用率、队列深度、权重更新时间、版本滞后与训练稳定性？</p>
+</li>
+<li>
+<p>生态兼容性：是否支持当前模型架构、训练并行策略、推理后端及集群调度方式？示例能运行不等于目标规模下稳定可用。</p>
+</li>
 </ul>
-<h2 id="_13">自测问题</h2>
-<h3 id="1-trainer-20">1. Trainer 为什么可能仅在约 20% 的轮次时间工作？</h3>
-<p><strong>参考答案。</strong> 生成、奖励和更新串行时，Trainer 等待可用轨迹；流水线可减少等待但增加一致性开销。</p>
-<h3 id="2-3281000-token">2. 32×8×1,000 输出 token 需要多久？</h3>
-<p><strong>参考答案。</strong> 256,000 tokens，按 2,000 output token/s 理想 128 秒，另计 Prefill 等。</p>
-<h3 id="3-7b">3. 同一个 7B 模型为什么还要权重转换？</h3>
-<p><strong>参考答案。</strong> 训练与推理分片不同，需重排、安装全部 rank 并一致提交。</p>
-<h3 id="4-40-43">4. 生成版本 40、训练版本 43 是否必错？</h3>
-<p><strong>参考答案。</strong> 版本差提示风险；应看实际 logprob、重要性比率与修正条件。</p>
-<h3 id="5-10000-30000-tokenss-trainer">5. 生成 10,000、训练 30,000 tokens/s，为何 Trainer 等待？</h3>
-<p><strong>参考答案。</strong> 口径可能不同，奖励、过滤和分组都可能限制可消费轨迹。</p>
-<h2 id="_14">速记卡</h2>
+<p>框架谱系（截至 2026 年 12 月，能力随版本变化）：</p>
+<p>verl / HybridFlow：强调灵活的数据流编排、模型放置及训练与生成之间的并行形态转换。适合需要细粒度资源编排的分布式实验。HybridFlow 发表于 EuroSys 2025；具体异步与恢复能力应核对所用 verl 版本。</p>
+<p>i.cs.hku.hk</p>
+<p>OpenRLHF：以 Ray、vLLM、DeepSpeed 为重要组件，适合独立部署 Rollout 与训练资源。其 0.10.2 文档描述了异步队列、Partial Rollout 与暂停式权重更新，但必须按版本检查参数兼容性。</p>
+<p>GitHub</p>
+<p>TRL：Hugging Face 生态中的后训练库，便于从训练器接口开始实验。官方文档在 2026 年已包含异步 GRPO 能力；不能继续将其概括为仅适合单机同步训练。大规模部署仍须验证资源编排和恢复语义。</p>
+<p>Hugging Face</p>
+<p>NeMo-RL：侧重分布式训练、推理与集群集成。官方 Single-Controller 文档描述了版本约束、队列快照及恢复机制，具体限制应以目标版本为准。</p>
+<p>NeMo-RL</p>
+<p>上述为架构定位，不是性能排名。框架论文中的加速数字通常依赖模型规模、硬件、序列长度及基线配置，不能直接外推到另一套集群。</p>
+<h3 id="62">6.2 性能、稳定性与恢复的取舍</h3>
+<p>工程经验（2026）：优化目标应是单位有效训练样本的端到端成本，而不是单个 Trainer 的最高吞吐。</p>
+<p>沿用前文串行轮次 51 秒、Trainer 10 秒的教学算例，Trainer 占比约为 10/51 ≈ 19.6%。</p>
 <ul>
-<li>先统一有效训练轨迹的吞吐口径。</li>
+<li>
+<p>数值推论（假设其他阶段不变）：即使 Trainer 时间趋近于零，轮次仍需约 41 秒，理论加速上限约 51/41 ≈ 1.24 倍。</p>
+</li>
+<li>
+<p>工程经验：优先分析生成耗时、奖励服务排队、权重同步与 GPU 空闲区间，而不是直接增加训练卡。</p>
+</li>
+<li>
+<p>异步取舍：流水重叠可能减少等待，但也可能增加版本滞后、样本驻留时间和恢复复杂度。</p>
+</li>
+<li>
+<p>异步系统还需保证三个不变量：样本能够追溯生成版本；一次权重切换不会形成未标记的混合版本；Checkpoint 与队列消费状态具有一致的恢复边界。</p>
+</li>
+</ul>
+<p>故障排查应按“阶段耗时 → 队列状态 → 版本分布 → 训练指标 → 恢复一致性”的顺序逐层定位。发现吞吐提高但奖励剧烈波动时，应先检查版本滞后、采样分布和无效样本比例，而不是立即归因于学习率。</p>
+<h3 id="63">6.3 常见误解</h3>
+<p>误解一：RL 训练慢，说明反向传播太慢。</p>
+<p>错误。Rollout 是自回归生成，可能占据主要时间。应先分解端到端耗时。前述 19.6% 仅属于指定算例，不是所有 RL 训练的固定比例。</p>
+<p>误解二：异步一定比同步高效。</p>
+<p>错误。异步能够隐藏部分等待，但其收益取决于资源隔离、阶段负载和队列控制。生成远快于训练时，过深队列可能只增加过期样本。</p>
+<p>误解三：权重同步只是复制参数，几乎免费。</p>
+<p>错误。同步涉及权重收集、通信、重新分片、推理引擎更新与请求恢复。其耗时应单独计量，不能完全归入 Trainer 或 Rollout。</p>
+<p>误解四：生成版本落后于训练版本，一定导致训练错误。</p>
+<p>不严谨。由 v40 生成、在 v43 更新时使用的样本存在策略滞后，但是否可用取决于目标算法、行为概率记录、重要性修正及滞后限制。不能把所有 Off-policy 数据都判为无效。算法条件详见站内 RLHF、GRPO 对应页。</p>
+<p>误解五：Checkpoint 保存模型权重就能完整恢复。</p>
+<p>错误。若优化器、数据游标与未消费队列没有一致恢复，重启后可能重复训练、遗漏样本或改变采样分布。</p>
+<p>误解六：GPU 利用率越高，RL 系统越好。</p>
+<p>错误。高利用率不能保证有效样本吞吐、奖励质量或收敛稳定性。应同时报告训练进度、质量指标、版本滞后与资源成本。</p>
+<h3 id="64">6.4 自测题（附参考要点）</h3>
+<p><strong>1.</strong> 某轮 51 秒，Trainer 仅占 10 秒，优先优化哪里？</p>
+<p>要点：先 Profiling 生成、奖励、同步和等待时间；优化 Trainer 的理论收益有限。</p>
+<p><strong>2.</strong> Rollout 比 Trainer 快两倍，应该无限增大队列吗？</p>
+<p>要点：不应。使用有界队列和背压，限制策略版本滞后，并监控样本等待时间。</p>
+<p><strong>3.</strong> 生成使用 v40，训练已到 v43，如何判断样本可用？</p>
+<p>要点：检查行为策略版本、算法的 On-policy 要求、重要性修正条件及允许的最大滞后。</p>
+<p><strong>4.</strong> 权重同步完成后，部分 Worker 仍使用旧版本怎么办？</p>
+<p>要点：建立版本确认屏障，阻止不一致 Worker 接受新任务；对在途样本执行显式版本标记或失效处理。</p>
+<p><strong>5.</strong> Checkpoint 恢复后奖励分布异常，应检查什么？</p>
+<p>要点：核验模型与优化器状态、随机状态、奖励配置、数据游标、队列快照和重复消费记录。</p>
+<p><strong>生成 10,000、训练 30,000 tokens/s，为何 Trainer 等待？</strong></p>
+<p><strong>参考答案。</strong> 口径可能不同，奖励、过滤和分组都可能限制可消费轨迹。</p>
+<h3 id="65">6.5 速记卡</h3>
+<ul>
+<li>
+<p>RL Infra = 生成供给 + 奖励处理 + 参数更新 + 权重分发 + 一致性恢复。</p>
+</li>
+<li>
+<p>同步保证边界清晰，异步争取资源重叠；提高吞吐不等于提高有效学习效率。</p>
+</li>
+<li>
+<p>四个关键指标：端到端吞吐、阶段等待、策略版本滞后、恢复一致性。</p>
+</li>
+<li>
+<p>选框架看部署与语义，调性能看流水瓶颈，查异常先核验版本与数据流。</p>
+</li>
 <li>
 <p>权重版本、行为 logprob 和缓存一致性共同保证数据正确。</p>
 </li>
-<li>
-<p>并行流水需要以版本滞后换吞吐，且必须测量交换结果。</p>
-</li>
 </ul>
-<h2 id="_15">来源</h2>
+<h3 id="66">6.6 参考文献与证据等级</h3>
+<p><strong>1.</strong> Sheng, G., et al. (2025). HybridFlow: A Flexible and Efficient RLHF Framework. EuroSys 2025. 论文及预印本。证据等级：论文已发表（2025）。支撑混合控制器、模型放置与训练—生成切换机制；性能结论仅适用于论文实验设置。</p>
+<p>arXiv</p>
+<p><strong>2.</strong> Hu, J., et al. (2024). OpenRLHF: An Easy-to-use, Scalable and High-performance RLHF Framework. arXiv:2405.11143. 论文。证据等级：预印本（2024）。介绍 Ray、vLLM、DeepSpeed 组成的分布式 RLHF 架构。</p>
+<p>arXiv</p>
+<p><strong>3.</strong> Hugging Face. TRL Documentation. 官方文档。证据等级：官方文档（核对至 2026 年）。用于确认 Trainer API、异步能力与版本兼容性；文档功能不等同于独立性能验证。</p>
+<p>Hugging Face</p>
+<p><strong>4.</strong> NVIDIA. NeMo-RL: Single-Controller / Async GRPO Guides. 官方文档。证据等级：官方文档（2026 年访问版本）。用于理解队列、同步边界与恢复限制；部署前需锁定具体版本。</p>
+<p>NeMo-RL</p>
+<h2 id="_7">来源</h2>
 <p>数值为教学估算；分离、共置与异步收益是工作负载相关的工程经验。</p>
 <ul>
 <li><a href="https://chatgpt.com/c/6b1c28f0-fb68-83e9-b5d8-e22be3acb0cd">GPT session 原始回答</a></li>
 <li>实际模型 GPT-6 High (3 of 3)；GPT-6.2 当时 Locked / Usage limit reached。</li>
 </ul>
+<p>扩写分节来源：<a href="https://chatgpt.com/c/6b20c5e8-4a04-83ea-b6d3-bbb5f3b54743">第1节</a>、<a href="https://chatgpt.com/c/6b20c664-2de8-83ea-9446-a23d356a540b">第2节</a>、<a href="https://chatgpt.com/c/6b20c6ef-f730-83e9-b5b5-a9cd5018818f">第3节</a>、<a href="https://chatgpt.com/c/6b20c77b-8014-83ea-99dd-ebe3877d2581">第4节</a>、<a href="https://chatgpt.com/c/6b20c807-c688-83e9-bc24-7c03731e26ee">第5节</a>、<a href="https://chatgpt.com/c/6b20c894-33c0-83e9-bce9-3e03dfadf289">第6节</a>。实际模型 GPT-6 High（6.2 Locked）。分节独立 session 拼接，公式由 LaTeX 代码块转为 MathJax。</p>
 
 
 
